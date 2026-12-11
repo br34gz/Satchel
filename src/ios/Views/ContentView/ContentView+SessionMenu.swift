@@ -71,8 +71,10 @@ extension ContentView {
             // underneath the new chat.
             case .newChat:
                 if !fabDidDrag { switchToSession(Self.makeNewSessionId()) }
+                satchelDrawerOpen = false
             case .newChatInGroup(let groupId):
                 switchToSession(Self.makeNewSessionId(groupId: groupId))
+                satchelDrawerOpen = false
             case .openSearch:
                 if !searchDidDrag {
                     withAnimation(.easeInOut(duration: 0.2)) { showSearchBar = true }
@@ -86,6 +88,9 @@ extension ContentView {
                 activeToolSheet = .usage
             case .openProjects:
                 activeToolSheet = .projects
+            case .newChatInProject(let folderId):
+                newChatInFolder(folderId)
+                satchelDrawerOpen = false
             }
         }
     }
@@ -98,6 +103,8 @@ extension ContentView {
                 // its NavigationLink used to give it (only when the stack is
                 // empty; see shouldAnimateSessionPush).
                 switchToSession(sid, animated: true)
+                // [Satchel drawer] Also when it is the chat already open.
+                satchelDrawerOpen = false
             case .togglePin(let sid):
                 Task { @MainActor in
                     await ChatStore.shared.toggleSessionPin(sid)

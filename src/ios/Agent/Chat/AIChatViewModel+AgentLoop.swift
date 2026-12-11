@@ -237,8 +237,16 @@ extension AIChatViewModel {
 
         // [Satchel project-instructions] A chat filed in a project gets that
         // project's instructions. A helper inherits its parent's project.
-        if let sid = helperConfig?.parentSessionId ?? sessionId,
-           let folderId = await ChatStore.shared.getSession(sid)?.folderId {
+        var projectFolderId: String?
+        if let sid = helperConfig?.parentSessionId ?? sessionId {
+            projectFolderId = await ChatStore.shared.getSession(sid)?.folderId
+        }
+        // A chat started with "New Chat in Project" is filed a moment after
+        // its first message is sent; until then the draft id names the project.
+        if projectFolderId == nil, let draftId {
+            projectFolderId = SatchelProjects.pendingFolder(forDraft: draftId)
+        }
+        if let folderId = projectFolderId {
             let projectName = await ChatStore.shared.getFolder(folderId)?.name
             if let projectFragment = SatchelProjects.promptFragment(folderId: folderId, projectName: projectName) {
                 userSystemPrompt += "\n\n" + projectFragment

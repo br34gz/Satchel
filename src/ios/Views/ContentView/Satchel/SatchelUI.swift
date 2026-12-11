@@ -27,4 +27,8 @@ enum SatchelUI {
     static let showsThinkingPillInComposer = false
     /// The "/" button in the composer. Typing "/" opens the menu regardless.
     static let showsSlashButton = false
+    /// iPhone navigation: the chat is the main screen and the chat list
+    /// slides over it from the left, leaving the chat's edge visible. Off:
+    /// upstream's list-then-push navigation.
+    static let usesDrawer = true
 }

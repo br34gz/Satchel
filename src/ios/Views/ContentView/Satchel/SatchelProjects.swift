@@ -41,6 +41,24 @@ enum SatchelProjects {
     }
 }
 
+extension SatchelProjects {
+    /// Drafts started with "New Chat in Project", by draft id. Main thread only.
+    private static var pendingDrafts: [String: String] = [:]
+
+    static func notePendingDraft(_ draftId: String, folderId: String) {
+        pendingDrafts.removeAll()
+        pendingDrafts[draftId] = folderId
+    }
+
+    static func pendingFolder(forDraft draftId: String) -> String? {
+        pendingDrafts[draftId]
+    }
+
+    static func clearPendingDraft(_ draftId: String) {
+        pendingDrafts[draftId] = nil
+    }
+}
+
 extension Notification.Name {
     /// Asks the chat on screen to open its details sheet (title, project,
     /// artifacts). Posted by the chat's three-dot menu.
@@ -250,6 +268,8 @@ final class SatchelProjectsModel: ObservableObject {
 struct SatchelProjectsView: View {
     /// The home screen's row-action channel, used to open a chat.
     let menuActions: SessionMenuActionChannel
+    /// The home screen's button channel, used to start a chat in a project.
+    let fabActions: FABActionChannel
 
     @StateObject private var model = SatchelProjectsModel()
     @Environment(\.dismiss) private var dismiss
@@ -273,7 +293,7 @@ struct SatchelProjectsView: View {
                 }
                 ForEach(model.folders) { folder in
                     NavigationLink {
-                        SatchelProjectDetailView(folder: folder, model: model, openChat: openChat)
+                        SatchelProjectDetailView(folder: folder, model: model, openChat: openChat, newChat: newChat)
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "folder")
@@ -323,6 +343,16 @@ struct SatchelProjectsView: View {
         count == 1 ? "1 chat" : "\(count) chats"
     }
 
+    /// Close the Projects sheet, then start a chat that is filed in the project.
+    private func newChat(_ folderId: String) {
+        let channel = fabActions
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            channel.send(.newChatInProject(folderId))
+        }
+    }
+
     /// Close the Projects sheet, then ask the home screen to open the chat.
     private func openChat(_ sessionId: String) {
         let channel = menuActions
@@ -338,6 +368,7 @@ struct SatchelProjectDetailView: View {
     let folder: ChatFolder
     @ObservedObject var model: SatchelProjectsModel
     let openChat: (String) -> Void
+    let newChat: (String) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var instructions = ""
@@ -367,8 +398,13 @@ struct SatchelProjectDetailView: View {
             }
 
             Section {
+                Button {
+                    newChat(folder.id)
+                } label: {
+                    Label("New Chat in Project", systemImage: "square.and.pencil")
+                }
                 if chats.isEmpty {
-                    Text("No chats in this project yet. Move one in from a chat's menu.")
+                    Text("No chats in this project yet.")
                         .foregroundStyle(.secondary)
                 }
                 ForEach(chats) { chat in

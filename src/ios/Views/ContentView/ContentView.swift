@@ -461,6 +461,8 @@ struct ContentView: View {
     private let isIPad = UIDevice.current.userInterfaceIdiom == .pad
     /// Whether the current window is wide enough for two-column layout.
     @State var isWideLayout = false
+    /// [Satchel drawer] Whether the chat list is slid over the chat (iPhone).
+    @State var satchelDrawerOpen = false
     /// Navigation path for stack (compact) layout.
     @State var navigationPath = NavigationPath()
     /// Tracks the session ID currently visible on the compact navigation stack.
@@ -574,7 +576,7 @@ struct ContentView: View {
                 if wide {
                     splitLayout
                 } else {
-                    stackLayout
+                    compactLayout
                 }
             }
             .overlay(alignment: .top) {
@@ -585,11 +587,13 @@ struct ContentView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.25), value: forceSyncToast)
+            // [Satchel drawer] The drawer drives the chat by selection, as the
+            // split view does, so it runs on the "wide" code paths too.
             .onChange(of: wide) { newWide in
-                isWideLayout = newWide
+                isWideLayout = newWide || SatchelUI.usesDrawer
             }
             .onAppear {
-                isWideLayout = wide
+                isWideLayout = wide || SatchelUI.usesDrawer
                 wireMenuActions()
                 wireFABActions()
             }
@@ -829,7 +833,7 @@ struct ContentView: View {
             case .usage:
                 SatchelUsageView()
             case .projects:
-                SatchelProjectsView(menuActions: menuActions)
+                SatchelProjectsView(menuActions: menuActions, fabActions: fabActions)
             }
         }
         // Something else is taking over the screen (an incoming share, a

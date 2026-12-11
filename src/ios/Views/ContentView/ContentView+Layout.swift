@@ -92,6 +92,86 @@ extension ContentView {
         }
     }
 
+    // MARK: - Drawer Layout (Satchel, iPhone / narrow window)
+
+    @ViewBuilder
+    var compactLayout: some View {
+        if SatchelUI.usesDrawer {
+            satchelDrawerLayout
+        } else {
+            stackLayout
+        }
+    }
+
+    /// The chat fills the screen; the chat list slides in over it from the
+    /// left and stops short of the right edge, so a strip of the chat stays
+    /// visible and tapping it goes back.
+    ///
+    /// Built on the split view's parts: `detailView` shows whatever
+    /// `selectedSessionId` names, and `isWideLayout` is held true so opening,
+    /// creating and deleting chats all take the selection code paths. With no
+    /// chat selected the list is shown, which is this layout's "home".
+    var satchelDrawerLayout: some View {
+        GeometryReader { geo in
+            let drawerWidth = max(260, min(geo.size.width - 64, 400))
+            let isOpen = satchelDrawerOpen || selectedSessionId == nil
+            ZStack(alignment: .leading) {
+                NavigationStack {
+                    detailView
+                        .appFontScale()
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button {
+                                    openSatchelDrawer()
+                                } label: {
+                                    Image(systemName: "line.3.horizontal")
+                                }
+                                .accessibilityLabel(Text("Menu"))
+                            }
+                        }
+                }
+                // A thin strip along the leading edge: swipe right to open.
+                .overlay(alignment: .leading) {
+                    Color.clear
+                        .frame(width: 14)
+                        .contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 12).onEnded { value in
+                            if value.translation.width > 40 { openSatchelDrawer() }
+                        })
+                }
+                .accessibilityHidden(isOpen)
+
+                Color.black.opacity(isOpen ? 0.45 : 0)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { satchelDrawerOpen = false }
+                    .gesture(DragGesture(minimumDistance: 12).onEnded { value in
+                        if value.translation.width < -40 { satchelDrawerOpen = false }
+                    })
+                    .allowsHitTesting(isOpen)
+                    .accessibilityHidden(true)
+
+                NavigationStack {
+                    sessionList(useNavigationLinks: true)
+                        .appFontScale()
+                }
+                .frame(width: drawerWidth)
+                .offset(x: isOpen ? 0 : -(drawerWidth + 24))
+                .allowsHitTesting(isOpen)
+                .accessibilityHidden(!isOpen)
+            }
+            .animation(.easeOut(duration: 0.22), value: isOpen)
+            .onChange(of: selectedSessionId) { _ in
+                satchelDrawerOpen = false
+            }
+        }
+    }
+
+    func openSatchelDrawer() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        satchelDrawerOpen = true
+    }
+
     // MARK: - Detail View
 
     @ViewBuilder

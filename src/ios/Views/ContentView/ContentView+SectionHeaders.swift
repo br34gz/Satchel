@@ -411,6 +411,7 @@ extension ContentView {
             }
             pendingFolderDraft = nil
             _ = await ChatStore.shared.setFolderIfUnfiled(pending.folderId, forSession: newId)
+            SatchelProjects.clearPendingDraft(pending.draftId)
             refreshSessionList()
         }
     }
@@ -419,10 +420,13 @@ extension ContentView {
     /// The folder assignment is deferred to draft promotion (see
     /// pendingFolderDraft); the folder is auto-expanded so the new session
     /// doesn't appear to vanish into a collapsed section.
-    private func newChatInFolder(_ folderId: String) {
+    func newChatInFolder(_ folderId: String) {
         if collapsedFolderIds.contains(folderId) { toggleFolderCollapsed(folderId) }
         let draftId = Self.makeNewSessionId()
         pendingFolderDraft = (draftId: draftId, folderId: folderId)
+        // [Satchel project-instructions] So the first message already carries
+        // the project's instructions, before the chat is filed.
+        SatchelProjects.notePendingDraft(draftId, folderId: folderId)
         // [T-nav-ghost-row-link] From the home list: replace, never append.
         switchToSession(draftId)
     }

@@ -73,7 +73,6 @@ extension AIChatView {
             // when the row is already full.
             if vm.editingMessageIndex == nil, !voiceInputActive {
                 satchelComposerModelControls
-                    .layoutPriority(-1)
             }
             Spacer()
             // Mutually exclusive with editExitButton: while editing a past
