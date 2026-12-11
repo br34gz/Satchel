@@ -382,64 +382,86 @@ struct SatchelProjectDetailView: View {
 
     private var chats: [ChatSession] { model.sessionsByFolder[folder.id] ?? [] }
 
+    private var instructionsPreview: String {
+        let text = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty ? "None. Tap to add some for this project's chats." : text
+    }
+
     var body: some View {
         List {
+            // Chats come first: they are what the page is for.
             Section {
-                TextEditor(text: $instructions)
-                    .frame(minHeight: 120)
-                    .onChange(of: instructions) { newValue in
-                        SatchelProjects.setInstructions(newValue, folderId: folder.id)
-                    }
-                    .accessibilityLabel(Text("Project instructions"))
-            } header: {
-                Text("Instructions")
-            } footer: {
-                Text("Added to every chat in this project, from its next message. Kept on this device.")
-            }
-
-            Section {
-                Button {
-                    newChat(folder.id)
-                } label: {
-                    Label("New Chat in Project", systemImage: "square.and.pencil")
-                }
                 if chats.isEmpty {
-                    Text("No chats in this project yet.")
-                        .foregroundStyle(.secondary)
+                    Text("No chats yet. Start one with the button at the top.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color(UIColor.secondaryLabel))
                 }
                 ForEach(chats) { chat in
                     Button {
                         openChat(chat.id)
                     } label: {
-                        VStack(alignment: .leading, spacing: 2) {
+                        HStack {
                             Text(verbatim: chat.title ?? "New Chat")
                                 .foregroundStyle(Color(UIColor.label))
                                 .lineLimit(1)
-                            Text(verbatim: chat.updatedAt.formatted(.relative(presentation: .named)))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Color(UIColor.tertiaryLabel))
                         }
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                 }
             } header: {
                 Text("Chats")
             }
 
+            // Instructions are optional, so they are one row that opens an
+            // editor, not an empty box on the page.
             Section {
-                Button {
-                    renameText = currentName
-                    showRename = true
+                NavigationLink {
+                    SatchelProjectInstructionsEditor(folderId: folder.id, projectName: currentName)
                 } label: {
-                    Label("Rename Project", systemImage: "pencil")
-                }
-                Button(role: .destructive) {
-                    showDelete = true
-                } label: {
-                    Label("Delete Project", systemImage: "trash")
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Instructions")
+                            .foregroundStyle(Color(UIColor.label))
+                        Text(verbatim: instructionsPreview)
+                            .font(.subheadline)
+                            .foregroundStyle(Color(UIColor.secondaryLabel))
+                            .lineLimit(2)
+                    }
+                    .padding(.vertical, 4)
                 }
             } footer: {
-                Text("Deleting a project keeps its chats and returns them to the main list.")
+                Text("Optional. Added to every chat in this project.")
+            }
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    newChat(folder.id)
+                } label: {
+                    Image(systemName: "square.and.pencil")
+                }
+                .accessibilityLabel(Text("New Chat in Project"))
+                Menu {
+                    Button {
+                        renameText = currentName
+                        showRename = true
+                    } label: {
+                        Label("Rename Project", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        showDelete = true
+                    } label: {
+                        Label("Delete Project", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityLabel(Text("Project options"))
             }
         }
         .navigationTitle(Text(verbatim: currentName))
@@ -462,7 +484,50 @@ struct SatchelProjectDetailView: View {
                 }
             }
         } message: {
-            Text("Its chats are kept.")
+            Text("Its chats are kept and return to the main list.")
+        }
+    }
+}
+
+/// The full-screen editor for a project's instructions. Saves as you type.
+struct SatchelProjectInstructionsEditor: View {
+    let folderId: String
+    let projectName: String
+    @State private var text = ""
+    @State private var loaded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $text)
+                    .scrollContentBackground(.hidden)
+                    .padding(8)
+                    .accessibilityLabel(Text("Project instructions"))
+                if text.isEmpty {
+                    Text("For example: keep answers short, prefer shell commands I can paste, assume a home network with one exit node.")
+                        .foregroundStyle(Color(UIColor.placeholderText))
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 16)
+                        .allowsHitTesting(false)
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(UIColor.secondarySystemBackground)))
+            Text("Added to every chat in this project, from its next message. Kept on this device.")
+                .font(.footnote)
+                .foregroundStyle(Color(UIColor.secondaryLabel))
+                .padding(.horizontal, 4)
+        }
+        .padding(16)
+        .navigationTitle("Instructions")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard !loaded else { return }
+            text = SatchelProjects.instructions(folderId: folderId)
+            loaded = true
+        }
+        .onChange(of: text) { newValue in
+            guard loaded else { return }
+            SatchelProjects.setInstructions(newValue, folderId: folderId)
         }
     }
 }
