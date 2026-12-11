@@ -371,7 +371,9 @@ extension ContentView {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            if !isSelecting {
+            // [Satchel] iPhone: Terminal and Browser are rows in the list, and
+            // their settings live in Settings. iPad keeps this menu.
+            if !isSelecting, !SatchelTool.opensInChatArea {
                 Menu {
                     Button {
                         showTerminal = true

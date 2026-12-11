@@ -49,6 +49,8 @@ struct SatchelMenuSection: View {
             SatchelMenuRow(title: "Projects", systemImage: "folder", action: .openProjects, channel: channel)
             SatchelMenuRow(title: "Artifacts", systemImage: "square.grid.2x2", action: .openArtifacts, channel: channel)
             SatchelMenuRow(title: "Usage", systemImage: "gauge.with.dots.needle.33percent", action: .openUsage, channel: channel)
+            SatchelMenuRow(title: "Terminal", systemImage: "terminal", action: .openTerminal, channel: channel)
+            SatchelMenuRow(title: "Browser", systemImage: "globe", action: .openBrowser, channel: channel)
         }
     }
 }

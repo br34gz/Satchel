@@ -5,6 +5,10 @@ struct BrowserSheetView: View {
     @ObservedObject var pool: BrowserTabPool
     var isAgentBusy: Bool = false
     var onTakeover: (() -> Void)? = nil
+    /// [Satchel] Set when the browser sits in the chat area: shows the list's
+    /// menu button, and folds the tab controls into one menu with settings.
+    var onMenu: (() -> Void)? = nil
+    var onSettings: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var addressText: String = ""
     @State private var showHistory = false
@@ -172,24 +176,57 @@ struct BrowserSheetView: View {
             .toolbar(isFullscreen ? .hidden : .visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 12) {
-                        Button {
-                            _ = pool.newTab()
-                        } label: {
-                            Image(systemName: "plus")
+                    if let onMenu {
+                        Button { onMenu() } label: {
+                            Image(systemName: "line.3.horizontal")
                         }
-                        .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
+                        .accessibilityLabel(Text("Menu"))
+                    } else {
+                        HStack(spacing: 12) {
+                            Button {
+                                _ = pool.newTab()
+                            } label: {
+                                Image(systemName: "plus")
+                            }
+                            .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
 
-                        Button {
-                            showHistory = true
-                        } label: {
-                            Image(systemName: "clock.arrow.circlepath")
+                            Button {
+                                showHistory = true
+                            } label: {
+                                Image(systemName: "clock.arrow.circlepath")
+                            }
+                            .disabled(isAgentBusy)
                         }
-                        .disabled(isAgentBusy)
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
+                    if onMenu != nil {
+                        Menu {
+                            Button {
+                                _ = pool.newTab()
+                            } label: {
+                                Label("New Tab", systemImage: "plus")
+                            }
+                            .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
+                            Button {
+                                showHistory = true
+                            } label: {
+                                Label("History", systemImage: "clock.arrow.circlepath")
+                            }
+                            .disabled(isAgentBusy)
+                            if let onSettings {
+                                Divider()
+                                Button { onSettings() } label: {
+                                    Label("Browser Settings", systemImage: "gearshape")
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                        }
+                        .accessibilityLabel(Text("More"))
+                    } else {
+                        Button("Done") { dismiss() }
+                    }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

@@ -88,6 +88,10 @@ extension ContentView {
                 activeToolSheet = .usage
             case .openProjects:
                 activeToolSheet = .projects
+            case .openTerminal:
+                openSatchelTool(.terminal)
+            case .openBrowser:
+                openSatchelTool(.browser)
             case .newChatInProject(let folderId):
                 newChatInFolder(folderId)
                 satchelDrawerOpen = false

@@ -222,3 +222,17 @@ struct SatchelPanelEdge: Shape {
         return path
     }
 }
+
+
+// MARK: - Tools
+
+/// A tool that takes the chat's place on screen: opened from the list, shown
+/// full size, with the list's menu button at its top-left like a chat.
+enum SatchelTool: String {
+    case terminal, browser
+
+    /// Tools open in the chat area on iPhone. iPad keeps its sheets.
+    static var opensInChatArea: Bool {
+        SatchelUI.usesDrawer && UIDevice.current.userInterfaceIdiom == .phone
+    }
+}

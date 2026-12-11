@@ -332,7 +332,7 @@ struct ContentView: View {
     // free. Toggled from the DEBUG-only menu item in the sidebar more-menu.
     @State var keepScreenAwake = false
     #endif
-    @StateObject private var browserPool = BrowserTabPool()
+    @StateObject var browserPool = BrowserTabPool()
     @State var selectedSessionId: String?
     /// Shadow of the previously-selected session id, used to identify the
     /// outgoing vm in `onChange(selectedSessionId)` so we can suspend it
@@ -463,6 +463,8 @@ struct ContentView: View {
     @State var isWideLayout = false
     /// [Satchel drawer] Whether the chat list is slid over the chat (iPhone).
     @State var satchelDrawerOpen = false
+    /// [Satchel] The tool shown in place of a chat, if any.
+    @State var satchelTool: SatchelTool?
     /// Navigation path for stack (compact) layout.
     @State var navigationPath = NavigationPath()
     /// Tracks the session ID currently visible on the compact navigation stack.

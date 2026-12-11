@@ -116,22 +116,9 @@ extension ContentView {
             // During first-run setup the list is the whole screen.
             let onboarding = satchelIsOnboarding
             let drawerWidth = onboarding ? geo.size.width : max(260, min(geo.size.width - 64, 400))
-            let isOpen = satchelDrawerOpen || selectedSessionId == nil
+            let isOpen = satchelDrawerOpen || (selectedSessionId == nil && satchelTool == nil)
             ZStack(alignment: .leading) {
-                NavigationStack {
-                    detailView
-                        .appFontScale()
-                        .toolbar {
-                            ToolbarItem(placement: .topBarLeading) {
-                                Button {
-                                    openSatchelDrawer()
-                                } label: {
-                                    Image(systemName: "line.3.horizontal")
-                                }
-                                .accessibilityLabel(Text("Menu"))
-                            }
-                        }
-                }
+                satchelDetailArea(isCovered: isOpen)
                 // A thin strip along the leading edge: swipe right to open.
                 .overlay(alignment: .leading) {
                     Color.clear
@@ -191,10 +178,58 @@ extension ContentView {
                 .accessibilityHidden(!isOpen)
             }
             .animation(.easeOut(duration: 0.22), value: isOpen)
-            .onChange(of: selectedSessionId) { _ in
+            .onChange(of: selectedSessionId) { newValue in
                 satchelDrawerOpen = false
+                // Opening a chat puts the tool away.
+                if newValue != nil { satchelTool = nil }
             }
         }
+    }
+
+    /// What fills the screen beside the list: a chat, or a tool in its place.
+    @ViewBuilder
+    func satchelDetailArea(isCovered: Bool) -> some View {
+        switch satchelTool {
+        case .some(.terminal):
+            NavigationStack {
+                ISHTerminalView(onMenu: { openSatchelDrawer() }, isCovered: isCovered)
+            }
+        case .some(.browser):
+            BrowserSheetView(pool: browserPool,
+                             onMenu: { openSatchelDrawer() },
+                             onSettings: { activeToolSheet = .browserManagement })
+        case .none:
+            NavigationStack {
+                detailView
+                    .appFontScale()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button {
+                                openSatchelDrawer()
+                            } label: {
+                                Image(systemName: "line.3.horizontal")
+                            }
+                            .accessibilityLabel(Text("Menu"))
+                        }
+                    }
+            }
+        }
+    }
+
+    /// Show a tool in the chat's place (iPhone), or as it always opened (iPad).
+    func openSatchelTool(_ tool: SatchelTool) {
+        guard SatchelTool.opensInChatArea else {
+            switch tool {
+            case .terminal: showTerminal = true
+            case .browser: activeToolSheet = .browser
+            }
+            return
+        }
+        satchelTool = tool
+        // No chat is "open" while a tool is, so picking any chat afterwards,
+        // even the one that was up before, is a change and brings it back.
+        selectedSessionId = nil
+        satchelDrawerOpen = false
     }
 
     func openSatchelDrawer() {

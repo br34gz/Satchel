@@ -12,6 +12,12 @@ struct ISHTerminalView: View {
     var sessionId: String? = nil
     var showCloseButton: Bool = false
     var initCommand: String? = nil
+    /// [Satchel] Set when the terminal sits in the chat area: shows the list's
+    /// menu button and calls this when it is tapped.
+    var onMenu: (() -> Void)? = nil
+    /// [Satchel] True while the chat list is drawn over the terminal, so it
+    /// gives up the keyboard instead of typing into the shell from behind it.
+    var isCovered: Bool = false
 
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel = ISHTerminalViewModel()
@@ -67,7 +73,7 @@ struct ISHTerminalView: View {
                 applicationCursorKeys: viewModel.emulator.applicationCursorKeys,
                 isActive: $keyboardActive,
                 ctrlActive: $ctrlActive,
-                isTerminalVisible: !isSheetPresented
+                isTerminalVisible: !isSheetPresented && !isCovered
             )
             .frame(width: 1, height: 1)
             .opacity(0)
@@ -93,10 +99,18 @@ struct ISHTerminalView: View {
             )
         }
         .background(Color.black)
-        .navigationTitle("Satchel Shell")
+        .navigationTitle(onMenu == nil ? "Satchel Shell" : "Terminal")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if showCloseButton {
+            if let onMenu {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button { onMenu() } label: {
+                        Image(systemName: "line.3.horizontal")
+                    }
+                    .accessibilityLabel(Text("Menu"))
+                }
+            }
+            if onMenu == nil, showCloseButton {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark")
