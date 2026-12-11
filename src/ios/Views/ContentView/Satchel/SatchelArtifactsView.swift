@@ -12,6 +12,7 @@
 //
 
 import SwiftUI
+import QuickLookThumbnailing
 
 struct SatchelArtifact: Identifiable, Hashable {
     enum Kind: String, CaseIterable, Identifiable {
@@ -285,14 +286,7 @@ struct SatchelArtifactsView: View {
             opened = item
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color(UIColor.tertiarySystemFill))
-                    Image(systemName: item.kind.symbol)
-                        .font(.system(size: 26, weight: .regular))
-                        .foregroundStyle(Color.accentColor)
-                }
-                .frame(height: 84)
+                SatchelArtifactThumbnail(item: item)
                 Text(verbatim: item.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color(UIColor.label))
@@ -340,5 +334,56 @@ struct SatchelArtifactsView: View {
             try? await Task.sleep(nanoseconds: 400_000_000)
             channel.send(.open(sessionId))
         }
+    }
+}
+
+// MARK: - Thumbnails
+
+/// A preview of the file itself where the system can draw one (images, PDFs,
+/// pages, most documents), and the kind's icon where it cannot.
+@MainActor
+enum SatchelThumbnails {
+    private static let cache = NSCache<NSURL, UIImage>()
+
+    static func thumbnail(for url: URL) async -> UIImage? {
+        if let hit = cache.object(forKey: url as NSURL) { return hit }
+        let request = QLThumbnailGenerator.Request(
+            fileAt: url,
+            size: CGSize(width: 240, height: 170),
+            scale: UIScreen.main.scale,
+            representationTypes: .thumbnail)
+        guard let representation = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request) else {
+            return nil
+        }
+        let image = representation.uiImage
+        cache.setObject(image, forKey: url as NSURL)
+        return image
+    }
+}
+
+struct SatchelArtifactThumbnail: View {
+    let item: SatchelArtifact
+    @State private var image: UIImage?
+
+    var body: some View {
+        Color(UIColor.tertiarySystemFill)
+            .frame(maxWidth: .infinity)
+            .frame(height: 96)
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: item.kind.symbol)
+                        .font(.system(size: 26, weight: .regular))
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .task(id: item.id) {
+                image = await SatchelThumbnails.thumbnail(for: item.url)
+            }
+            .accessibilityHidden(true)
     }
 }
