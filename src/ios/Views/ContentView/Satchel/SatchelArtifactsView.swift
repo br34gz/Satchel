@@ -230,8 +230,10 @@ struct SatchelArtifactsView: View {
             }
             .refreshable { await model.load() }
             .task { await model.load() }
-            .fullScreenCover(item: $opened) { item in
-                MinisSafariView(url: item.url, localFile: true)
+            // [Satchel] The same viewer a file link opens in chat: a sheet with
+            // its controls in a bar at the top, so nothing covers the page.
+            .sheet(item: $opened) { item in
+                MinisLinkPreviewView(url: item.url, browserPool: nil)
             }
             .confirmationDialog(
                 Text(verbatim: "Delete \(pendingDelete?.name ?? "this file")?"),

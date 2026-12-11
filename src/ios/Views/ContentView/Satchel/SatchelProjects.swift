@@ -210,8 +210,10 @@ struct SatchelChatArtifactRows: View {
             }.value
             isLoaded = true
         }
-        .fullScreenCover(item: $opened) { item in
-            MinisSafariView(url: item.url, localFile: true)
+        // [Satchel] The same viewer a file link opens in chat: a sheet with
+        // its controls in a bar at the top, so nothing covers the page.
+        .sheet(item: $opened) { item in
+            MinisLinkPreviewView(url: item.url, browserPool: nil)
         }
     }
 }
@@ -514,8 +516,10 @@ struct SatchelProjectDetailView: View {
             }
         }
         .task(id: chats.map(\.id)) { await loadArtifacts() }
-        .fullScreenCover(item: $openedArtifact) { item in
-            MinisSafariView(url: item.url, localFile: true)
+        // [Satchel] The same viewer a file link opens in chat: a sheet with
+        // its controls in a bar at the top, so nothing covers the page.
+        .sheet(item: $openedArtifact) { item in
+            MinisLinkPreviewView(url: item.url, browserPool: nil)
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
