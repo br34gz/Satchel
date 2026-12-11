@@ -63,7 +63,8 @@ struct SessionContextMenu: View, Equatable {
         Button {
             actions.send(.editTitle(key.sid))
         } label: {
-            Label("Edit Title & Category", systemImage: "square.and.pencil")
+            // [Satchel] One place for a chat's title, project and artifacts.
+            Label("Chat Details", systemImage: "info.circle")
         }
         Button {
             actions.send(.regenerateTitle(key.sid))
@@ -96,6 +97,10 @@ struct SessionContextMenu: View, Equatable {
         // folders here would multiply every AttributeGraph recompute by N.
         // A static Label keeps the body cost constant, and keeps folder data
         // out of the menu entirely ([T-ios-crash-contextmenu-uaf]).
+        // [Satchel] No separate "Move to Project" for one chat: Chat Details
+        // above does it. The picker sheet remains for moving several chats at
+        // once (Select, then Move).
+        if SatchelUI.showsMoveToProjectInChatMenu {
         Button {
             actions.send(.moveToFolder(key.sid))
         } label: {
@@ -106,6 +111,7 @@ struct SessionContextMenu: View, Equatable {
             // localization entirely).
             Label(LocalizedStringKey(key.filed ? "Change Project" : "Move to Project"),
                   systemImage: key.filed ? "folder.badge.gearshape" : "folder")
+        }
         }
         if iCloudSyncVisible {
             Button {

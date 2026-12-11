@@ -96,7 +96,7 @@ struct FolderAlertsModifier: ViewModifier {
                 }
                 Button("Cancel", role: .cancel) { renameCollision = nil }
             } message: { pair in
-                Text("A group named “\(pair.target.name)” already exists. Choose a different name, or move this group's chats into it.")
+                Text("A project named “\(pair.target.name)” already exists. Choose a different name, or move this project's chats into it.")
             }
             .alert(
                 "Delete Project?",

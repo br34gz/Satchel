@@ -100,12 +100,16 @@ struct FolderPickerSheet: View {
                     // One-sentence auto-grouping context (≤100 chars). Typed
                     // here or prefilled by AI Suggest; never shown in the
                     // list, editable later from Rename Group.
+                    // [Satchel] The description only steers automatic filing,
+                    // which Satchel leaves off, so the field is hidden with it.
+                    if SatchelUI.showsProjectAutoFilingControls {
                     TextField("Description (optional, guides auto-grouping)", text: $newFolderDesc, axis: .vertical)
                         .lineLimit(1...2)
                         .font(.subheadline)
                         .onChange(of: newFolderDesc) { v in
                             if v.count > 100 { newFolderDesc = String(v.prefix(100)) }
                         }
+                    }
                     // ✨ AI suggest — nothing auto-applies. A merge suggestion
                     // renders as its own confirm row below; a create
                     // suggestion prefills the name field and waits for the
@@ -116,6 +120,7 @@ struct FolderPickerSheet: View {
                     // List row need .borderless — a plain Button row would
                     // swallow the whole-row tap.
                     HStack {
+                        if SatchelUI.showsProjectAutoFilingControls {
                         Button {
                             runSuggest()
                         } label: {
@@ -131,6 +136,7 @@ struct FolderPickerSheet: View {
                         }
                         .buttonStyle(.borderless)
                         .disabled(suggesting)
+                        }
                         Spacer()
                         Button("Create", action: createIfNamed)
                             .buttonStyle(.borderless)
@@ -202,18 +208,14 @@ struct FolderPickerSheet: View {
                             HStack(spacing: 8) {
                                 // Sized to match FolderComposedIcon below so the
                                 // row's text baseline lines up with the group rows.
-                                ZStack {
-                                    Circle()
-                                        .fill(Color(UIColor.tertiarySystemFill))
-                                        .frame(width: 40, height: 40)
-                                    Image(systemName: "folder.badge.minus")
-                                        .foregroundStyle(.secondary)
-                                }
+                                Image(systemName: "tray")
+                                    .foregroundStyle(Color(UIColor.secondaryLabel))
+                                    .frame(width: 28)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("No Project")
                                         .foregroundStyle(Color(UIColor.label))
                                         .lineLimit(1)
-                                    Text("Remove from its current group")
+                                    Text("Back to the main chat list")
                                         .font(.system(size: 13))
                                         .foregroundStyle(Color(UIColor.secondaryLabel))
                                         .lineLimit(1)
@@ -225,7 +227,7 @@ struct FolderPickerSheet: View {
                         // the two stacked Texts are announced as unrelated elements.
                         .accessibilityElement(children: .combine)
                         .accessibilityLabel(Text("No Project"))
-                        .accessibilityHint(Text("Remove from its current group"))
+                        .accessibilityHint(Text("Back to the main chat list"))
                     }
                     ForEach(items) { item in
                             Button {
@@ -236,7 +238,15 @@ struct FolderPickerSheet: View {
                                 // "N chats · context" subtitle (and thus the
                                 // same localization keys).
                                 HStack(spacing: 8) {
-                                    FolderComposedIcon(glyphs: item.glyphs, diameter: 40)
+                                    // [Satchel] One plain folder outline for
+                                    // every project, not a composed icon.
+                                    if SatchelUI.showsSessionIcons {
+                                        FolderComposedIcon(glyphs: item.glyphs, diameter: 40)
+                                    } else {
+                                        Image(systemName: "folder")
+                                            .foregroundStyle(Color(UIColor.secondaryLabel))
+                                            .frame(width: 28)
+                                    }
                                     VStack(alignment: .leading, spacing: 2) {
                                         // Folder names are user data — verbatim.
                                         Text(item.folder.name)
@@ -249,7 +259,7 @@ struct FolderPickerSheet: View {
                                             } else if item.count > 0 {
                                                 Text("\(item.count) chats")
                                             } else {
-                                                Text("Empty group")
+                                                Text("No chats yet")
                                             }
                                         }
                                         .font(.system(size: 13))
@@ -269,8 +279,8 @@ struct FolderPickerSheet: View {
             // `LocalizedStringKey` both branches keep their `%lld` interpolation
             // and resolve through Localizable.xcstrings.
             .navigationTitle(anyFiled
-                             ? LocalizedStringKey("Change Group for \(sessionCount)")
-                             : LocalizedStringKey("Move \(sessionCount) to Group"))
+                             ? LocalizedStringKey(sessionCount == 1 ? "Change Project" : "Change Project for \(sessionCount) Chats")
+                             : LocalizedStringKey(sessionCount == 1 ? "Move to Project" : "Move \(sessionCount) Chats to Project"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

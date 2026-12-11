@@ -42,6 +42,11 @@ enum SatchelUI {
     static let stepFont = Font.system(size: 14, weight: .regular, design: .rounded)
     /// Chats filed in a project are left out of the main chat list.
     static let hidesProjectChatsInList = true
+    /// "Move to Project" in a chat's long-press menu. Off: Chat Details moves it.
+    static let showsMoveToProjectInChatMenu = false
+    /// The description field and "AI Suggest" when creating a project. They
+    /// only serve automatic filing, which Satchel leaves off.
+    static let showsProjectAutoFilingControls = false
 }
 
 /// A slow fade in and out while `active`, for the step that is running.

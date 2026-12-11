@@ -227,7 +227,7 @@ extension ContentView {
                         } else if group.totalCount > 0 {
                             Text("\(group.totalCount) chats")
                         } else {
-                            Text("Empty group")
+                            Text("No chats yet")
                         }
                     }
                     .font(.system(size: 14))
@@ -386,7 +386,7 @@ extension ContentView {
                 Button(role: .destructive) {
                     requestDeleteFolderWithSessions(folder)
                 } label: {
-                    Label("Delete Group & \(group.totalCount) Sessions", systemImage: "trash")
+                    Label("Delete Project & \(group.totalCount) Chats", systemImage: "trash")
                 }
             }
         }
