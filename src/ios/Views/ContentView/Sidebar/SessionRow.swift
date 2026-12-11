@@ -270,11 +270,6 @@ struct SessionRow: View, Equatable {
                             .offset(x: -1, y: 1)
                     }
                 }
-            } else if isSuspended || isActive || showsUnreadDot {
-                Circle()
-                    .fill(isSuspended ? Color.yellow : (isActive ? Color.accentColor : Color.red))
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
             }
 
             // Title + subtitle. For locked sessions both lines are blurred
@@ -326,6 +321,22 @@ struct SessionRow: View, Equatable {
             .modifier(LockedRowEffect(isLocked: isVisuallyLocked))
 
             Spacer(minLength: 1)
+
+            // [Satchel no-chat-icons] Status sits at the trailing edge, so
+            // every title starts on the same line: a moving mark while the
+            // chat is working, a dot when it is paused or has an unread reply.
+            if !SatchelUI.showsSessionIcons {
+                if isSuspended {
+                    Circle().fill(Color.yellow).frame(width: 8, height: 8)
+                        .accessibilityLabel("Paused")
+                } else if isActive {
+                    SatchelWorkingMark()
+                        .accessibilityLabel("Working")
+                } else if showsUnreadDot {
+                    Circle().fill(Color.accentColor).frame(width: 8, height: 8)
+                        .accessibilityLabel("Unread")
+                }
+            }
 
             VStack(alignment: .trailing, spacing: 4) {
                 // Date. [Satchel] Hidden: the row is just the chat.

@@ -118,3 +118,59 @@ struct SatchelStepMarker: View {
         .accessibilityHidden(true)
     }
 }
+
+
+// MARK: - Working mark
+
+/// The "this chat is working" mark for a chat row: the outline of a small
+/// rounded square, like the satchel's clasp, with a bright stroke running
+/// round it. Driven by the clock rather than a repeating animation, so it
+/// keeps moving in a reused list row. Still when Reduce Motion is on.
+struct SatchelWorkingMark: View {
+    var size: CGFloat = 16
+    var color: Color = .accentColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                mark(phase: 0.1)
+            } else {
+                TimelineView(.animation) { context in
+                    let t = context.date.timeIntervalSinceReferenceDate
+                    mark(phase: (t / 1.4).truncatingRemainder(dividingBy: 1))
+                }
+            }
+        }
+        .frame(width: size, height: size)
+    }
+
+    private func mark(phase: Double) -> some View {
+        let line = max(1.5, size * 0.125)
+        return ZStack {
+            SatchelClaspRun(phase: 0, length: 1)
+                .stroke(color.opacity(0.22), style: StrokeStyle(lineWidth: line))
+            SatchelClaspRun(phase: phase, length: 0.34)
+                .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
+        }
+        .padding(line / 2)
+    }
+}
+
+/// Part of a rounded square's outline: `length` of it, starting `phase` of the
+/// way round, wrapping past the start.
+private struct SatchelClaspRun: Shape {
+    var phase: Double
+    var length: Double
+
+    func path(in rect: CGRect) -> Path {
+        let radius = min(rect.width, rect.height) * 0.32
+        let outline = Path(roundedRect: rect, cornerRadius: radius, style: .continuous)
+        guard length < 1 else { return outline }
+        let end = phase + length
+        if end <= 1 { return outline.trimmedPath(from: phase, to: end) }
+        var path = outline.trimmedPath(from: phase, to: 1)
+        path.addPath(outline.trimmedPath(from: 0, to: end - 1))
+        return path
+    }
+}
