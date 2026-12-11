@@ -277,9 +277,12 @@ struct SessionRow: View, Equatable {
             // as plain text in the list. The avatar and trailing lock-icon
             // overlay sit outside this VStack so they stay crisp.
             VStack(alignment: .leading, spacing: 4) {
+                // [Satchel] Title-only rows read as a list of chats, so the
+                // title is regular weight rather than a bold heading.
                 highlightedText(
                     session.title ?? "New Chat",
-                    font: .system(size: fontSettings.scaledApp(16), weight: .semibold),
+                    font: .system(size: fontSettings.scaledApp(SatchelUI.showsChatRowPreview ? 16 : 17),
+                                  weight: SatchelUI.showsChatRowPreview ? .semibold : .regular),
                     color: Color(UIColor.label)
                 )
                 .lineLimit(1)
@@ -296,7 +299,7 @@ struct SessionRow: View, Equatable {
                         color: Color(UIColor.secondaryLabel)
                     )
                     .lineLimit(2)
-                } else {
+                } else if SatchelUI.showsChatRowPreview {
                     highlightedText(
                         session.lastMessage ?? "No messages yet",
                         font: .system(size: fontSettings.scaledApp(14)),
@@ -357,7 +360,7 @@ struct SessionRow: View, Equatable {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.vertical, SatchelUI.showsChatRowPreview ? 12 : 13)
         .contentShape(Rectangle())
         #if DEBUG
         // TEMPORARY height probe — confirms List self-sizing jitter source.

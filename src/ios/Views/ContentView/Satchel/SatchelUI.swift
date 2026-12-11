@@ -33,6 +33,9 @@ enum SatchelUI {
     static let usesDrawer = true
     /// The "1 hr ago" time at the trailing edge of each chat row.
     static let showsChatRowDate = false
+    /// The last-message line under a chat's title. Off: the row is the title
+    /// alone. A search result still shows the text that matched.
+    static let showsChatRowPreview = false
     /// Copy and Share buttons under each finished reply.
     static let showsReplyActions = true
     /// Tool steps as plain muted rows (icon, title, time) and not filled pills.
