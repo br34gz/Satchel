@@ -139,19 +139,26 @@ struct AssistantBlockView: View {
 
     @ViewBuilder
     private var textBlockView: some View {
-        SelectableMarkdownView(
-            markdown: block.content,
-            cachedContent: block.cachedMarkdown,
-            cachedAttributedString: block.cachedAttributedString,
-            messageId: message.id,
-            blockId: block.id,
-            onTapBlank: onTapBlank,
-            blankTapEligible: blankTapEligible,
-            onShareMessages: onShareMessages,
-            onReadAloud: onReadAloud,
-            onSpeakText: onSpeakText
-        )
-        .fixedSize(horizontal: false, vertical: true)
+        // [Satchel artifact-cards] Files the reply links to, as cards under it.
+        let artifactLinks = SatchelArtifactLinks.links(in: block.content)
+        return VStack(alignment: .leading, spacing: SatchelArtifactLinks.cardSpacing) {
+            SelectableMarkdownView(
+                markdown: block.content,
+                cachedContent: block.cachedMarkdown,
+                cachedAttributedString: block.cachedAttributedString,
+                messageId: message.id,
+                blockId: block.id,
+                onTapBlank: onTapBlank,
+                blankTapEligible: blankTapEligible,
+                onShareMessages: onShareMessages,
+                onReadAloud: onReadAloud,
+                onSpeakText: onSpeakText
+            )
+            .fixedSize(horizontal: false, vertical: true)
+            ForEach(artifactLinks) { link in
+                SatchelArtifactLinkCard(link: link)
+            }
+        }
         .modifier(MinisOpenURLHandler())
     }
 }

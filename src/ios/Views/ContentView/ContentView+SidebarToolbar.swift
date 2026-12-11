@@ -266,8 +266,10 @@ extension ContentView {
                 // attached here gets torn down and re-created constantly and can
                 // drop a .soulMdChanged notification that arrives during the gap.
                 // This Text now only READS `soulName`.
-                let titleLabel = Text(soulName)
-                    .font(.system(size: 18.5, weight: .semibold))
+                // [Satchel menu] The app's name, at the leading edge. Not the
+                // agent's (SOUL) name: the app no longer presents an agent.
+                let titleLabel = Text(verbatim: "Satchel")
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.primary)
                     // A custom SOUL name can be long, and the width claim below
                     // hands this label the whole column — without a limit a long
@@ -334,7 +336,7 @@ extension ContentView {
                         titleLabel
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .center)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         ToolbarItem(placement: .topBarLeading) {
@@ -343,13 +345,8 @@ extension ContentView {
                     isSelecting = false
                     selectedIds.removeAll()
                 }
-            } else {
-                Button {
-                    activeToolSheet = .settings
-                } label: {
-                    Image(systemName: "gear")
-                }
             }
+            // [Satchel menu] No gear here: Settings is in the bottom bar.
         }
         ToolbarItem(placement: .topBarTrailing) {
             if isSelecting {

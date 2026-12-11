@@ -349,12 +349,15 @@ struct AppearanceSettingsView: View {
                 Text("Ask for confirmation when you tap the stop button while a task is running, so an accidental tap does not end a long run. Off by default. You can also long-press the stop button to switch.")
             }
 
+            // [Satchel no-tool-strip] The strip is gone, so its setting is too.
+            if SatchelUI.showsFloatingToolBar {
             Section {
                 Toggle(AppLocalized("Tool Preview Window"), isOn: $toolPreviewEnabled)
             } header: {
                 Text("Tool Status Bar")
             } footer: {
                 Text("Show a live preview thumbnail alongside the tool status bar during agent execution.")
+            }
             }
 
             // [T-thinking-auto-expand-toggle] Whether a NEW streaming thinking

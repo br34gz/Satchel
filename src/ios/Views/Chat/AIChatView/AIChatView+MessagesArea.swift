@@ -183,7 +183,8 @@ extension AIChatView {
         let allToolBlocks = vm.messages
             .filter { $0.role == .assistant && !$0.isCompactedHistory }
             .flatMap { $0.blocks.filter { $0.toolStatus != nil } }
-        if !allToolBlocks.isEmpty {
+        // [Satchel no-tool-strip] Gone: it repeated the step the chat shows.
+        if SatchelUI.showsFloatingToolBar, !allToolBlocks.isEmpty {
             // [T-ios-crash-objectdestroy-composer-uaf] Capture `vm` itself, not
             // `self`: these closures are stored in FloatingToolBar, and a
             // captured AIChatView copy crashed in `destroy for FloatingToolBar`

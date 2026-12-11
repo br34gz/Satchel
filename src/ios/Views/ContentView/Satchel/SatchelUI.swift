@@ -18,4 +18,9 @@ enum SatchelUI {
     /// The model name / provider rows under the chat title. Off: the model
     /// picker sits in the composer instead.
     static let showsModelInChatTitle = false
+    /// The status strip above the composer that repeated the current tool
+    /// step, with its live preview tile. Off: the step shows in the chat.
+    static let showsFloatingToolBar = false
+    /// A card under a reply for each file it links to.
+    static let showsArtifactCards = true
 }

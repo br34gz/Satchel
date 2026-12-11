@@ -287,7 +287,8 @@ extension CollectionViewMessageListV3.Coordinator {
                         // padding (4). This CT path is the coarse prefetch
                         // fallback; the seed loop's precalc uses the exact
                         // render-engine measure (measureAttributedStringHeight).
-                        return textH + 12
+                        // [Satchel artifact-cards] plus the cards under the text.
+                        return textH + 12 + SatchelArtifactLinks.extraHeight(forMarkdown: block.content)
                     }
                     return Self.estimateTextBlockHeight(block.content, width: width, scale: scale, lineHeight: lineHeight)
                 case .thinking:

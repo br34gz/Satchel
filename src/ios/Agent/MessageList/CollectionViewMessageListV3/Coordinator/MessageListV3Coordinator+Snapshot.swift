@@ -764,7 +764,7 @@ extension CollectionViewMessageListV3.Coordinator {
                                 // that the historical "+8" never accounted for
                                 // (the constant +5 first-measure growth in the
                                 // debug.scrollMetrics traces = this 4pt + ceil).
-                                layout.setPrecalcHeight(height + 4, at: i)
+                                layout.setPrecalcHeight(height + 4 + SatchelArtifactLinks.extraHeight(forMarkdown: block.content), at: i)
                                 #if DEBUG
                                 // [T-ios-scroll-metrics-ring] Record content
                                 // features at the seed site (the only place the
