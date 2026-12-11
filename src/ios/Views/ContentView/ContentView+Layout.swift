@@ -172,12 +172,17 @@ extension ContentView {
                     }
                 }
                 .frame(width: drawerWidth)
-                // A faint line down the list's trailing edge, so the list and
-                // the strip of chat beside it read as two panels.
-                .overlay(alignment: .trailing) {
-                    Rectangle()
-                        .fill(Color(UIColor.separator))
-                        .frame(width: onboarding ? 0 : 1)
+                // The list is a panel with rounded trailing corners and a
+                // faint line along that edge, so it and the strip of chat
+                // beside it read as two panels. Both run to the screen's top
+                // and bottom, past the safe areas.
+                .mask {
+                    SatchelPanelShape(radius: onboarding ? 0 : SatchelUI.panelCornerRadius)
+                        .ignoresSafeArea()
+                }
+                .overlay {
+                    SatchelPanelEdge(radius: SatchelUI.panelCornerRadius)
+                        .stroke(Color(UIColor.separator), lineWidth: onboarding ? 0 : 1)
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
                 }

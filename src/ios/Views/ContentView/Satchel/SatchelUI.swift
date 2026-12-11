@@ -36,6 +36,8 @@ enum SatchelUI {
     /// The last-message line under a chat's title. Off: the row is the title
     /// alone. A search result still shows the text that matched.
     static let showsChatRowPreview = false
+    /// Corner radius of the chat list panel's trailing edge.
+    static let panelCornerRadius: CGFloat = 38
     /// Copy and Share buttons under each finished reply.
     static let showsReplyActions = true
     /// Tool steps as plain muted rows (icon, title, time) and not filled pills.
@@ -174,6 +176,49 @@ private struct SatchelClaspRun: Shape {
         if end <= 1 { return outline.trimmedPath(from: phase, to: end) }
         var path = outline.trimmedPath(from: phase, to: 1)
         path.addPath(outline.trimmedPath(from: 0, to: end - 1))
+        return path
+    }
+}
+
+
+// MARK: - Chat list panel
+
+/// A rectangle whose two trailing corners are rounded.
+struct SatchelPanelShape: Shape {
+    var radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let r = min(radius, rect.width / 2, rect.height / 2)
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
+        path.addArc(center: CGPoint(x: rect.maxX - r, y: rect.minY + r), radius: r,
+                    startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - r))
+        path.addArc(center: CGPoint(x: rect.maxX - r, y: rect.maxY - r), radius: r,
+                    startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Just the trailing edge of `SatchelPanelShape`: down the side and round both
+/// corners, so a stroke draws no line along the top, bottom or leading edge.
+struct SatchelPanelEdge: Shape {
+    var radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let inset: CGFloat = 0.5
+        let maxX = rect.maxX - inset
+        let r = min(radius, rect.width / 2, rect.height / 2)
+        var path = Path()
+        path.move(to: CGPoint(x: maxX - r, y: rect.minY + inset))
+        path.addArc(center: CGPoint(x: maxX - r, y: rect.minY + inset + r), radius: r,
+                    startAngle: .degrees(-90), endAngle: .degrees(0), clockwise: false)
+        path.addLine(to: CGPoint(x: maxX, y: rect.maxY - inset - r))
+        path.addArc(center: CGPoint(x: maxX - r, y: rect.maxY - inset - r), radius: r,
+                    startAngle: .degrees(0), endAngle: .degrees(90), clockwise: false)
         return path
     }
 }
