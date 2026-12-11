@@ -183,11 +183,12 @@ struct SatchelChatArtifactRows: View {
                             .foregroundStyle(Color.accentColor)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: item.name)
+                            Text(verbatim: item.pageTitle ?? item.name)
                                 .foregroundStyle(Color(UIColor.label))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                            Text(verbatim: item.modified.formatted(.relative(presentation: .named)))
+                            Text(verbatim: (item.pageTitle == nil ? "" : "\(item.name) · ")
+                                 + item.modified.formatted(.relative(presentation: .named)))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -407,11 +408,11 @@ struct SatchelProjectDetailView: View {
                         SatchelArtifactThumbnail(item: item, height: 44)
                             .frame(width: 60)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: item.name)
+                            Text(verbatim: item.displayTitle)
                                 .foregroundStyle(Color(UIColor.label))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
-                            Text(verbatim: item.sessionTitle.isEmpty ? item.kind.title : "From: \(item.sessionTitle)")
+                            Text(verbatim: item.displaySubtitle.isEmpty ? item.kind.title : item.displaySubtitle)
                                 .font(.caption)
                                 .foregroundStyle(Color(UIColor.secondaryLabel))
                                 .lineLimit(1)

@@ -54,8 +54,55 @@ struct SatchelArtifact: Identifiable, Hashable {
     let modified: Date
     let sessionId: String
     var sessionTitle: String
+    /// A page's own <title>, when it has one.
+    var pageTitle: String? = nil
 
     var id: String { url.path }
+
+    /// File names that say nothing about what the file is.
+    private static let genericStems: Set<String> = [
+        "index", "main", "app", "page", "output", "out", "result", "untitled", "file", "document",
+        "script", "style", "styles", "readme", "test", "demo", "report", "data", "image", "new",
+    ]
+
+    /// What to call this artifact. A page goes by its own title. A file with
+    /// a name like index.html or main.py goes by the chat it came from. Any
+    /// other file keeps its name, which already says what it is.
+    var displayTitle: String {
+        if let pageTitle, !pageTitle.isEmpty { return pageTitle }
+        let stem = url.deletingPathExtension().lastPathComponent.lowercased()
+        if Self.genericStems.contains(stem), !sessionTitle.isEmpty { return sessionTitle }
+        return name
+    }
+
+    /// The line under the title: the file name when the title is not it, and
+    /// the chat when the title is not that either.
+    var displaySubtitle: String {
+        var parts: [String] = []
+        let title = displayTitle
+        if title != name { parts.append(name) }
+        if !sessionTitle.isEmpty, title != sessionTitle { parts.append(sessionTitle) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The <title> of an HTML file, read from its first few kilobytes.
+    static func readPageTitle(at url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: 16_384), !data.isEmpty else { return nil }
+        let head = String(decoding: data, as: UTF8.self)
+        guard let open = head.range(of: "<title", options: .caseInsensitive),
+              let openEnd = head.range(of: ">", range: open.upperBound..<head.endIndex),
+              let close = head.range(of: "</title", options: .caseInsensitive,
+                                     range: openEnd.upperBound..<head.endIndex) else { return nil }
+        var title = String(head[openEnd.upperBound..<close.lowerBound])
+        for (entity, plain) in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""),
+                                ("&#39;", "'"), ("&apos;", "'"), ("&nbsp;", " "), ("&mdash;", "-"), ("&ndash;", "-")] {
+            title = title.replacingOccurrences(of: entity, with: plain)
+        }
+        title = title.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).joined(separator: " ")
+        return title.isEmpty || title.count > 80 ? nil : title
+    }
 }
 
 enum SatchelArtifactScanner {
@@ -135,7 +182,8 @@ enum SatchelArtifactScanner {
             if isAutomaticCapture(entry, kind: kind) { continue }
             found.append(SatchelArtifact(url: entry, name: entry.lastPathComponent, kind: kind,
                                          modified: values.contentModificationDate ?? .distantPast,
-                                         sessionId: sessionId, sessionTitle: ""))
+                                         sessionId: sessionId, sessionTitle: "",
+                                         pageTitle: kind == .page ? SatchelArtifact.readPageTitle(at: entry) : nil))
             count += 1
         }
     }
@@ -193,6 +241,7 @@ struct SatchelArtifactsView: View {
             if let filter, item.kind != filter { return false }
             if query.isEmpty { return true }
             return item.name.lowercased().contains(query) || item.sessionTitle.lowercased().contains(query)
+                || (item.pageTitle?.lowercased().contains(query) ?? false)
         }
     }
 
@@ -234,7 +283,7 @@ struct SatchelArtifactsView: View {
             // its controls in a bar at the top, so nothing covers the page.
             .satchelArtifactViewer(item: $opened)
             .confirmationDialog(
-                Text(verbatim: "Delete \(pendingDelete?.name ?? "this file")?"),
+                Text(verbatim: "Delete \(pendingDelete?.displayTitle ?? "this file")?"),
                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                 titleVisibility: .visible
             ) {
@@ -301,20 +350,21 @@ struct SatchelArtifactsView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 SatchelArtifactThumbnail(item: item)
-                Text(verbatim: item.name)
+                Text(verbatim: item.displayTitle)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color(UIColor.label))
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(verbatim: item.modified.formatted(.relative(presentation: .named)))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if !item.sessionTitle.isEmpty {
-                    Text(verbatim: "From: \(item.sessionTitle)")
+                if !item.displaySubtitle.isEmpty {
+                    Text(verbatim: item.displaySubtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                 }
+                Text(verbatim: item.modified.formatted(.relative(presentation: .named)))
+                    .font(.caption)
+                    .foregroundStyle(Color(UIColor.tertiaryLabel))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
