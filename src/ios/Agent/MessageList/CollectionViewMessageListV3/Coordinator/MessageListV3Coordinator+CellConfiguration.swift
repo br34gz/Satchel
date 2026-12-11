@@ -367,7 +367,11 @@ extension CollectionViewMessageListV3.Coordinator {
                     b: Double(height), note: "blk=\(blockId.uuidString.prefix(8)) len=\(block.content.count) w=\(Int(textWidth))")
             }
             #endif
-            return height + 4
+            // [Satchel artifact-cards] The seed becomes the cell's hard height
+            // (no measure follows), so it has to include the file cards drawn
+            // under the text. Without them a reopened chat laid the reply out
+            // one card short and the Copy / Share row landed on the card.
+            return height + 4 + SatchelArtifactLinks.extraHeight(forMarkdown: block.content)
         }
 
         private static let firstSeedMinChars = 200
