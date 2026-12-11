@@ -272,7 +272,7 @@ extension ContentView {
                 // (SatchelMenuSection): a bar title is always centred.
                 // iPhone: the drawer draws the name itself, at the leading
                 // edge of this bar (satchelDrawerLayout). iPad keeps it here.
-                let titleLabel = Text(verbatim: isIPad ? "Satchel" : "")
+                let titleLabel = Text(verbatim: UIDevice.current.userInterfaceIdiom == .pad ? "Satchel" : "")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.primary)
                     // A custom SOUL name can be long, and the width claim below

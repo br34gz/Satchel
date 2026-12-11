@@ -161,7 +161,7 @@ extension ContentView {
                 // leading edge. (A bar title is always centred, so it is
                 // drawn over the bar instead.)
                 .overlay(alignment: .topLeading) {
-                    if !isSelecting, !isIPad {
+                    if !isSelecting, UIDevice.current.userInterfaceIdiom != .pad {
                         Text(verbatim: "Satchel")
                             .font(.system(size: 24, weight: .bold))
                             .foregroundStyle(Color(UIColor.label))
