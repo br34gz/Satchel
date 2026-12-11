@@ -108,7 +108,7 @@ struct SoulSettingsView: View {
                 }
             }
         }
-        .navigationTitle(AppLocalized("Soul"))
+        .navigationTitle(AppLocalized("Personality"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

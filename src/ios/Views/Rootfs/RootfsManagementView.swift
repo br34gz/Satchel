@@ -170,7 +170,7 @@ struct RootfsManagementView: View {
                 }
             }
         }
-        .navigationTitle("Rootfs Management")
+        .navigationTitle("Linux System")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             viewModel.refresh()

@@ -201,6 +201,7 @@ struct SatchelChatArtifactRows: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .satchelArtifactRowActions(item) { gone in items.removeAll { $0.id == gone.id } }
             }
         }
         .task {
@@ -423,6 +424,7 @@ struct SatchelProjectDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .satchelArtifactRowActions(item) { gone in artifacts.removeAll { $0.id == gone.id } }
             }
         }
     }

@@ -249,8 +249,15 @@ struct AppearanceSettingsView: View {
         }
     }
 
+    /// [Satchel] The settings here are split over two pages: how the app
+    /// looks, and how a chat behaves.
+    enum Page { case appearance, chat }
+    var page: Page = .appearance
+    @AppStorage(SatchelUI.serifRepliesKey) private var serifReplies = false
+
     var body: some View {
         List {
+            if page == .appearance {
             Section {
                 Picker("Theme", selection: $appearanceMode) {
                     Text("System").tag(0)
@@ -269,7 +276,9 @@ struct AppearanceSettingsView: View {
                     window.overrideUserInterfaceStyle = appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : .unspecified
                 }
             }
+            }
 
+            if page == .chat {
             Section {
                 Picker("Open To", selection: $launchScreen) {
                     Text("Auto").tag(0)
@@ -282,6 +291,7 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("What Satchel shows when it starts. \"Auto\" reopens your last chat, or starts a new one if that chat is more than 15 minutes old.")
             }
+            }
 
             // Auto-grouping default is OFF on principle: it costs nothing
             // extra (it rides the title-generation call), but it moves user
@@ -291,7 +301,7 @@ struct AppearanceSettingsView: View {
             // such side effect.
             // [Satchel] Hidden: chats in a project are not in the main list, so
             // auto-filing would make a new chat vanish from it unexplained.
-            if SatchelUI.showsProjectAutoFilingControls {
+            if page == .chat, SatchelUI.showsProjectAutoFilingControls {
             Section {
                 Toggle("Auto-Grouping", isOn: autoGroupingBinding)
             } header: {
@@ -302,6 +312,7 @@ struct AppearanceSettingsView: View {
 
             }
 
+            if page == .chat {
             Section {
                 Picker(AppLocalized("Return Key"), selection: $returnKeyBehavior) {
                     Text(AppLocalized("Newline")).tag(0)
@@ -313,7 +324,9 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Choose whether the Return key in the chat input inserts a newline or sends the message. Hardware Shift+Return always inserts a newline.")
             }
+            }
 
+            if page == .chat {
             Section {
                 Toggle(AppLocalized("Keep Screen Awake"), isOn: $keepScreenAwakeDuringTasks)
                 // [T-always-on-idle-setting] One picker instead of a toggle plus a
@@ -337,7 +350,9 @@ struct AppearanceSettingsView: View {
                     Text("Screen Saver: after the chosen time without a touch, the chat on screen turns black and shows only the current step; tap anywhere to return. Staying in the foreground helps tasks run faster. Use “Keep Screen On” in a chat's … menu to turn it on or off for that chat only.")
                 }
             }
+            }
 
+            if page == .chat {
             Section {
                 Toggle(AppLocalized("Auto-Focus Input After Reply"), isOn: $autoFocusAfterReply)
             } header: {
@@ -345,7 +360,9 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("When on, the keyboard pops up automatically after the model finishes replying so the input is ready for a follow-up. On by default; turn off if you prefer to read the response without an unexpected keyboard.")
             }
+            }
 
+            if page == .chat {
             Section {
                 Toggle(AppLocalized("Confirm Before Stopping"), isOn: $confirmBeforeStopping)
             } header: {
@@ -353,9 +370,10 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Ask for confirmation when you tap the stop button while a task is running, so an accidental tap does not end a long run. Off by default. You can also long-press the stop button to switch.")
             }
+            }
 
             // [Satchel no-tool-strip] The strip is gone, so its setting is too.
-            if SatchelUI.showsFloatingToolBar {
+            if page == .chat, SatchelUI.showsFloatingToolBar {
             Section {
                 Toggle(AppLocalized("Tool Preview Window"), isOn: $toolPreviewEnabled)
             } header: {
@@ -369,6 +387,7 @@ struct AppearanceSettingsView: View {
             // block opens expanded (historical behavior, default) or stays
             // collapsed. Only affects the streaming auto-expand; manual taps
             // always work either way.
+            if page == .chat {
             Section {
                 Toggle(AppLocalized("Expand Thinking While Streaming"), isOn: $autoExpandThinking)
             } header: {
@@ -376,9 +395,11 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("When on, a new thinking block expands automatically while the model is reasoning and collapses when it finishes. When off, thinking blocks stay collapsed — tap one to read it.")
             }
+            }
 
             // [T-fold-consecutive-tools] Fold a run of 3+ tool calls that a
             // reply follows into one "Ran N tools" line.
+            if page == .chat {
             Section {
                 Toggle(AppLocalized("Collapse Steps"), isOn: $foldConsecutiveTools)
                     .onChange(of: foldConsecutiveTools) { _ in
@@ -390,7 +411,18 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Show the steps of a reply as one line, such as \"9 steps\". Tap it to see each step. When off, every step is listed.")
             }
+            }
 
+            if page == .appearance {
+            Section {
+                Toggle("Serif Reading Font", isOn: $serifReplies)
+            } header: {
+                Text("Reading Font")
+            } footer: {
+                Text("Set replies in a serif typeface, which some find easier for long answers. Your own messages and the rest of the app stay as they are. Takes effect the next time Satchel is opened.")
+            }
+            }
+            if page == .appearance {
             Section {
                 FontScaleRow(
                     label: "Chat Input",
@@ -416,9 +448,10 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Scale fonts for chat input, message content, and general app text. Changes apply immediately.")
             }
+            }
 
             // [Satchel] Hidden until Satchel has alternate icons of its own.
-            if SatchelUI.showsAlternateAppIcons, UIApplication.shared.supportsAlternateIcons {
+            if page == .appearance, SatchelUI.showsAlternateAppIcons, UIApplication.shared.supportsAlternateIcons {
                 Section {
                     ForEach(iconOptions) { option in
                         Button {
@@ -470,6 +503,7 @@ struct AppearanceSettingsView: View {
                 }
             }
 
+            if page == .appearance {
             Section {
                 ForEach(supportedLanguages) { lang in
                     Button {
@@ -519,9 +553,10 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Override the display language for this app. \"System\" follows your device language.")
             }
+            }
 
         }
-        .navigationTitle("Appearance")
+        .navigationTitle(Text(verbatim: page == .chat ? "Chat" : "Appearance"))
         .navigationBarTitleDisplayMode(.inline)
         .background(InteractivePopGestureDisabler())
     }

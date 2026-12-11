@@ -485,3 +485,50 @@ extension View {
         modifier(SatchelArtifactViewer(item: item))
     }
 }
+
+
+// MARK: - Row actions
+
+/// Long-press actions for an artifact shown as a row: Share, and Delete with
+/// a confirmation. `onDeleted` runs once the file is gone, so the list that
+/// holds the row can drop it.
+private struct SatchelArtifactRowActions: ViewModifier {
+    let item: SatchelArtifact
+    let onDeleted: (SatchelArtifact) -> Void
+    @State private var confirming = false
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                ShareLink(item: item.url) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                Button(role: .destructive) {
+                    confirming = true
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                }
+            }
+            .confirmationDialog(Text(verbatim: "Delete \(item.displayTitle)?"),
+                                isPresented: $confirming, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    do {
+                        try FileManager.default.removeItem(at: item.url)
+                        onDeleted(item)
+                    } catch {
+                        AppLogger(category: "Satchel").error("artifact delete failed: \(error.localizedDescription)")
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("The file is removed from this device. This cannot be undone.")
+            }
+    }
+}
+
+extension View {
+    func satchelArtifactRowActions(_ item: SatchelArtifact,
+                                   onDeleted: @escaping (SatchelArtifact) -> Void) -> some View {
+        modifier(SatchelArtifactRowActions(item: item, onDeleted: onDeleted))
+    }
+}

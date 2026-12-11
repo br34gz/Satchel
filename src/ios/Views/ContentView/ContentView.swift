@@ -805,7 +805,7 @@ struct ContentView: View {
         .sheet(item: $activeToolSheet) { sheet in
             switch sheet {
             case .settings:
-                SettingsSheet(showTerminal: $showTerminal)
+                SettingsSheet(showTerminal: $showTerminal, browserPool: browserPool)
             case .rootfsManagement:
                 NavigationStack {
                     RootfsManagementView()

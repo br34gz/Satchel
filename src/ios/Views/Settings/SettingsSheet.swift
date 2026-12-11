@@ -40,6 +40,9 @@ private enum SettingsDestination: Hashable {
 
 struct SettingsSheet: View {
     @Binding var showTerminal: Bool
+    /// [Satchel] For the Browser settings row; nil hides it.
+    var browserPool: BrowserTabPool? = nil
+    @State private var searchText = ""
     @AppStorage("appearanceMode") private var appearanceMode: Int = 0
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
@@ -48,6 +51,13 @@ struct SettingsSheet: View {
 
     var body: some View {
         NavigationStack(path: $navPath) {
+            Group {
+            if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                // [Satchel] Search: pages listed by what is inside them.
+                SatchelSettingsSearchResults(query: searchText, hasBrowser: browserPool != nil) { page in
+                    navPath.append(page)
+                }
+            } else {
             List {
                 Section {
                     NavigationLink {
@@ -81,23 +91,17 @@ struct SettingsSheet: View {
                     Text("Configure which models the agent uses, manage API keys & OAuth for each provider, and create model groups for fallback or load balancing.")
                 }
 
-                Section("Appearance") {
-                    NavigationLink {
-                        AppearanceSettingsView()
-                    } label: {
-                        Label {
-                            Text("Appearance")
-                        } icon: {
-                            Image(systemName: "paintbrush")
-                                .font(.system(size: 17))
-                                // [Satchel] Plain outline icons, as in the rest of the app.
-                                .foregroundStyle(Color(UIColor.label))
-                                .frame(width: 26, height: 26)
-                        }
+                // [Satchel] How the app looks, and how a chat behaves.
+                Section("General") {
+                    NavigationLink(value: SatchelSettingsPage.appearance) {
+                        SatchelSettingsRowLabel(page: .appearance)
+                    }
+                    NavigationLink(value: SatchelSettingsPage.chat) {
+                        SatchelSettingsRowLabel(page: .chat)
                     }
                 }
 
-                Section("Agent Runtime") {
+                Section("Agent") {
                     // [T-tools-granular-switches] First row: per-tool switches.
                     NavigationLink {
                         ToolsSettingsView()
@@ -151,7 +155,7 @@ struct SettingsSheet: View {
                         SoulSettingsView()
                     } label: {
                         Label {
-                            Text("Soul")
+                            Text("Personality")
                         } icon: {
                             Image(systemName: "sparkles")
                                 .font(.system(size: 17))
@@ -198,6 +202,18 @@ struct SettingsSheet: View {
                                 .foregroundStyle(Color(UIColor.label))
                                 .frame(width: 26, height: 26)
                         }
+                    }
+                }
+
+                // [Satchel] Settings for the two tools opened from the chat list.
+                Section("Tools") {
+                    if browserPool != nil {
+                        NavigationLink(value: SatchelSettingsPage.browser) {
+                            SatchelSettingsRowLabel(page: .browser)
+                        }
+                    }
+                    NavigationLink(value: SatchelSettingsPage.linux) {
+                        SatchelSettingsRowLabel(page: .linux)
                     }
                 }
 
@@ -363,6 +379,13 @@ struct SettingsSheet: View {
                     }
                 }
 
+            }
+            }
+            }
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: Text("Search settings"))
+            .navigationDestination(for: SatchelSettingsPage.self) { page in
+                SatchelSettingsPageView(page: page, browserPool: browserPool)
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)

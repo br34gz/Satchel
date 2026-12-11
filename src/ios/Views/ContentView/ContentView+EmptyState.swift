@@ -52,15 +52,11 @@ extension ContentView {
         return VStack(spacing: 32) {
             Spacer()
             // App icon / hero
-            Image(systemName: "sparkles")
-                .font(.system(size: 56))
-                .foregroundStyle(.tint)
-                .padding(.bottom, 4)
-
+            // [Satchel] The name in the app's serif, no stock symbol above it.
             VStack(spacing: 8) {
                 Text("Welcome to Satchel")
-                    .font(.title2.bold())
-                Text("Your first On-Device Agent is almost ready.")
+                    .font(SatchelUI.wordmarkFont(size: 30))
+                Text("Two steps and you can start a chat.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -95,7 +91,7 @@ extension ContentView {
                 // Step 3 – Start chatting
                 setupStep(
                     number: 3,
-                    title: "Start a Conversation",
+                    title: "Start a Chat",
                     subtitle: hasGroups ? "Tap the button below to begin" : "Complete step 2 first",
                     isDone: false
                 ) {
