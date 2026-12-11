@@ -328,7 +328,7 @@ struct SettingsSheet: View {
                         AboutView()
                     } label: {
                         Label {
-                            Text("About Minis")
+                            Text("About Satchel")
                         } icon: {
                             Image(systemName: "info")
                                 .font(.system(size: 9))
@@ -563,7 +563,7 @@ struct SettingsSheet: View {
         components.scheme = "mailto"
         components.path = "dev@openminis.app"
         components.queryItems = [
-            URLQueryItem(name: "subject", value: "Minis Feedback"),
+            URLQueryItem(name: "subject", value: "Satchel Feedback"),
             URLQueryItem(name: "body", value: body),
         ]
         return components.url

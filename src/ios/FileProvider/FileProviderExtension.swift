@@ -15,7 +15,7 @@ final class FileProviderExtension: NSObject, NSFileProviderReplicatedExtension {
     static var providerRoot: URL {
         let container = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: "group.com.openminis.app"
-        )!
+        ) ?? FileManager.default.temporaryDirectory
         let url = container.appendingPathComponent("MinisFileProvider", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url

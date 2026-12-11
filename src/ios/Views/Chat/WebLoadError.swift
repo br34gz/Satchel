@@ -50,12 +50,12 @@ struct WebLoadError: Equatable {
             title = AppLocalized("Cannot Open Page")
             message = host.map {
                 AppLocalized("Minis can’t open the page because it can’t find the server “\($0)”.")
-            } ?? AppLocalized("Minis can’t open the page because it can’t find the server.")
+            } ?? AppLocalized("Satchel can’t open the page because it can’t find the server.")
             systemImage = "wifi.exclamationmark"
 
         case (NSURLErrorDomain, NSURLErrorCannotConnectToHost):
             title = AppLocalized("Cannot Open Page")
-            message = AppLocalized("Minis can’t open the page because it can’t connect to the server.")
+            message = AppLocalized("Satchel can’t open the page because it can’t connect to the server.")
             systemImage = "wifi.exclamationmark"
 
         case (NSURLErrorDomain, NSURLErrorNotConnectedToInternet),
@@ -83,7 +83,7 @@ struct WebLoadError: Equatable {
             title = AppLocalized("This Connection Is Not Private")
             message = host.map {
                 AppLocalized("Minis can’t verify the identity of the server “\($0)”.")
-            } ?? AppLocalized("Minis can’t verify the identity of the server.")
+            } ?? AppLocalized("Satchel can’t verify the identity of the server.")
             systemImage = "lock.slash"
 
         case (NSURLErrorDomain, NSURLErrorUnsupportedURL),

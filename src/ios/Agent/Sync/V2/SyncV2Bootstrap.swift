@@ -137,6 +137,11 @@ enum SyncV2Bootstrap {
     /// Idempotent — running twice is harmless.
     @MainActor
     static func startIfEnabled() async {
+        // [Satchel sideload-safe] See CloudSyncEngine.start.
+        guard SatchelEntitlements.hasCloudSync else {
+            logger.debug("[SyncCore] v2 off: this build has no CloudKit entitlement")
+            return
+        }
         guard isEnabled else {
             logger.debug("[SyncCore] v2 disabled (flag off) — staying on v1")
             return

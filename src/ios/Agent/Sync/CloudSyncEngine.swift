@@ -540,7 +540,9 @@ final class CloudSyncEngine: ObservableObject {
     }
 
     func start() async {
-        guard isEnabled else {
+        // [Satchel sideload-safe] No CloudKit entitlement: stay off, and never
+        // build the CKContainer (that raises without the entitlement).
+        guard isEnabled, SatchelEntitlements.hasCloudSync else {
             syncStatus = .disabled
             return
         }

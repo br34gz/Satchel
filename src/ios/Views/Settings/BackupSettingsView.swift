@@ -461,7 +461,7 @@ struct BackupSettingsView: View {
                     if localCopyRemoved {
                         Text("Delivered to all \(deliveryResults.count) destination(s) and verified. The copy on this iPhone was removed to save space.")
                     } else if deliveryResults.isEmpty {
-                        Text("Saved in Minis ▸ Backups. Use Save to Files to copy it to iCloud Drive, a connected server, or another cloud provider.")
+                        Text("Saved in Satchel ▸ Backups. Use Save to Files to copy it to iCloud Drive, a connected server, or another cloud provider.")
                     } else {
                         let ok = deliveryResults.filter(\.succeeded).count
                         // The local copy is stated explicitly so a user whose
