@@ -212,9 +212,7 @@ struct SatchelChatArtifactRows: View {
         }
         // [Satchel] The same viewer a file link opens in chat: a sheet with
         // its controls in a bar at the top, so nothing covers the page.
-        .sheet(item: $opened) { item in
-            MinisLinkPreviewView(url: item.url, browserPool: nil)
-        }
+        .satchelArtifactViewer(item: $opened)
     }
 }
 
@@ -518,9 +516,7 @@ struct SatchelProjectDetailView: View {
         .task(id: chats.map(\.id)) { await loadArtifacts() }
         // [Satchel] The same viewer a file link opens in chat: a sheet with
         // its controls in a bar at the top, so nothing covers the page.
-        .sheet(item: $openedArtifact) { item in
-            MinisLinkPreviewView(url: item.url, browserPool: nil)
-        }
+        .satchelArtifactViewer(item: $openedArtifact)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

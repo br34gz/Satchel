@@ -232,9 +232,7 @@ struct SatchelArtifactsView: View {
             .task { await model.load() }
             // [Satchel] The same viewer a file link opens in chat: a sheet with
             // its controls in a bar at the top, so nothing covers the page.
-            .sheet(item: $opened) { item in
-                MinisLinkPreviewView(url: item.url, browserPool: nil)
-            }
+            .satchelArtifactViewer(item: $opened)
             .confirmationDialog(
                 Text(verbatim: "Delete \(pendingDelete?.name ?? "this file")?"),
                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -402,5 +400,38 @@ struct SatchelArtifactThumbnail: View {
                 image = await SatchelThumbnails.thumbnail(for: item.url)
             }
             .accessibilityHidden(true)
+    }
+}
+
+
+// MARK: - Viewer
+
+/// Opens an artifact the way a chat does: a sheet with the bar at the top,
+/// and Fullscreen in its menu. Fullscreen swaps the sheet for a chrome-free
+/// page; Exit Fullscreen swaps back.
+private struct SatchelArtifactViewer: ViewModifier {
+    @Binding var item: SatchelArtifact?
+    @State private var fullscreen: SatchelArtifact?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $item) { opened in
+                MinisHTMLPreviewView(fileURL: opened.url, onExpand: { _ in
+                    item = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { fullscreen = opened }
+                })
+            }
+            .fullScreenCover(item: $fullscreen) { opened in
+                MinisSafariView(url: opened.url, localFile: true, onCollapse: {
+                    fullscreen = nil
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { item = opened }
+                })
+            }
+    }
+}
+
+extension View {
+    func satchelArtifactViewer(item: Binding<SatchelArtifact?>) -> some View {
+        modifier(SatchelArtifactViewer(item: item))
     }
 }

@@ -348,9 +348,9 @@ struct WebPreviewMoreMenu: View {
                 Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
             }
             Button {
-                UIPasteboard.general.string = url.absoluteString
+                UIPasteboard.general.string = url.isFileURL ? url.path : url.absoluteString
             } label: {
-                Label(AppLocalized("Copy Link"), systemImage: "doc.on.doc")
+                Label(AppLocalized(url.isFileURL ? "Copy Path" : "Copy Link"), systemImage: "doc.on.doc")
             }
         } label: {
             Image(systemName: "ellipsis.circle")
@@ -703,6 +703,11 @@ struct MinisSafariView: View {
     @AppStorage("appearanceMode") private var appearanceMode: Int = 0
 
     @State private var showShareSheet: Bool = false
+    @State private var showMenu = false
+    @State private var isDraggingButton = false
+    @State private var dragOffset: CGSize = .zero
+    @AppStorage("satchel.viewerButton.onRight") private var buttonOnRight = true
+    @AppStorage("satchel.viewerButton.y") private var buttonY: Double = 1
 
     init(url: URL, localFile: Bool, onCollapse: (() -> Void)? = nil) {
         _holder = StateObject(wrappedValue: WebViewHolder(url: url, localFile: localFile))
@@ -740,9 +745,49 @@ struct MinisSafariView: View {
             // to deliberately hit the 44pt target. Menu carries the
             // four immersive actions (exit fullscreen, reload, share,
             // close).
-            menuButton
-                .padding(.trailing, 18)
-                .padding(.bottom, 18) // clears the home-indicator gutter
+            // [Satchel] The button can be moved: hold it, then drag. It
+            // settles against the nearer side edge and stays there for the
+            // next page too, so it never has to sit on top of a control.
+            GeometryReader { geo in
+                menuButton
+                    .scaleEffect(isDraggingButton ? 1.15 : 1)
+                    .position(buttonCenter(in: geo.size))
+                    .animation(.spring(response: 0.3, dampingFraction: 0.8), value: isDraggingButton)
+                    .onTapGesture { showMenu = true }
+                    .gesture(
+                        LongPressGesture(minimumDuration: 0.3)
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .onChanged { value in
+                                guard case .second(true, let drag) = value else { return }
+                                if !isDraggingButton {
+                                    isDraggingButton = true
+                                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                                }
+                                dragOffset = drag?.translation ?? .zero
+                            }
+                            .onEnded { _ in
+                                guard isDraggingButton else { return }
+                                let end = buttonCenter(in: geo.size)
+                                let range = buttonYRange(in: geo.size)
+                                buttonOnRight = end.x >= geo.size.width / 2
+                                buttonY = range.upperBound > range.lowerBound
+                                    ? Double((end.y - range.lowerBound) / (range.upperBound - range.lowerBound))
+                                    : 1
+                                dragOffset = .zero
+                                isDraggingButton = false
+                            }
+                    )
+            }
+        }
+        .confirmationDialog("", isPresented: $showMenu, titleVisibility: .hidden) {
+            if onCollapse != nil {
+                Button(AppLocalized("Exit Fullscreen")) { exitFullscreen(returnToSheet: true) }
+            }
+            Button(AppLocalized("Reload")) { reload() }
+            Button(AppLocalized("Print")) { holder.printPage() }
+            Button(AppLocalized("Share")) { showShareSheet = true }
+            Button(AppLocalized("Close"), role: .destructive) { exitFullscreen(returnToSheet: false) }
+            Button(AppLocalized("Cancel"), role: .cancel) {}
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
@@ -752,56 +797,38 @@ struct MinisSafariView: View {
         }
     }
 
-    @ViewBuilder
+    /// The floating "…" button. A plain view, not a Menu: a Menu takes the
+    /// touch for itself, which leaves no room for hold-and-drag.
     private var menuButton: some View {
-        Menu {
-            // Exit fullscreen — only meaningful when there's a sheet
-            // to return to. In standalone presentations this would
-            // duplicate Close, so we omit it.
-            if onCollapse != nil {
-                Button {
-                    exitFullscreen(returnToSheet: true)
-                } label: {
-                    Label(AppLocalized("Exit Fullscreen"), systemImage: "arrow.down.right.and.arrow.up.left")
-                }
-            }
-            Button {
-                reload()
-            } label: {
-                Label(AppLocalized("Reload"), systemImage: "arrow.clockwise")
-            }
-            Button {
-                holder.printPage()
-            } label: {
-                Label(AppLocalized("Print"), systemImage: "printer")
-            }
-            Button {
-                showShareSheet = true
-            } label: {
-                Label(AppLocalized("Share"), systemImage: "square.and.arrow.up")
-            }
-            Divider()
-            Button(role: .destructive) {
-                exitFullscreen(returnToSheet: false)
-            } label: {
-                Label(AppLocalized("Close"), systemImage: "xmark")
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 44, height: 44)
-                .background(
-                    Circle()
-                        .fill(.ultraThinMaterial)
-                )
-                .overlay(
-                    Circle()
-                        .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
-                )
-                .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
-        }
-        .accessibilityLabel("More")
+        Image(systemName: "ellipsis")
+            .font(.system(size: 18, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(.ultraThinMaterial))
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 4)
+            .contentShape(Circle())
+            .accessibilityLabel("More")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Hold and drag to move")
+    }
+
+    private static let buttonInset: CGFloat = 18 + 22
+
+    private func buttonYRange(in size: CGSize) -> ClosedRange<CGFloat> {
+        let low = Self.buttonInset
+        return low...max(low, size.height - Self.buttonInset)
+    }
+
+    /// Where the button sits: its saved side and height, plus the drag in
+    /// progress, kept inside the screen.
+    private func buttonCenter(in size: CGSize) -> CGPoint {
+        let range = buttonYRange(in: size)
+        let minX = Self.buttonInset, maxX = max(minX, size.width - Self.buttonInset)
+        let restX = buttonOnRight ? maxX : minX
+        let restY = range.lowerBound + CGFloat(min(max(buttonY, 0), 1)) * (range.upperBound - range.lowerBound)
+        return CGPoint(x: min(max(restX + dragOffset.width, minX), maxX),
+                       y: min(max(restY + dragOffset.height, range.lowerBound), range.upperBound))
     }
 
     private func reload() {
