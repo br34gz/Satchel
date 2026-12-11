@@ -1,4 +1,11 @@
-# OpenMinis
+# Satchel
+
+> **Satchel** is a personal fork of [OpenMinis](https://github.com/OpenMinis/OpenMinis)
+> with a reworked iOS interface. It is not the official app and is not affiliated
+> with the OpenMinis project. All credit for the underlying agent, sandbox and
+> integrations goes to the OpenMinis contributors. Licensed under GPL v3, same as
+> upstream. The `main` branch tracks upstream; Satchel's changes live on the
+> `satchel` branch. The rest of this README is upstream's.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/Platforms-iOS%20%7C%20Android-lightgrey.svg)](#beta-programme)
