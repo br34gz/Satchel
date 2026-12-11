@@ -148,6 +148,17 @@ final class SatchelArtifactsModel: ObservableObject {
         }
         isLoaded = true
     }
+
+    /// Removes the file from disk and from the list. If the file cannot be
+    /// removed it stays listed.
+    func delete(_ item: SatchelArtifact) {
+        do {
+            try FileManager.default.removeItem(at: item.url)
+            artifacts.removeAll { $0.id == item.id }
+        } catch {
+            AppLogger(category: "Satchel").error("artifact delete failed: \(error.localizedDescription)")
+        }
+    }
 }
 
 struct SatchelArtifactsView: View {
@@ -159,6 +170,7 @@ struct SatchelArtifactsView: View {
     @State private var searchText = ""
     @State private var filter: SatchelArtifact.Kind?
     @State private var opened: SatchelArtifact?
+    @State private var pendingDelete: SatchelArtifact?
 
     private var visible: [SatchelArtifact] {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -205,6 +217,19 @@ struct SatchelArtifactsView: View {
             .task { await model.load() }
             .fullScreenCover(item: $opened) { item in
                 MinisSafariView(url: item.url, localFile: true)
+            }
+            .confirmationDialog(
+                Text(verbatim: "Delete \(pendingDelete?.name ?? "this file")?"),
+                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive) {
+                    if let item = pendingDelete { model.delete(item) }
+                    pendingDelete = nil
+                }
+                Button("Cancel", role: .cancel) { pendingDelete = nil }
+            } message: {
+                Text("The file is removed from its chat's storage. Links to it in the chat will stop working.")
             }
         }
     }
@@ -297,6 +322,12 @@ struct SatchelArtifactsView: View {
             }
             ShareLink(item: item.url) {
                 Label("Share", systemImage: "square.and.arrow.up")
+            }
+            Divider()
+            Button(role: .destructive) {
+                pendingDelete = item
+            } label: {
+                Label("Delete", systemImage: "trash")
             }
         }
     }
