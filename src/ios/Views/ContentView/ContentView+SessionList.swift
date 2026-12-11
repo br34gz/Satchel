@@ -213,7 +213,7 @@ extension ContentView {
             // [T-home-list-perf-diag] Times the grouping and opens a pass
             // for the row lookups that follow; see HomeListPerf.
             let perfStart = HomeListPerf.passBegin()
-            let groups = groupedSessionIDs(filteredSessions)
+            let groups = satchelListGroups(groupedSessionIDs(filteredSessions))
             let _ = HomeListPerf.passEnd(site: "sidebar", start: perfStart, groups: groups, sessions: sessions.count,
                                         inputs: homeListPassInputs)
             // [T-ios-foreach-lazyedits-dup-guard] Record the identity sequence
@@ -319,7 +319,7 @@ extension ContentView {
             // [T-home-list-perf-diag] Times the grouping and opens a pass
             // for the row lookups that follow; see HomeListPerf.
             let perfStart = HomeListPerf.passBegin()
-            let groups = groupedSessionIDs(displaySessions)
+            let groups = satchelListGroups(groupedSessionIDs(displaySessions))
             let _ = HomeListPerf.passEnd(site: "selection", start: perfStart, groups: groups, sessions: sessions.count,
                                         inputs: homeListPassInputs)
             // [T-ios-foreach-lazyedits-dup-guard] See the sidebar list above.

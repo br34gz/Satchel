@@ -40,6 +40,8 @@ enum SatchelUI {
     /// The typeface for step lines: rounded, so they read as the app's
     /// working notes and not as part of the reply.
     static let stepFont = Font.system(size: 14, weight: .regular, design: .rounded)
+    /// Chats filed in a project are left out of the main chat list.
+    static let hidesProjectChatsInList = true
 }
 
 /// A slow fade in and out while `active`, for the step that is running.

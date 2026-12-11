@@ -33,6 +33,14 @@ extension ContentView {
         sessions.isEmpty && providerStore.modelGroups.isEmpty
     }
 
+    /// [Satchel projects] The main list shows only chats that are not in a
+    /// project; a project's chats live on its page under Projects. A search
+    /// still looks everywhere, so its results keep their project sections.
+    func satchelListGroups(_ groups: [SidebarGroup]) -> [SidebarGroup] {
+        guard SatchelUI.hidesProjectChatsInList, !isSearching, !isSelecting else { return groups }
+        return groups.filter { $0.folderId == nil }
+    }
+
     func hidesFABForOnboarding(listIsEmpty: Bool) -> Bool {
         listIsEmpty && !showSearchBar && providerStore.modelGroups.isEmpty
     }

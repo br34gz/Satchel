@@ -147,7 +147,9 @@ struct MinisApp: App {
         // into a group the user already created, only when the model is
         // confident, only once per chat, and never over a hand-filed session
         // (setFolderIfUnfiled). Android defaults ON to match.
-        UserDefaults.standard.register(defaults: ["autoGroupingEnabled": true])
+        // [Satchel projects] Off by default here: a chat filed into a project
+        // leaves the main list, so the app must not file chats on its own.
+        UserDefaults.standard.register(defaults: ["autoGroupingEnabled": false])
         // [T-voice-input-mode-preference-ios] Pin the lazy static to the real
         // launch instant.
         _ = Self.processLaunchedAt
