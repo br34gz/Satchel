@@ -8,7 +8,7 @@
 //  behaviour.
 //
 
-import Foundation
+import SwiftUI
 
 enum SatchelUI {
     /// The "icon + agent name" row above each assistant reply.
@@ -37,4 +37,32 @@ enum SatchelUI {
     static let showsReplyActions = true
     /// Tool steps as plain muted rows (icon, title, time) and not filled pills.
     static let usesPlainStepRows = true
+    /// The typeface for step lines: rounded, so they read as the app's
+    /// working notes and not as part of the reply.
+    static let stepFont = Font.system(size: 14, weight: .regular, design: .rounded)
+}
+
+/// A slow fade in and out while `active`, for the step that is running.
+struct SatchelPulse: ViewModifier {
+    let active: Bool
+    @State private var dimmed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(active && dimmed ? 0.4 : 1)
+            .onAppear { update() }
+            .onChange(of: active) { _ in update() }
+    }
+
+    private func update() {
+        guard active, !reduceMotion else {
+            withAnimation(.easeOut(duration: 0.2)) { dimmed = false }
+            return
+        }
+        dimmed = false
+        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
+            dimmed = true
+        }
+    }
 }

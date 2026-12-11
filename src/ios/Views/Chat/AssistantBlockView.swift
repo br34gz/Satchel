@@ -405,8 +405,8 @@ struct ToolCapsuleView: View {
                 // Description text with bouncing dots during streaming
                 HStack(spacing: 0) {
                     SearchHighlightText(displayText, blockId: block.id, field: .body, messageId: searchMessageId)
-                        .font(.system(size: SatchelUI.usesPlainStepRows ? 14 : 13,
-                                      weight: SatchelUI.usesPlainStepRows ? .regular : .medium))
+                        .font(SatchelUI.usesPlainStepRows ? SatchelUI.stepFont
+                              : .system(size: 13, weight: .medium))
                         // [T-subagent-control-capsule] Sub agent control calls
                         // title in the accent, every other tool in the normal
                         // text colour.
@@ -473,6 +473,8 @@ struct ToolCapsuleView: View {
             // (the list estimates these rows at 36pt).
             .padding(.horizontal, SatchelUI.usesPlainStepRows ? 4 : 12)
             .frame(height: 36)
+            // [Satchel plain-steps] The step in progress breathes.
+            .modifier(SatchelPulse(active: SatchelUI.usesPlainStepRows && isActive))
             .background(SatchelUI.usesPlainStepRows ? Color.clear : Color(UIColor.systemGray6))
             .clipShape(Capsule())
             .overlay(
@@ -758,7 +760,7 @@ struct ToolGroupRowView: View {
                     Text(cancelledText)
                 }
             }
-            .font(.system(size: 13))
+            .font(SatchelUI.usesPlainStepRows ? SatchelUI.stepFont : .system(size: 13))
             .foregroundStyle(ChatColors.secondaryText)
             .lineLimit(1)
             .padding(.horizontal, 4)
