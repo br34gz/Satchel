@@ -31,4 +31,6 @@ enum SatchelUI {
     /// slides over it from the left, leaving the chat's edge visible. Off:
     /// upstream's list-then-push navigation.
     static let usesDrawer = true
+    /// The "1 hr ago" time at the trailing edge of each chat row.
+    static let showsChatRowDate = false
 }

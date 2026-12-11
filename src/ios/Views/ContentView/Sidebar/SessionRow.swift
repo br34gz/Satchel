@@ -328,10 +328,12 @@ struct SessionRow: View, Equatable {
             Spacer(minLength: 1)
 
             VStack(alignment: .trailing, spacing: 4) {
-                // Date
+                // Date. [Satchel] Hidden: the row is just the chat.
+                if SatchelUI.showsChatRowDate {
                 Text(relativeDate(session.updatedAt))
                     .font(.system(size: fontSettings.scaledApp(13)))
                     .foregroundStyle(Color(UIColor.tertiaryLabel))
+                }
                 if isVisuallyLocked {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 10))
