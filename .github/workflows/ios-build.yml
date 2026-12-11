@@ -46,37 +46,75 @@ jobs:
         id: ish
         run: echo "sha=$(git -C deps/ish rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache native dependencies
-        id: deps-cache
-        uses: actions/cache@v4
+      # Two caches, saved as soon as each stage finishes, so a failure in a
+      # later stage does not throw away the earlier (slow) ones.
+      - name: Restore cache, stage 1 (LAME + FFmpeg)
+        id: cache1
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            deps/lame-build
+            deps/frameworks
+          key: ios-deps1-v1-${{ runner.os }}-${{ hashFiles('deps/build_lame.sh', 'deps/build_ffmpeg.sh', 'deps/ffmpeg-patch/**') }}
+
+      - name: Restore cache, stage 2 (iSH + rootfs + rclone)
+        id: cache2
+        uses: actions/cache/restore@v4
         with:
           path: |
             deps/libs
             deps/include
             deps/resources
-            deps/frameworks
-            deps/lame-build
-          key: ios-deps-v1-${{ runner.os }}-${{ hashFiles('deps/*.sh', 'deps/ffmpeg-patch/**', 'deps/rclone-mobile/**', '.gitmodules') }}-${{ steps.ish.outputs.sha }}
+            deps/frameworks/Rclone.xcframework
+          key: ios-deps2-v1-${{ runner.os }}-${{ hashFiles('deps/build_ish.sh', 'deps/prepare_alpine_rootfs.sh', 'deps/build_rclone_ios.sh', 'deps/rclone-mobile/**') }}-${{ steps.ish.outputs.sha }}
 
       - name: Install build tools
-        if: steps.deps-cache.outputs.cache-hit != 'true'
+        if: steps.cache1.outputs.cache-hit != 'true' || steps.cache2.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          brew install ninja llvm libarchive pkg-config go
+          # lld is its own Homebrew formula; the iSH VDSO links with -fuse-ld=lld.
+          brew install ninja llvm lld libarchive pkg-config go
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
           pip3 install --break-system-packages meson
           xcodebuild -downloadComponent MetalToolchain || true
           xcrun -sdk iphoneos metal --version || echo "::warning::Metal toolchain missing; FFmpeg drops yadif_videotoolbox"
           go version
 
-      - name: Build native dependencies
-        if: steps.deps-cache.outputs.cache-hit != 'true'
+      - name: Build LAME + FFmpeg
+        if: steps.cache1.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           ./deps/build_lame.sh
           ./deps/build_ffmpeg.sh
+
+      - name: Save cache, stage 1
+        if: steps.cache1.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            deps/lame-build
+            deps/frameworks
+          key: ${{ steps.cache1.outputs.cache-primary-key }}
+
+      - name: Build iSH + Alpine rootfs + rclone
+        if: steps.cache2.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          which ld.lld
           ./deps/build_ish.sh
           ./deps/prepare_alpine_rootfs.sh
           ./deps/build_rclone_ios.sh
+
+      - name: Save cache, stage 2
+        if: steps.cache2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            deps/libs
+            deps/include
+            deps/resources
+            deps/frameworks/Rclone.xcframework
+          key: ${{ steps.cache2.outputs.cache-primary-key }}
 
       - name: Build-time config
         run: |
