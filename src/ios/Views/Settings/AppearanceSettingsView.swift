@@ -220,7 +220,7 @@ struct AppearanceSettingsView: View {
     /// block-mount time in ThinkingBlockView.
     @AppStorage("chat.autoExpandThinking") private var autoExpandThinking: Bool = true
     /// [T-fold-consecutive-tools] Mirrors `ToolFoldPlanner.settingsKey`.
-    @AppStorage("chat.foldConsecutiveTools") private var foldConsecutiveTools: Bool = false
+    @AppStorage("chat.foldConsecutiveTools") private var foldConsecutiveTools: Bool = true
     @ObservedObject private var fontSettings = FontSettings.shared
 
     private let iconOptions: [AppIconOption] = [

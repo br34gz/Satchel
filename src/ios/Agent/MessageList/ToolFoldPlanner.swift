@@ -48,7 +48,15 @@ enum ToolFoldPlanner {
     /// The minimum number of tool blocks in a run before it folds.
     /// [T-fold-tools-min2] 2, lowered from 3 at the user's request: a pair
     /// of calls before a reply is already enough to crowd the conversation.
-    static let minimumToolCount = 2
+    /// [Satchel live-fold] 1: every finished call folds, so a chat shows one
+    /// summary line plus whatever is running right now.
+    static let minimumToolCount = 1
+
+    /// [Satchel live-fold] Fold finished calls while the task is still
+    /// running, instead of waiting for a reply after them. A run cut by a
+    /// running tool, a barrier or the end of the message folds as it stands,
+    /// so the only capsule left on screen is the call in progress.
+    static let liveFolding = true
 
     enum ToolOutcome: Equatable {
         case unfinished
@@ -102,10 +110,19 @@ enum ToolFoldPlanner {
             if let g = softEnd, g.toolCount >= minimumToolCount { groups.append(g) }
         }
 
+        /// [Satchel live-fold] The run was cut without a reply: fold all of
+        /// it, first member through last tool or note.
+        func closeLive() {
+            if let s = start, tools >= minimumToolCount {
+                groups.append(Group(range: s...lastMember, toolCount: tools,
+                                    failedCount: failed, cancelledCount: cancelled))
+            }
+        }
+
         for (i, block) in blocks.enumerated() {
             switch block {
             case .tool(.unfinished), .barrier:
-                closeAtSoftEnd()
+                if liveFolding { closeLive() } else { closeAtSoftEnd() }
                 reset()
                 leadThinking = nil
             case .tool(let outcome):
@@ -137,8 +154,9 @@ enum ToolFoldPlanner {
             }
         }
         // A run still open here has no reply after it: only its part up to
-        // the latest note folds; the rest stays unfolded.
-        closeAtSoftEnd()
+        // the latest note folds; the rest stays unfolded. With live folding
+        // the whole open run folds.
+        if liveFolding { closeLive() } else { closeAtSoftEnd() }
         return groups
     }
 
@@ -304,14 +322,16 @@ extension ToolFoldPlanner {
     @MainActor
     static func foldHorizon(for message: ChatMessage, runningMessageId: UUID?,
                             separators: [UUID: Set<UUID>]) -> Int {
-        guard message.id == runningMessageId else { return message.blocks.count }
+        // [Satchel live-fold] The running message is planned whole too.
+        guard !liveFolding, message.id == runningMessageId else { return message.blocks.count }
         return foldHorizon(blockIds: message.blocks.map(\.id), separators: separators[message.id] ?? [])
     }
 
-    /// Settings key for the feature. Off unless the user turns it on.
+    /// Settings key for the feature. [Satchel live-fold] On unless the user
+    /// turns it off.
     static let settingsKey = "chat.foldConsecutiveTools"
 
     static var isEnabled: Bool {
-        (UserDefaults.standard.object(forKey: settingsKey) as? Bool) ?? false
+        (UserDefaults.standard.object(forKey: settingsKey) as? Bool) ?? true
     }
 }

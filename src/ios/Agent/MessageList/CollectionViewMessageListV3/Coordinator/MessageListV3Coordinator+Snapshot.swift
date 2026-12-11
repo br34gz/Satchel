@@ -391,7 +391,11 @@ extension CollectionViewMessageListV3.Coordinator {
                         lastSpeakerWasUser = true
                     }
                 case .assistant:
-                    if lastSpeakerWasUser {
+                    // [Satchel no-agent-identity] No name/avatar row above a
+                    // reply: the chat reads like a plain chat app. A message
+                    // without a header starts at its first block, which the
+                    // list already supports ([T-assistant-header-dedup]).
+                    if lastSpeakerWasUser, SatchelUI.showsAssistantHeader {
                         newItems.append(.assistantHeader(message.id))
                     }
                     lastSpeakerWasUser = false

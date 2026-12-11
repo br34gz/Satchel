@@ -1350,7 +1350,7 @@ extension ConfigRegistry {
             displayName: "Fold Consecutive Tool Calls",
             description: "Show consecutive tool calls as one tappable line.",
             userDefaultsKey: "chat.foldConsecutiveTools",
-            defaultValue: false
+            defaultValue: true
         ))
         // [T-stop-mode-longpress] Settings → Appearance → Confirm Before
         // Stopping; same key the stop button's long-press menu writes.

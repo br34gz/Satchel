@@ -221,6 +221,10 @@ struct SessionRow: View, Equatable {
 
     var body: some View {
         HStack(spacing: 8) {
+            // [Satchel no-chat-icons] Text-only rows: the category icon is
+            // gone, and a small dot carries what its rings and badges said
+            // (running, paused, unread).
+            if SatchelUI.showsSessionIcons {
             // Provider icon with optional spinning/suspended ring
             providerIcon
                 .frame(width: 44, height: 44)
@@ -266,6 +270,12 @@ struct SessionRow: View, Equatable {
                             .offset(x: -1, y: 1)
                     }
                 }
+            } else if isSuspended || isActive || showsUnreadDot {
+                Circle()
+                    .fill(isSuspended ? Color.yellow : (isActive ? Color.accentColor : Color.red))
+                    .frame(width: 8, height: 8)
+                    .accessibilityHidden(true)
+            }
 
             // Title + subtitle. For locked sessions both lines are blurred
             // so neither the conversation topic nor the last message reads
@@ -553,6 +563,7 @@ struct RemoteSessionRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            if SatchelUI.showsSessionIcons {
             // Category icon with iCloud badge
             providerIcon
                 .frame(width: 44, height: 44)
@@ -567,6 +578,12 @@ struct RemoteSessionRow: View {
                         .clipShape(Circle())
                         .offset(x: 2, y: 2)
                 }
+            } else {
+                Image(systemName: "icloud")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color(UIColor.secondaryLabel))
+                    .accessibilityHidden(true)
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(session.title ?? "Untitled")
