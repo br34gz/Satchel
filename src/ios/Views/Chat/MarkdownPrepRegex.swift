@@ -70,7 +70,73 @@ private enum MarkdownPrepRegex {
 // NSRegularExpressions on the streaming hot path. [T-md-cjk-emphasis-pairs]
 
 func prepareMarkdownForRender(_ markdown: String) -> String {
-    return strictifyStrikethrough(padInlineCode(fixEmphasisPairsForCJK(normalizeMarkdownListSyntax(insertBlankLineAfterTable(markdown)))))
+    return strictifyStrikethrough(padInlineCode(fixEmphasisPairsForCJK(normalizeMarkdownListSyntax(insertBlankLineAfterTable(
+        hideArtifactLinkOnlyLines(markdown))))))
+}
+
+// MARK: - Artifact link lines  [Satchel artifact-cards]
+
+/// File types that get a card under the reply (SatchelArtifactLinks.describe).
+private let artifactCardExtensions: Set<String> = [
+    "html", "htm", "pdf", "md", "txt", "docx", "xlsx", "csv", "pptx", "json", "svg", "zip",
+    "py", "js", "ts", "sh", "swift", "css", "sql",
+]
+
+private let artifactLinkRegex = try? NSRegularExpression(
+    pattern: #"(!?)\[([^\]\n]*)\]\((minis://[^)\s]+)\)"#)
+
+/// Drops a line that only points at a file the agent made, such as
+/// "📄 **Open the page:** [index.html](minis://…)". The reply shows a card for
+/// that file (SatchelArtifactLinkCard, built from the unmodified text), so the
+/// line says the same thing twice.
+///
+/// A line goes only when it holds exactly one such link and almost nothing
+/// else: a short label, emoji, punctuation. A sentence that mentions the file
+/// in passing stays. Code fences are left alone, and if every line would go
+/// the text is returned unchanged, so a reply is never rendered empty.
+func hideArtifactLinkOnlyLines(_ markdown: String) -> String {
+    guard markdown.contains("](minis://"), let regex = artifactLinkRegex else { return markdown }
+    var kept: [Substring] = []
+    var removedAny = false
+    var inFence = false
+    for line in markdown.split(separator: "\n", omittingEmptySubsequences: false) {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+            inFence.toggle()
+            kept.append(line)
+            continue
+        }
+        guard !inFence, line.contains("](minis://") else {
+            kept.append(line)
+            continue
+        }
+        let text = String(line)
+        let ns = text as NSString
+        let matches = regex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+        guard matches.count == 1, let match = matches.first, match.numberOfRanges == 4,
+              ns.substring(with: match.range(at: 1)) != "!",
+              let url = URL(string: ns.substring(with: match.range(at: 3))),
+              artifactCardExtensions.contains(url.pathExtension.lowercased()) else {
+            kept.append(line)
+            continue
+        }
+        // What the line says besides the link: count only letters and digits,
+        // so list markers, emphasis, emoji and punctuation do not matter.
+        let rest = ns.replacingCharacters(in: match.range, with: "")
+        let words = rest.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.count
+        if words <= 24 {
+            removedAny = true
+            // Do not leave two blank lines where the line was.
+            if let last = kept.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
+                kept.removeLast()
+            }
+        } else {
+            kept.append(line)
+        }
+    }
+    guard removedAny else { return markdown }
+    let result = kept.joined(separator: "\n")
+    return result.contains(where: { !$0.isWhitespace }) ? result : markdown
 }
 
 // MARK: - CJK Emphasis Pair Fix  [T-md-cjk-emphasis-pairs]
