@@ -787,6 +787,10 @@ struct ToolGroupRowView: View {
     /// The row then shows `duration` plus the time since, counting up, so the
     /// total does not sit still between steps.
     var liveSince: Date? = nil
+    /// [Satchel] `liveSince` is when the whole run began, so the row shows
+    /// the time since then: the request so far, thinking between steps
+    /// included. Otherwise it is when `duration` last changed (see above).
+    var liveFromStart: Bool = false
     let isExpanded: Bool
 
     /// Fixed so the list can estimate the row exactly (see
@@ -828,7 +832,7 @@ struct ToolGroupRowView: View {
                     Text(verbatim: "·")
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text(verbatim: Self.durationText(
-                            max(1, (duration ?? 0) + context.date.timeIntervalSince(liveSince))))
+                            max(1, (liveFromStart ? 0 : (duration ?? 0)) + context.date.timeIntervalSince(liveSince))))
                             .monospacedDigit()
                     }
                 } else if let durationText {

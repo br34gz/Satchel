@@ -43,14 +43,24 @@ struct BridgedToolGroupV3: View {
         }
     }
 
+    /// When the run's first step started, if this session saw it start.
+    private var runStart: Date? {
+        let blocks = message.blocks
+        let lower = group.range.lowerBound
+        guard lower >= 0, lower < blocks.count else { return nil }
+        return blocks[lower...].prefix(group.range.count).compactMap(\.toolStartTime).min()
+    }
+
     var body: some View {
-        ToolGroupRowView(
+        let start = runStart
+        return ToolGroupRowView(
             firstBlockId: firstBlockId,
             toolCount: group.toolCount,
             failedCount: group.failedCount,
             cancelledCount: group.cancelledCount,
             duration: duration,
-            liveSince: isLiveRun ? liveAnchor : nil,
+            liveSince: isLiveRun ? (start ?? liveAnchor) : nil,
+            liveFromStart: start != nil,
             isExpanded: isExpanded
         )
         .onChange(of: duration) { _ in liveAnchor = Date() }

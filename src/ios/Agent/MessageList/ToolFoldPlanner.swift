@@ -308,11 +308,27 @@ extension ToolFoldPlanner {
             let members = blocks[group.range]
             let firstTool = members.first { $0.toolUseId != nil } ?? members[members.startIndex]
             let durations = members.compactMap(\.toolDuration)
-            return FoldedRun(key: firstTool.toolUseId ?? firstTool.id.uuidString,
+            let key = firstTool.toolUseId ?? firstTool.id.uuidString
+            // [Satchel] Show the run's time on the clock, first step starting
+            // to last step ending, not just the steps' own times added up.
+            // Known only while every started step has finished; otherwise
+            // the saved total, or the sum, stands in (SatchelRunTimes).
+            let started = members.filter { $0.toolStartTime != nil }
+            var wall: TimeInterval?
+            if let first = started.compactMap(\.toolStartTime).min(),
+               !started.contains(where: { $0.toolDuration == nil }) {
+                let end = started.compactMap { block in
+                    block.toolStartTime.map { $0.addingTimeInterval(block.toolDuration ?? 0) }
+                }.max()
+                wall = end.map { $0.timeIntervalSince(first) }
+            }
+            return FoldedRun(key: key,
                              firstBlockId: members[members.startIndex].id,
                              memberIds: members.map(\.id),
                              group: group,
-                             duration: durations.isEmpty ? nil : durations.reduce(0, +))
+                             duration: SatchelRunTimes.resolve(
+                                key: key, wall: wall,
+                                sum: durations.isEmpty ? nil : durations.reduce(0, +)))
         }
     }
 

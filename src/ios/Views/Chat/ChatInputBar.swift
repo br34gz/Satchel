@@ -1771,8 +1771,12 @@ struct PastableTextView: UIViewRepresentable {
         placeholderLabel.font = UIFont.systemFont(ofSize: FontSettings.shared.scaledChatInput(16.5))
         placeholderLabel.textColor = .placeholderText
         placeholderLabel.tag = 999
-        placeholderLabel.numberOfLines = 0
-        placeholderLabel.lineBreakMode = .byWordWrapping
+        // [Satchel] One line, always. A hint that does not fit shrinks a
+        // little, then ends in an ellipsis; it never wraps onto a second line.
+        placeholderLabel.numberOfLines = 1
+        placeholderLabel.lineBreakMode = .byTruncatingTail
+        placeholderLabel.adjustsFontSizeToFitWidth = true
+        placeholderLabel.minimumScaleFactor = 0.8
         placeholderLabel.translatesAutoresizingMaskIntoConstraints = false
         tv.addSubview(placeholderLabel)
         // Width is bound to the text view's own width rather than to a trailing

@@ -104,7 +104,11 @@ struct BridgedAssistantFooterV3: View {
             if showsSatchelActions {
                 HStack(spacing: 2) {
                     Button {
-                        UIPasteboard.general.string = satchelReplyText
+                        // Formatted text where the reply has been rendered,
+                        // its Markdown source otherwise.
+                        if !SatchelRichCopy.copy(blocks: message.blocks) {
+                            UIPasteboard.general.string = satchelReplyText
+                        }
                         satchelCopied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { satchelCopied = false }
                     } label: {
