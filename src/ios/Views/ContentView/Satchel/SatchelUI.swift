@@ -1,0 +1,18 @@
+//
+//  SatchelUI.swift
+//  Satchel
+//
+//  Switches for the places where Satchel's interface departs from upstream
+//  OpenMinis. Kept in one file so a merge from upstream shows clearly what
+//  Satchel turned off, and so each change is one flag away from upstream's
+//  behaviour.
+//
+
+import Foundation
+
+enum SatchelUI {
+    /// The "icon + agent name" row above each assistant reply.
+    static let showsAssistantHeader = false
+    /// The category icon at the leading edge of each chat row in the sidebar.
+    static let showsSessionIcons = false
+}
