@@ -6,8 +6,8 @@
 	<string>Satchel</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.openminis.app.liveactivity-refresh</string>
-		<string>com.openminis.app.continued.*</string>
+		<string>com.br34gz.satchel.liveactivity-refresh</string>
+		<string>com.br34gz.satchel.continued.*</string>
 	</array>
 	<key>CFBundleDocumentTypes</key>
 	<array>
@@ -32,7 +32,7 @@
 			<string>Owner</string>
 			<key>LSItemContentTypes</key>
 			<array>
-				<string>com.openminis.app.minisbak</string>
+				<string>com.br34gz.satchel.minisbak</string>
 			</array>
 		</dict>
 	</array>
@@ -166,7 +166,7 @@
 			<string>Claude OAuth Callback</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.openminis.app</string>
+				<string>com.br34gz.satchel</string>
 			</array>
 		</dict>
 		<dict>
@@ -259,7 +259,7 @@
 			<key>UTTypeDescription</key>
 			<string>Satchel Backup</string>
 			<key>UTTypeIdentifier</key>
-			<string>com.openminis.app.minisbak</string>
+			<string>com.br34gz.satchel.minisbak</string>
 			<key>UTTypeTagSpecification</key>
 			<dict>
 				<key>public.filename-extension</key>

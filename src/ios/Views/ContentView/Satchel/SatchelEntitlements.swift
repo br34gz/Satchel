@@ -46,7 +46,7 @@ enum SatchelEntitlements {
     }
 
     /// The container upstream's sync code is written against.
-    static let cloudKitContainerIdentifier = "iCloud.com.openminis.app"
+    static let cloudKitContainerIdentifier = "iCloud.com.br34gz.satchel"
 
     static var hasCloudSync: Bool { hasCloudKit(containerIdentifier: cloudKitContainerIdentifier) }
 }

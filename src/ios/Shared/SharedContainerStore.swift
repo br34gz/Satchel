@@ -3,7 +3,7 @@ import Foundation
 /// Reads and writes PendingShare data to the App Group shared container.
 /// Compiled into both the main app target and the Share Extension target.
 enum SharedContainerStore {
-    static let appGroupID = "group.com.openminis.app"
+    static let appGroupID = "group.com.br34gz.satchel"
 
     private static let pendingShareKey = "pendingShare"
 
@@ -11,7 +11,7 @@ enum SharedContainerStore {
     /// inside the app when the group is not available.
     ///
     /// A sideloaded build re-signed under another team or bundle id does not
-    /// get `group.com.openminis.app`: `containerURL(...)` then returns nil, and
+    /// get `group.com.br34gz.satchel`: `containerURL(...)` then returns nil, and
     /// the force-unwraps that used to sit at the call sites crashed the app on
     /// launch. Everything still works from the fallback except what needs the
     /// group for real (the Files extension and the Share extension reading the
