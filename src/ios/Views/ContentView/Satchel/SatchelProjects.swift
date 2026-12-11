@@ -375,12 +375,73 @@ struct SatchelProjectDetailView: View {
     @State private var showRename = false
     @State private var renameText = ""
     @State private var showDelete = false
+    /// 0 = Chats, 1 = Artifacts.
+    @State private var tab = 0
+    @State private var artifacts: [SatchelArtifact] = []
+    @State private var artifactsLoaded = false
+    @State private var openedArtifact: SatchelArtifact?
 
     private var currentName: String {
         model.folders.first(where: { $0.id == folder.id })?.name ?? folder.name
     }
 
     private var chats: [ChatSession] { model.sessionsByFolder[folder.id] ?? [] }
+
+    /// Everything made in this project's chats, newest first.
+    @ViewBuilder
+    private var artifactsSection: some View {
+        Section {
+            if !artifactsLoaded {
+                ProgressView()
+                    .frame(maxWidth: .infinity, alignment: .center)
+            } else if artifacts.isEmpty {
+                Text("Nothing made in this project's chats yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(Color(UIColor.secondaryLabel))
+            }
+            ForEach(artifacts) { item in
+                Button {
+                    openedArtifact = item
+                } label: {
+                    HStack(spacing: 12) {
+                        SatchelArtifactThumbnail(item: item, height: 44)
+                            .frame(width: 60)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: item.name)
+                                .foregroundStyle(Color(UIColor.label))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Text(verbatim: item.sessionTitle.isEmpty ? item.kind.title : "From: \(item.sessionTitle)")
+                                .font(.caption)
+                                .foregroundStyle(Color(UIColor.secondaryLabel))
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: 52)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func loadArtifacts() async {
+        let base = AIChatViewModel.minisPersistentBase
+        let members = chats.map { (id: $0.id, title: $0.title ?? "") }
+        let ids = members.map(\.id)
+        let found = await Task.detached(priority: .userInitiated) {
+            ids.flatMap { SatchelArtifactScanner.scan(base: base, sessionId: $0) }
+        }.value
+        var titles: [String: String] = [:]
+        for member in members { titles[member.id] = member.title }
+        artifacts = found.map { item in
+            var item = item
+            item.sessionTitle = titles[item.sessionId] ?? ""
+            return item
+        }.sorted { $0.modified > $1.modified }
+        artifactsLoaded = true
+    }
 
     private var instructionsPreview: String {
         let text = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -389,6 +450,19 @@ struct SatchelProjectDetailView: View {
 
     var body: some View {
         List {
+            Section {
+                Picker("View", selection: $tab) {
+                    Text("Chats").tag(0)
+                    Text("Artifacts").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+
+            if tab == 1 {
+                artifactsSection
+            } else {
             // Chats come first: they are what the page is for.
             Section {
                 if chats.isEmpty {
@@ -437,6 +511,11 @@ struct SatchelProjectDetailView: View {
             } footer: {
                 Text("Optional. Added to every chat in this project.")
             }
+            }
+        }
+        .task(id: chats.map(\.id)) { await loadArtifacts() }
+        .fullScreenCover(item: $openedArtifact) { item in
+            MinisSafariView(url: item.url, localFile: true)
         }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {

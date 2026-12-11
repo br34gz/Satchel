@@ -363,12 +363,13 @@ enum SatchelThumbnails {
 
 struct SatchelArtifactThumbnail: View {
     let item: SatchelArtifact
+    var height: CGFloat = 96
     @State private var image: UIImage?
 
     var body: some View {
         Color(UIColor.tertiarySystemFill)
             .frame(maxWidth: .infinity)
-            .frame(height: 96)
+            .frame(height: height)
             .overlay {
                 if let image {
                     Image(uiImage: image)
@@ -376,7 +377,7 @@ struct SatchelArtifactThumbnail: View {
                         .scaledToFill()
                 } else {
                     Image(systemName: item.kind.symbol)
-                        .font(.system(size: 26, weight: .regular))
+                        .font(.system(size: height < 60 ? 17 : 26, weight: .regular))
                         .foregroundStyle(Color.accentColor)
                 }
             }
