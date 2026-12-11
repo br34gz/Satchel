@@ -68,3 +68,46 @@ struct SatchelPulse: ViewModifier {
         }
     }
 }
+
+/// The short name shown while a reply is being produced: "Muse is working".
+/// It is the first word of the model's display name, which in practice names
+/// the model family ("Muse Ember 1.1 Free" -> "Muse"). Main thread only.
+enum SatchelWorkingName {
+    private(set) static var current = "Satchel"
+
+    static func note(modelName: String) {
+        current = shortName(for: modelName)
+    }
+
+    static func shortName(for modelName: String) -> String {
+        let separators = CharacterSet(charactersIn: " -_/:")
+        guard let first = modelName.components(separatedBy: separators).first(where: { !$0.isEmpty }) else {
+            return "Satchel"
+        }
+        // "gpt" -> "GPT"; "claude" -> "Claude"; "DeepSeek" stays as written.
+        if first.count <= 3 { return first.uppercased() }
+        if first == first.lowercased() { return first.prefix(1).uppercased() + first.dropFirst() }
+        return first
+    }
+}
+
+/// The marker at the leading edge of a step row: a dot, with a short line
+/// below it that points at the next step.
+struct SatchelStepMarker: View {
+    let color: Color
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Circle()
+                .fill(color)
+                .frame(width: 6, height: 6)
+                .padding(.top, 15)
+            Rectangle()
+                .fill(Color(UIColor.separator))
+                .frame(width: 1, height: 10)
+                .padding(.top, 26)
+        }
+        .frame(width: 14, height: 36, alignment: .top)
+        .accessibilityHidden(true)
+    }
+}

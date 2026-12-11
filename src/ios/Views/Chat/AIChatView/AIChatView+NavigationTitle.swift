@@ -513,6 +513,8 @@ extension AIChatView {
     var satchelComposerModelControls: some View {
         let display = SessionModelDisplay(store: configStore, draftGroupId: vm.initialGroupId)
         let name = display.resolvedDetail(for: vm.sessionId)?.modelName ?? display.displayName(for: vm.sessionId)
+        // The "<Model> is working" line in the chat reads this.
+        let _ = SatchelWorkingName.note(modelName: name)
         HStack(spacing: 6) {
             Button {
                 showModelPicker = true

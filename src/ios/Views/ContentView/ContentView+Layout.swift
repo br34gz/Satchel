@@ -157,6 +157,20 @@ extension ContentView {
                     sessionList(useNavigationLinks: true)
                         .appFontScale()
                 }
+                // The app's name, level with the bar's buttons and at the
+                // leading edge. (A bar title is always centred, so it is
+                // drawn over the bar instead.)
+                .overlay(alignment: .topLeading) {
+                    if !isSelecting, !isIPad {
+                        Text(verbatim: "Satchel")
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundStyle(Color(UIColor.label))
+                            .padding(.leading, 20)
+                            .frame(height: 44)
+                            .allowsHitTesting(false)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                }
                 .frame(width: drawerWidth)
                 // A faint line down the list's trailing edge, so the list and
                 // the strip of chat beside it read as two panels.

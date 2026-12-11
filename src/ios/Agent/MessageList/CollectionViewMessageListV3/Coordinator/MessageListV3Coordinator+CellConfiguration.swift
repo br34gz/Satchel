@@ -153,9 +153,11 @@ extension CollectionViewMessageListV3.Coordinator {
                 let message = messages[msgIdx]
                 let expanded = expandedToolGroups.contains(run.key)
                 cell.backgroundColor = .clear
+                let groupBridge = getOrCreateBridge(for: message, in: messages)
                 let config = UIHostingConfiguration {
                     BridgedToolGroupV3(
                         message: message,
+                        bridge: groupBridge,
                         firstBlockId: firstBlockId,
                         group: run.group,
                         duration: run.duration,

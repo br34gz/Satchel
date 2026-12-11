@@ -39,7 +39,11 @@ struct BridgedAssistantFooterV3: View {
     /// [Satchel reply-actions] Copy and Share sit under a reply once it is
     /// finished and has text.
     private var showsSatchelActions: Bool {
-        guard SatchelUI.showsReplyActions, !bridge.isActiveMessage, !bridge.isStreaming,
+        // Only states the list already treats as a footer "shape" change
+        // (FooterHeightShape): anything else would change this row's height
+        // without the list re-measuring it, and the row then draws over the
+        // block above.
+        guard SatchelUI.showsReplyActions, !bridge.isActiveMessage,
               message.error == nil else { return false }
         return message.blocks.contains { block in
             if case .text = block.kind { return block.content.contains(where: { !$0.isWhitespace }) }

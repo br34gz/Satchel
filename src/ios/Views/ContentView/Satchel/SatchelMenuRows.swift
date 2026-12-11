@@ -46,13 +46,6 @@ struct SatchelMenuSection: View {
 
     var body: some View {
         Section {
-            Text(verbatim: "Satchel")
-                .font(.system(size: 28, weight: .bold))
-                .foregroundStyle(Color(UIColor.label))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
-                .listRowSeparator(.hidden)
-                .accessibilityAddTraits(.isHeader)
             SatchelMenuRow(title: "Projects", systemImage: "folder", action: .openProjects, channel: channel)
             SatchelMenuRow(title: "Artifacts", systemImage: "square.grid.2x2", action: .openArtifacts, channel: channel)
             SatchelMenuRow(title: "Usage", systemImage: "gauge.with.dots.needle.33percent", action: .openUsage, channel: channel)

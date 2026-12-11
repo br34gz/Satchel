@@ -680,7 +680,9 @@ extension CollectionViewMessageListV3.Coordinator {
                         // closer to the real height keeps the first-display
                         // correction (and its scroll shift) small.
                         // (footerProminent computed above, pre-guard.)
-                        layout.setEstimatedHeight(footerProminent ? 48 : 4, at: i)
+                        // [Satchel reply-actions] A quiet footer now holds the
+                        // 36pt Copy / Share row, so seed it at that height.
+                        layout.setEstimatedHeight(footerProminent ? 48 : (SatchelUI.showsReplyActions ? 40 : 4), at: i)
                         #if DEBUG
                         // [BottomGapDiag] The footer is the item DIRECTLY BELOW
                         // the last block of the live assistant turn — i.e.

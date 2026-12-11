@@ -270,7 +270,9 @@ extension ContentView {
                 // agent's (SOUL) name: the app no longer presents an agent.
                 // The name itself is the first row of the list
                 // (SatchelMenuSection): a bar title is always centred.
-                let titleLabel = Text(verbatim: "")
+                // iPhone: the drawer draws the name itself, at the leading
+                // edge of this bar (satchelDrawerLayout). iPad keeps it here.
+                let titleLabel = Text(verbatim: isIPad ? "Satchel" : "")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.primary)
                     // A custom SOUL name can be long, and the width claim below

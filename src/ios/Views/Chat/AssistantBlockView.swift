@@ -28,12 +28,16 @@ struct AssistantBlockView: View {
         switch block.kind {
         case .text:
             if !block.content.isEmpty {
+                if satchelIsStepRemark {
+                    satchelRemarkRow
+                } else {
                 textBlockView
                     .padding(.vertical, 2)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
                             .fill(ChatColors.accent.opacity(isHighlighted ? 0.10 : 0))
                     )
+                }
             }
         case .thinking:
             ThinkingBlockView(
@@ -138,6 +142,56 @@ struct AssistantBlockView: View {
     }
 
     @ViewBuilder
+    // MARK: Step remarks [Satchel plain-steps]
+
+    /// A one-line remark the model wrote between two steps ("Sections are in,
+    /// now the script."). It belongs to the working notes, not the answer, so
+    /// it is drawn as a step: marker, muted colour, the step typeface.
+    /// Same test the fold planner uses for a "note" (ToolFoldPlanner
+    /// .markingNotes), plus a step before it, since a run starts at a step.
+    private var satchelIsStepRemark: Bool {
+        guard SatchelUI.usesPlainStepRows, ToolFoldPlanner.isSingleLine(block.content) else { return false }
+        let blocks = message.blocks
+        guard let index = blocks.firstIndex(where: { $0.id == block.id }) else { return false }
+        func isStep(_ candidate: AssistantBlock) -> Bool {
+            switch candidate.kind {
+            case .text, .thinking, .info: return false
+            default: return true
+            }
+        }
+        return blocks[..<index].contains(where: isStep) && blocks[(index + 1)...].contains(where: isStep)
+    }
+
+    private var satchelRemarkText: AttributedString {
+        let trimmed = block.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (try? AttributedString(markdown: trimmed)) ?? AttributedString(trimmed)
+    }
+
+    private var satchelRemarkRow: some View {
+        HStack(alignment: .top, spacing: 6) {
+            VStack(spacing: 4) {
+                Circle()
+                    .fill(ChatColors.secondaryText.opacity(0.7))
+                    .frame(width: 6, height: 6)
+                    .padding(.top, 9)
+                Rectangle()
+                    .fill(Color(UIColor.separator))
+                    .frame(width: 1)
+                    .frame(minHeight: 6)
+            }
+            .frame(width: 14)
+            .accessibilityHidden(true)
+            Text(satchelRemarkText)
+                .font(SatchelUI.stepFont)
+                .foregroundStyle(ChatColors.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 3)
+            Spacer(minLength: 0)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 4)
+    }
+
     private var textBlockView: some View {
         // [Satchel artifact-cards] Files the reply links to, as cards under it.
         let artifactLinks = SatchelArtifactLinks.links(in: block.content)
@@ -374,10 +428,14 @@ struct ToolCapsuleView: View {
         """
     }
 
-    /// [Satchel plain-steps] A failed step keeps its colour.
-    private var satchelStepFailed: Bool {
-        if case .failed = block.toolStatus { return true }
-        return false
+    /// [Satchel plain-steps] The step marker's colour.
+    private var satchelDotColor: Color {
+        switch block.toolStatus {
+        case .failed: return .red
+        case .cancelled: return .yellow
+        case .success: return ChatColors.secondaryText.opacity(0.7)
+        default: return Color.accentColor
+        }
     }
 
     private var isStreaming: Bool {
@@ -398,9 +456,14 @@ struct ToolCapsuleView: View {
                 // Status indicator / icon
                 // [Satchel plain-steps] Grey unless the step failed, so a run
                 // of steps reads as a quiet list, not a row of coloured pills.
-                statusOrIcon
-                    .saturation(SatchelUI.usesPlainStepRows && !satchelStepFailed ? 0 : 1)
-                    .opacity(SatchelUI.usesPlainStepRows && !satchelStepFailed ? 0.75 : 1)
+                // [Satchel plain-steps] A dot and a short connecting line, the
+                // same for every kind of step: grey when done, the accent while
+                // running, red or yellow when it failed or was cancelled.
+                if SatchelUI.usesPlainStepRows {
+                    SatchelStepMarker(color: satchelDotColor)
+                } else {
+                    statusOrIcon
+                }
 
                 // Description text with bouncing dots during streaming
                 HStack(spacing: 0) {
@@ -447,10 +510,19 @@ struct ToolCapsuleView: View {
                     Text(dur)
                         .font(.system(size: 11, weight: .regular, design: .monospaced))
                         .foregroundStyle(ChatColors.tertiaryText)
+                } else if SatchelUI.usesPlainStepRows, case .running = block.toolStatus, let start = commandStartTime {
+                    // [Satchel plain-steps] The running step's time counts up.
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(ToolGroupRowView.durationText(max(1, context.date.timeIntervalSince(start))))
+                            .font(.system(size: 11, weight: .regular, design: .monospaced))
+                            .foregroundStyle(ChatColors.tertiaryText)
+                    }
                 }
 
-                // Stop button for running commands
-                if case .running = block.toolStatus {
+                // Stop button for running commands. [Satchel plain-steps] Not
+                // in the plain rows: the composer's stop button is the one
+                // place to stop a task.
+                if case .running = block.toolStatus, !SatchelUI.usesPlainStepRows {
                     Button {
                         onStop?()
                     } label: {
@@ -476,7 +548,7 @@ struct ToolCapsuleView: View {
             // [Satchel plain-steps] The step in progress breathes.
             .modifier(SatchelPulse(active: SatchelUI.usesPlainStepRows && isActive))
             .background(SatchelUI.usesPlainStepRows ? Color.clear : Color(UIColor.systemGray6))
-            .clipShape(Capsule())
+            .clipShape(RoundedRectangle(cornerRadius: SatchelUI.usesPlainStepRows ? 0 : 18, style: .continuous))
             .overlay(
                 Group {
                     if isActive, !SatchelUI.usesPlainStepRows {
@@ -711,6 +783,10 @@ struct ToolGroupRowView: View {
     let cancelledCount: Int
     /// [T-fold-tool-duration] Summed execution time of the folded calls.
     var duration: TimeInterval? = nil
+    /// [Satchel] While the run is still going: when `duration` last changed.
+    /// The row then shows `duration` plus the time since, counting up, so the
+    /// total does not sit still between steps.
+    var liveSince: Date? = nil
     let isExpanded: Bool
 
     /// Fixed so the list can estimate the row exactly (see
@@ -747,7 +823,15 @@ struct ToolGroupRowView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 Text(title)
-                if let durationText {
+                if let liveSince {
+                    // Still running: count up from the last known total.
+                    Text(verbatim: "·")
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(verbatim: Self.durationText(
+                            max(1, (duration ?? 0) + context.date.timeIntervalSince(liveSince))))
+                            .monospacedDigit()
+                    }
+                } else if let durationText {
                     Text(verbatim: "·")
                     Text(verbatim: durationText).monospacedDigit()
                 }
@@ -1332,7 +1416,8 @@ struct TypingIndicator: View {
         // duplicate here was redundant. ThinkingLevelSheetView is unchanged;
         // it's still presented from the nav-bar badge.
         HStack(spacing: 0) {
-            Text("\(soulName) is thinking")
+            // [Satchel] Named after the model in use, not an agent persona.
+            Text(verbatim: "\(SatchelWorkingName.current) is working")
             ForEach(0..<3, id: \.self) { i in
                 Text(".")
                     .offset(y: dotOffsets[i] ? -3 : 1)
