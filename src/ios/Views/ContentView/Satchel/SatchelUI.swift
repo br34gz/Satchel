@@ -35,4 +35,6 @@ enum SatchelUI {
     static let showsChatRowDate = false
     /// Copy and Share buttons under each finished reply.
     static let showsReplyActions = true
+    /// Tool steps as plain muted rows (icon, title, time) and not filled pills.
+    static let usesPlainStepRows = true
 }

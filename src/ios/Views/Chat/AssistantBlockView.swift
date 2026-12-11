@@ -374,6 +374,12 @@ struct ToolCapsuleView: View {
         """
     }
 
+    /// [Satchel plain-steps] A failed step keeps its colour.
+    private var satchelStepFailed: Bool {
+        if case .failed = block.toolStatus { return true }
+        return false
+    }
+
     private var isStreaming: Bool {
         if case .streaming = block.toolStatus { return true }
         return false
@@ -390,12 +396,17 @@ struct ToolCapsuleView: View {
         HStack {
             HStack(spacing: 8) {
                 // Status indicator / icon
+                // [Satchel plain-steps] Grey unless the step failed, so a run
+                // of steps reads as a quiet list, not a row of coloured pills.
                 statusOrIcon
+                    .saturation(SatchelUI.usesPlainStepRows && !satchelStepFailed ? 0 : 1)
+                    .opacity(SatchelUI.usesPlainStepRows && !satchelStepFailed ? 0.75 : 1)
 
                 // Description text with bouncing dots during streaming
                 HStack(spacing: 0) {
                     SearchHighlightText(displayText, blockId: block.id, field: .body, messageId: searchMessageId)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: SatchelUI.usesPlainStepRows ? 14 : 13,
+                                      weight: SatchelUI.usesPlainStepRows ? .regular : .medium))
                         // [T-subagent-control-capsule] Sub agent control calls
                         // title in the accent, every other tool in the normal
                         // text colour.
@@ -408,7 +419,8 @@ struct ToolCapsuleView: View {
                         // leaving it in the default colour made these read as
                         // ordinary tool calls that happened to have a purple
                         // glyph, which is what the report is about.
-                        .foregroundStyle(isSubAgentControl ? accentColor : ChatColors.primaryText)
+                        .foregroundStyle(isSubAgentControl ? accentColor
+                                         : (SatchelUI.usesPlainStepRows ? ChatColors.secondaryText : ChatColors.primaryText))
                         .lineLimit(1)
                     if isStreaming {
                         ForEach(0..<3, id: \.self) { i in
@@ -456,13 +468,16 @@ struct ToolCapsuleView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 12)
+            // [Satchel plain-steps] No pill: no fill, border or shimmer, and the
+            // row lines up with the "N steps" line above it. Height unchanged
+            // (the list estimates these rows at 36pt).
+            .padding(.horizontal, SatchelUI.usesPlainStepRows ? 4 : 12)
             .frame(height: 36)
-            .background(Color(UIColor.systemGray6))
+            .background(SatchelUI.usesPlainStepRows ? Color.clear : Color(UIColor.systemGray6))
             .clipShape(Capsule())
             .overlay(
                 Group {
-                    if isActive {
+                    if isActive, !SatchelUI.usesPlainStepRows {
                         ShimmerOverlay()
                             .clipShape(Capsule())
                             .allowsHitTesting(false)
@@ -471,7 +486,7 @@ struct ToolCapsuleView: View {
             )
             .overlay(
                 Capsule()
-                    .stroke(ChatColors.toolBorder, lineWidth: 0.5)
+                    .stroke(ChatColors.toolBorder, lineWidth: SatchelUI.usesPlainStepRows ? 0 : 0.5)
             )
             .contentShape(Capsule())
             .onTapGesture {
