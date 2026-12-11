@@ -268,7 +268,9 @@ extension ContentView {
                 // This Text now only READS `soulName`.
                 // [Satchel menu] The app's name, at the leading edge. Not the
                 // agent's (SOUL) name: the app no longer presents an agent.
-                let titleLabel = Text(verbatim: "Satchel")
+                // The name itself is the first row of the list
+                // (SatchelMenuSection): a bar title is always centred.
+                let titleLabel = Text(verbatim: "")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(.primary)
                     // A custom SOUL name can be long, and the width claim below

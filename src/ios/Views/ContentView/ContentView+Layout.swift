@@ -156,6 +156,15 @@ extension ContentView {
                         .appFontScale()
                 }
                 .frame(width: drawerWidth)
+                // A faint line down the list's trailing edge, so the list and
+                // the strip of chat beside it read as two panels.
+                .overlay(alignment: .trailing) {
+                    Rectangle()
+                        .fill(Color(UIColor.separator))
+                        .frame(width: 1)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                }
                 .offset(x: isOpen ? 0 : -(drawerWidth + 24))
                 .allowsHitTesting(isOpen)
                 .accessibilityHidden(!isOpen)
