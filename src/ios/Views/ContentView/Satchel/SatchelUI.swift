@@ -38,6 +38,14 @@ enum SatchelUI {
     static let showsChatRowPreview = false
     /// Corner radius of the chat list panel's trailing edge.
     static let panelCornerRadius: CGFloat = 38
+    /// Replies set in the system serif. A setting (Chat > Reading Font), read
+    /// once at launch: text already laid out keeps the font it was measured in.
+    static let serifRepliesKey = "satchel.serifReplies"
+    static let usesSerifReplies = UserDefaults.standard.bool(forKey: serifRepliesKey)
+    /// The app's name and greetings, in the system serif.
+    static func wordmarkFont(size: CGFloat) -> Font {
+        .system(size: size, weight: .semibold, design: .serif)
+    }
     /// Copy and Share buttons under each finished reply.
     static let showsReplyActions = true
     /// Tool steps as plain muted rows (icon, title, time) and not filled pills.
@@ -234,5 +242,74 @@ enum SatchelTool: String {
     /// Tools open in the chat area on iPhone. iPad keeps its sheets.
     static var opensInChatArea: Bool {
         SatchelUI.usesDrawer && UIDevice.current.userInterfaceIdiom == .phone
+    }
+}
+
+
+// MARK: - Haptics
+
+enum SatchelHaptics {
+    /// A light tap for a small, deliberate action: sending, opening the list.
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+    /// A reply finished.
+    static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+}
+
+// MARK: - Empty chat
+
+/// What a new chat shows above the composer: a greeting and a few starting
+/// points. Tapping one fills the composer; nothing is sent until the user does.
+struct SatchelEmptyChat: View {
+    let onPick: (String) -> Void
+
+    private static let starters: [(title: String, symbol: String, prompt: String)] = [
+        ("Build a web page", "macwindow", "Build a small web page that "),
+        ("Research a topic", "magnifyingglass", "Research this and give me a short summary with sources: "),
+        ("Work on a file", "doc.text", "I'm attaching a file. Please "),
+        ("Write and run a script", "terminal", "Write a script that "),
+    ]
+
+    private var greeting: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<12: return "Good morning"
+        case 12..<18: return "Good afternoon"
+        default: return "Good evening"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 22) {
+            Text(verbatim: greeting)
+                .font(SatchelUI.wordmarkFont(size: 30))
+                .foregroundStyle(Color(UIColor.label))
+            VStack(spacing: 10) {
+                ForEach(Self.starters, id: \.title) { starter in
+                    Button {
+                        SatchelHaptics.tap()
+                        onPick(starter.prompt)
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: starter.symbol)
+                                .font(.system(size: 15))
+                                .foregroundStyle(Color(UIColor.secondaryLabel))
+                                .frame(width: 22)
+                            Text(verbatim: starter.title)
+                                .font(.system(size: 15))
+                                .foregroundStyle(Color(UIColor.label))
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 44)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color(UIColor.secondarySystemBackground))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .frame(maxWidth: 300)
+        }
+        .padding(.horizontal, 24)
     }
 }

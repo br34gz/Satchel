@@ -141,6 +141,7 @@ extension AIChatView {
 
     /// Dismiss keyboard (commit dictation/marked text) before sending.
     func performSend(afterVoice: Bool = false) {
+        SatchelHaptics.tap()
         if !afterVoice, deferSendUntilVoiceFinished() { return }
         // Intercept slash commands — execute instead of sending to LLM
         if vm.tryExecuteInputAsSlashCommand() { return }

@@ -58,7 +58,16 @@ struct SelectableMarkdownTheme {
         self.baseFontSize = baseFontSize ?? 16.5
     }
 
-    var baseFont: UIFont { .systemFont(ofSize: baseFontSize) }
+    var baseFont: UIFont { Self.satchelReadingFont(.systemFont(ofSize: baseFontSize)) }
+
+    /// [Satchel reading-font] The same font in the system serif (New York)
+    /// when the Reading Font setting is on. Read once per launch, so every
+    /// cached layout in a run is measured with one font.
+    static func satchelReadingFont(_ font: UIFont) -> UIFont {
+        guard SatchelUI.usesSerifReplies,
+              let descriptor = font.fontDescriptor.withDesign(.serif) else { return font }
+        return UIFont(descriptor: descriptor, size: font.pointSize)
+    }
     var labelColor: UIColor { .label }
     var secondaryLabelColor: UIColor { .secondaryLabel }
     var accentColor: UIColor { .systemOrange }
@@ -85,7 +94,7 @@ struct SelectableMarkdownTheme {
         case 6: size = baseFontSize * 0.85; weight = .semibold
         default: size = baseFontSize; weight = .semibold // H4 and fallback
         }
-        return .systemFont(ofSize: size, weight: weight)
+        return Self.satchelReadingFont(.systemFont(ofSize: size, weight: weight))
     }
 
     var inlineCodeFont: UIFont { inlineCodeFont(matching: nil) }

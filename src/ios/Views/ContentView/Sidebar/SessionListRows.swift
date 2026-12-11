@@ -48,6 +48,8 @@ struct SessionStackRow: View {
     let inFolder: Bool
     let isLastInFolder: Bool
     let menuActions: SessionMenuActionChannel
+    /// [Satchel] The chat that is open beside the list gets a soft backing.
+    var isHighlighted: Bool = false
 
     var body: some View {
         let _ = HomeListPerf.rowBuilt()
@@ -85,7 +87,15 @@ struct SessionStackRow: View {
             if inFolder {
                 FolderMemberRowBackground(isLast: isLastInFolder)
             } else {
-                Color(.systemBackground)
+                ZStack {
+                    Color(.systemBackground)
+                    if isHighlighted {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(UIColor.secondarySystemFill))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 1)
+                    }
+                }
             }
         })
         .contextMenu {

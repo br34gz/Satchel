@@ -104,6 +104,33 @@ final class SatchelUsageModel: ObservableObject {
     }
 }
 
+/// The one number worth seeing without opening Usage: how full the fullest
+/// OpenCode limit is. Fetched at most every five minutes, when the list shows.
+@MainActor
+final class SatchelUsageSummary: ObservableObject {
+    static let shared = SatchelUsageSummary()
+
+    @Published private(set) var highestPercent: Int?
+    private var lastFetch = Date.distantPast
+    private let model = SatchelUsageModel()
+
+    func refreshIfStale() {
+        guard Date().timeIntervalSince(lastFetch) > 300 else { return }
+        lastFetch = Date()
+        Task {
+            await model.refresh()
+            var highest: Double?
+            for account in model.accounts {
+                guard case .loaded(let usage, _) = account.state else { continue }
+                for meter in [usage.usage.rolling, usage.usage.weekly, usage.usage.monthly] {
+                    if let percent = meter?.percent { highest = max(highest ?? 0, percent) }
+                }
+            }
+            highestPercent = highest.map { Int($0.rounded()) }
+        }
+    }
+}
+
 struct SatchelUsageView: View {
     @StateObject private var model = SatchelUsageModel()
     @Environment(\.dismiss) private var dismiss

@@ -150,7 +150,7 @@ extension ContentView {
                 .overlay(alignment: .topLeading) {
                     if !isSelecting, UIDevice.current.userInterfaceIdiom != .pad {
                         Text(verbatim: "Satchel")
-                            .font(.system(size: 24, weight: .bold))
+                            .font(SatchelUI.wordmarkFont(size: 26))
                             .foregroundStyle(Color(UIColor.label))
                             .padding(.leading, 20)
                             .frame(height: 44)
@@ -233,6 +233,7 @@ extension ContentView {
     }
 
     func openSatchelDrawer() {
+        SatchelHaptics.tap()
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         satchelDrawerOpen = true
     }

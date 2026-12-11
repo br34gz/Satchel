@@ -113,7 +113,8 @@ extension ContentView {
             isRegeneratingTitle: regeneratingTitleSessionId == sessionId,
             inFolder: group.folderId != nil,
             isLastInFolder: group.isLastMemberRow(sessionId),
-            menuActions: menuActions
+            menuActions: menuActions,
+            isHighlighted: SatchelUI.usesDrawer && !isSearching && isSessionHighlighted(sessionId)
         )
     }
 

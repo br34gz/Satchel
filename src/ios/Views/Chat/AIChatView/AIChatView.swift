@@ -1761,6 +1761,8 @@ struct AIChatView: View {
         }
         .onChange(of: vm.isProcessing) { processing in
             if !processing {
+                // [Satchel] A reply finished while this chat is on screen.
+                if isChatViewVisible { SatchelHaptics.done() }
                 // Reply reading is handled INCREMENTALLY during streaming (the
                 // SSE loop splits into sentences/titles + tool announcements and
                 // queues them as they arrive — see speakQueued/extractNewSentences).

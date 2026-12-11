@@ -100,6 +100,14 @@ extension AIChatView {
                 && (totalSessionCount ?? Int.max) == 0 {
                 EmptyChatDirectoryTimeline(onBrowse: { showFileBrowser = true })
                     .padding(.horizontal, 24)
+            } else if vm.sessionId == nil, vm.messages.isEmpty, !vm.isLoadingSession, vm.inputText.isEmpty {
+                // [Satchel] A new chat: a greeting and a few starting points.
+                // Gone as soon as anything is typed, so it never sits under
+                // the keyboard's working area.
+                SatchelEmptyChat(onPick: { prompt in
+                    vm.inputText = prompt
+                    inputFocused = true
+                })
             }
         }
         .overlay(alignment: .bottom) {

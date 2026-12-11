@@ -67,7 +67,9 @@ extension ContentView {
                 .textCase(nil)
             }
             .buttonStyle(.plain)
-        } else if index > 0 || group.label == "Pinned" {
+        // [Satchel] The first date group gets its heading too ("Today"), which
+        // also sets the chats apart from the menu rows above them.
+        } else if index > 0 || group.label == "Pinned" || (SatchelUI.usesDrawer && !isSearching) {
             HStack(spacing: 4) {
                 if group.label == "Pinned" {
                     Image(systemName: "pin.fill")

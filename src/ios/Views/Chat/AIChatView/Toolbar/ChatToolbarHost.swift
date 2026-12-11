@@ -640,6 +640,9 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
     fileprivate static func buildMenu(key: Key, coordinator: Coordinator) -> UIMenu {
         var groups: [UIMenuElement] = []
+        // [Satchel] The menu shows what is done to a chat day to day. Sync,
+        // per-chat tools and model switches sit one level down, under More.
+        var more: [UIMenuElement] = []
 
         groups.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("New Chat"),
@@ -665,6 +668,8 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
                      attributes: key.hasSession ? [] : [.disabled]) { _ in
                 NotificationCenter.default.post(name: .satchelOpenChatDetails, object: nil)
             },
+            UIAction(title: AppLocalized("Browse Chat Files"),
+                     image: UIImage(systemName: "folder.badge.gearshape")) { _ in coordinator.parent.onBrowseFiles() },
         ]))
 
         // [T-chat-menu-compact-entry] Compact sits ABOVE Clear Chat in its own
@@ -684,7 +689,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         // iCloud Sync toggle on.
         if #available(iOS 17.0, *), key.iCloudSyncEnabled {
             let disabled: UIMenuElement.Attributes = (!key.hasSession || key.isForcePulling) ? [.disabled] : []
-            groups.append(UIMenu(options: .displayInline, children: [
+            more.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: AppLocalized("Force iCloud Sync"),
                          image: UIImage(systemName: "icloud.and.arrow.up"),
                          attributes: disabled) { _ in coordinator.parent.onForceSync() },
@@ -694,13 +699,11 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             ]))
         }
 
-        groups.append(UIMenu(options: .displayInline, children: [
+        more.append(UIMenu(options: .displayInline, children: [
             UIAction(title: AppLocalized("Open Terminal"),
                      image: UIImage(systemName: "terminal")) { _ in coordinator.parent.onOpenTerminal() },
             UIAction(title: AppLocalized("Open Browser"),
                      image: UIImage(systemName: "globe")) { _ in coordinator.parent.onOpenBrowser() },
-            UIAction(title: AppLocalized("Browse Chat Files"),
-                     image: UIImage(systemName: "folder")) { _ in coordinator.parent.onBrowseFiles() },
         ]))
 
         var sessionGroup: [UIMenuElement] = [
@@ -746,7 +749,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             if keepAwakeOn { keepAwakeMenu.subtitle = AppLocalized("On") }
             sessionGroup.append(keepAwakeMenu)
         }
-        groups.append(UIMenu(options: .displayInline, children: sessionGroup))
+        more.append(UIMenu(options: .displayInline, children: sessionGroup))
 
         // [T-codex-fast-mode-menu-group] Model-control toggles (they shape how
         // the MODEL is invoked, unlike the session-scoped rows above) live in
@@ -791,7 +794,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             modelControlGroup.append(speedMenu)
         }
         if !modelControlGroup.isEmpty {
-            groups.append(UIMenu(options: .displayInline, children: modelControlGroup))
+            more.append(UIMenu(options: .displayInline, children: modelControlGroup))
         }
 
         var tailGroup: [UIMenuElement] = [
@@ -813,7 +816,11 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             ])
         })
         #endif
-        groups.append(UIMenu(options: .displayInline, children: tailGroup))
+        more.append(UIMenu(options: .displayInline, children: tailGroup))
+
+        groups.append(UIMenu(title: AppLocalized("More"),
+                             image: UIImage(systemName: "ellipsis.circle"),
+                             children: more))
 
         return UIMenu(children: groups)
     }
