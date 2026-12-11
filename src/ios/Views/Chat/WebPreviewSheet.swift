@@ -350,7 +350,7 @@ struct WebPreviewMoreMenu: View {
             Button {
                 UIPasteboard.general.string = url.isFileURL ? url.path : url.absoluteString
             } label: {
-                Label(AppLocalized(url.isFileURL ? "Copy Path" : "Copy Link"), systemImage: "doc.on.doc")
+                Label(url.isFileURL ? AppLocalized("Copy Path") : AppLocalized("Copy Link"), systemImage: "doc.on.doc")
             }
         } label: {
             Image(systemName: "ellipsis.circle")
