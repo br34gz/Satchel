@@ -333,7 +333,7 @@ struct SessionRow: View, Equatable {
                     SatchelWorkingMark()
                         .accessibilityLabel("Working")
                 } else if showsUnreadDot {
-                    Circle().fill(Color.accentColor).frame(width: 8, height: 8)
+                    Circle().fill(Color.red).frame(width: 8, height: 8)
                         .accessibilityLabel("Unread")
                 }
             }
