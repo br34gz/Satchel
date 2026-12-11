@@ -510,7 +510,6 @@ extension AIChatView {
     /// [Satchel model-in-composer] Model picker chip and thinking level for
     /// the composer's bottom row. Lives in this file because it reuses the
     /// title's model state and the (file-private) thinking badge.
-    @ViewBuilder
     var satchelComposerModelControls: some View {
         let display = SessionModelDisplay(store: configStore, draftGroupId: vm.initialGroupId)
         let name = display.resolvedDetail(for: vm.sessionId)?.modelName ?? display.displayName(for: vm.sessionId)
@@ -544,6 +543,7 @@ extension AIChatView {
         }
     }
 
+    @ViewBuilder
     private var thinkingLevelBadge: some View {
         let level = vm.currentThinkingLevel
         // Sits on nav-bar row 2 (the 9pt "provider · model" line). Kept a

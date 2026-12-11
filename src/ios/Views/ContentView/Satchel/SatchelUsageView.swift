@@ -68,7 +68,7 @@ final class SatchelUsageModel: ObservableObject {
     }
 
     private static func fetch(instanceId: String) async -> AccountState {
-        guard let key = ProviderConfigStore.loadAPIKey(instanceId: instanceId), !key.isEmpty else {
+        guard let key = ProviderKeychainHelper.loadAPIKey(instanceId: instanceId), !key.isEmpty else {
             return .failed("No API key is saved for this provider.")
         }
         var request = URLRequest(url: endpoint)
