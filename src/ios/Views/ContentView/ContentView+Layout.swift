@@ -113,7 +113,9 @@ extension ContentView {
     /// chat selected the list is shown, which is this layout's "home".
     var satchelDrawerLayout: some View {
         GeometryReader { geo in
-            let drawerWidth = max(260, min(geo.size.width - 64, 400))
+            // During first-run setup the list is the whole screen.
+            let onboarding = satchelIsOnboarding
+            let drawerWidth = onboarding ? geo.size.width : max(260, min(geo.size.width - 64, 400))
             let isOpen = satchelDrawerOpen || selectedSessionId == nil
             ZStack(alignment: .leading) {
                 NavigationStack {
@@ -161,7 +163,7 @@ extension ContentView {
                 .overlay(alignment: .trailing) {
                     Rectangle()
                         .fill(Color(UIColor.separator))
-                        .frame(width: 1)
+                        .frame(width: onboarding ? 0 : 1)
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
                 }

@@ -26,6 +26,13 @@ extension ContentView {
     /// Not gated on `didInitialLoad`: the provider config is read synchronously
     /// in ProviderConfigStore.init, so a set-up user never matches, and a first
     /// launch no longer flashes the buttons while the (empty) list loads.
+    /// [Satchel drawer] First run: no chats and nothing set up yet. The
+    /// welcome steps then get the whole screen, with no menu rows above them
+    /// and no strip of an empty chat beside them.
+    var satchelIsOnboarding: Bool {
+        sessions.isEmpty && providerStore.modelGroups.isEmpty
+    }
+
     func hidesFABForOnboarding(listIsEmpty: Bool) -> Bool {
         listIsEmpty && !showSearchBar && providerStore.modelGroups.isEmpty
     }

@@ -225,7 +225,7 @@ extension ContentView {
             let _ = SidebarIdentityTracer.note(groups, site: "sidebar")
             #endif
             // [Satchel menu] Artifacts and Usage, above the chats.
-            if !isSelecting, !isSearching {
+            if !isSelecting, !isSearching, !satchelIsOnboarding {
                 SatchelMenuSection(channel: fabActions)
             }
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
@@ -289,7 +289,7 @@ extension ContentView {
         .modifier(ScrollPhaseProbe())
         #endif
         .opacity(didInitialLoad ? 1 : 0)
-        .overlay { if didInitialLoad, filteredSessions.isEmpty, !isSearching { emptyState } }
+        .overlay { if didInitialLoad, filteredSessions.isEmpty, !isSearching, !SatchelUI.usesDrawer || satchelIsOnboarding { emptyState } }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
@@ -329,7 +329,7 @@ extension ContentView {
             let _ = SidebarIdentityTracer.note(groups, site: "selection")
             #endif
             // [Satchel menu] Artifacts and Usage, above the chats.
-            if !isSelecting, !isSearching {
+            if !isSelecting, !isSearching, !satchelIsOnboarding {
                 SatchelMenuSection(channel: fabActions)
             }
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
@@ -385,7 +385,7 @@ extension ContentView {
         // of sessionList) is unaffected and does not get it.
         .modifier(MacOS27OpaqueNavigationBar(background: Material.bar))
         .opacity(didInitialLoad ? 1 : 0)
-        .overlay { if didInitialLoad, displaySessions.isEmpty, !isSearching { emptyState } }
+        .overlay { if didInitialLoad, displaySessions.isEmpty, !isSearching, !SatchelUI.usesDrawer || satchelIsOnboarding { emptyState } }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
