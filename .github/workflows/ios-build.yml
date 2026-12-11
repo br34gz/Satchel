@@ -57,7 +57,7 @@ jobs:
             deps/frameworks
           key: ios-deps1-v1-${{ runner.os }}-${{ hashFiles('deps/build_lame.sh', 'deps/build_ffmpeg.sh', 'deps/ffmpeg-patch/**') }}
 
-      - name: Restore cache, stage 2 (iSH + rootfs + rclone)
+      - name: Restore cache, stage 2 (iSH + rootfs)
         id: cache2
         uses: actions/cache/restore@v4
         with:
@@ -65,20 +65,25 @@ jobs:
             deps/libs
             deps/include
             deps/resources
-            deps/frameworks/Rclone.xcframework
-          key: ios-deps2-v1-${{ runner.os }}-${{ hashFiles('deps/build_ish.sh', 'deps/prepare_alpine_rootfs.sh', 'deps/build_rclone_ios.sh', 'deps/rclone-mobile/**') }}-${{ steps.ish.outputs.sha }}
+          key: ios-deps2-v2-${{ runner.os }}-${{ hashFiles('deps/build_ish.sh', 'deps/prepare_alpine_rootfs.sh') }}-${{ steps.ish.outputs.sha }}
+
+      - name: Restore cache, stage 3 (rclone)
+        id: cache3
+        uses: actions/cache/restore@v4
+        with:
+          path: deps/frameworks/Rclone.xcframework
+          key: ios-deps3-v1-${{ runner.os }}-${{ hashFiles('deps/build_rclone_ios.sh', 'deps/rclone-mobile/**') }}
 
       - name: Install build tools
         if: steps.cache1.outputs.cache-hit != 'true' || steps.cache2.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           # lld is its own Homebrew formula; the iSH VDSO links with -fuse-ld=lld.
-          brew install ninja llvm lld libarchive pkg-config go
+          brew install ninja llvm lld libarchive pkg-config
           echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
           pip3 install --break-system-packages meson
           xcodebuild -downloadComponent MetalToolchain || true
           xcrun -sdk iphoneos metal --version || echo "::warning::Metal toolchain missing; FFmpeg drops yadif_videotoolbox"
-          go version
 
       - name: Build LAME + FFmpeg
         if: steps.cache1.outputs.cache-hit != 'true'
@@ -96,14 +101,13 @@ jobs:
             deps/frameworks
           key: ${{ steps.cache1.outputs.cache-primary-key }}
 
-      - name: Build iSH + Alpine rootfs + rclone
+      - name: Build iSH + Alpine rootfs
         if: steps.cache2.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           which ld.lld
           ./deps/build_ish.sh
           ./deps/prepare_alpine_rootfs.sh
-          ./deps/build_rclone_ios.sh
 
       - name: Save cache, stage 2
         if: steps.cache2.outputs.cache-hit != 'true'
@@ -113,8 +117,32 @@ jobs:
             deps/libs
             deps/include
             deps/resources
-            deps/frameworks/Rclone.xcframework
           key: ${{ steps.cache2.outputs.cache-primary-key }}
+
+      # rclone pins its Go version in go.mod; newer Go releases break one of
+      # its dependencies (go-json-experiment), so use exactly that version.
+      - name: Set up Go (version from rclone's go.mod)
+        if: steps.cache3.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: deps/rclone-mobile/go.mod
+          cache: false
+
+      - name: Build rclone
+        if: steps.cache3.outputs.cache-hit != 'true'
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          go version
+          ./deps/build_rclone_ios.sh
+
+      - name: Save cache, stage 3
+        if: steps.cache3.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: deps/frameworks/Rclone.xcframework
+          key: ${{ steps.cache3.outputs.cache-primary-key }}
 
       - name: Build-time config
         run: |
