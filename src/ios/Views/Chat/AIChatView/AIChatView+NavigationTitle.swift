@@ -535,11 +535,18 @@ extension AIChatView {
             .accessibilityLabel(Text("Model"))
             .accessibilityValue(Text(verbatim: name))
             .accessibilityHint(Text("Opens the model picker"))
-            if !vm.availableThinkingLevels.isEmpty,
+            // [Satchel] No thinking pill here: the level is set from the
+            // slash commands.
+            if SatchelUI.showsThinkingPillInComposer,
+               !vm.availableThinkingLevels.isEmpty,
                vm.currentThinkingLevel.isEnabled || vm.currentModelSupportsReasoning {
                 thinkingLevelBadge
                     .fixedSize()
             }
+        }
+        // The chat's three-dot menu asks for the details sheet through this.
+        .onReceive(NotificationCenter.default.publisher(for: .satchelOpenChatDetails)) { _ in
+            if let s = titlePillSession { titlePillEditSession = s }
         }
     }
 

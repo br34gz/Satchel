@@ -84,6 +84,8 @@ extension ContentView {
                 activeToolSheet = .artifacts
             case .openUsage:
                 activeToolSheet = .usage
+            case .openProjects:
+                activeToolSheet = .projects
             }
         }
     }

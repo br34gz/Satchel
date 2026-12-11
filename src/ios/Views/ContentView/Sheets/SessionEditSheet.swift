@@ -44,33 +44,19 @@ struct SessionEditSheet: View {
         NavigationStack {
             List {
                 Section("Title") {
-                    TextField("Session title", text: $editTitle)
+                    TextField("Chat title", text: $editTitle)
                 }
 
-                Section("Category") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 12)], spacing: 12) {
-                        ForEach(Self.categories, id: \.key) { cat in
-                            Button {
-                                editCategory = cat.key
-                            } label: {
-                                VStack(spacing: 6) {
-                                    Image(systemName: cat.icon)
-                                        .font(.system(size: 20))
-                                        .foregroundStyle(editCategory == cat.key ? .white : cat.color)
-                                        .frame(width: 44, height: 44)
-                                        .background(
-                                            Circle()
-                                                .fill(editCategory == cat.key ? cat.color : cat.color.opacity(0.12))
-                                        )
-                                    Text(LocalizedStringKey(cat.label))
-                                        .font(.caption2)
-                                        .foregroundStyle(editCategory == cat.key ? cat.color : .secondary)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
+                // [Satchel chat-details] Categories are gone (they only picked
+                // the row icon). In their place: the chat's project and what
+                // the agent has made in it.
+                if !session.isRemote {
+                    Section("Project") {
+                        SatchelProjectPickerRows(sessionId: session.id)
                     }
-                    .padding(.vertical, 8)
+                    Section("Artifacts") {
+                        SatchelChatArtifactRows(sessionId: session.id)
+                    }
                 }
 
                 Section {
@@ -91,7 +77,7 @@ struct SessionEditSheet: View {
                     .disabled(isRegenerating)
                 }
             }
-            .navigationTitle("Edit Session")
+            .navigationTitle("Chat Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

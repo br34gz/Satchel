@@ -81,6 +81,8 @@ enum ToolSheet: String, Identifiable {
     case artifacts
     /// [Satchel] Provider limits and token use.
     case usage
+    /// [Satchel] Projects: chats grouped, with their own instructions.
+    case projects
     var id: String { rawValue }
 }
 
@@ -784,6 +786,8 @@ struct ContentView: View {
         .onChange(of: activeToolSheet) { sheet in
             CrashBreadcrumbs.record(sheet == nil ? "sheet.hide" : "sheet.show", detail: sheet?.rawValue ?? "")
             CrashBreadcrumbs.setSlot("sheet", value: sheet?.rawValue ?? "none")
+            // [Satchel] Projects can move, rename or regroup chats: pick that up.
+            if sheet == nil { refreshSessionList() }
         }
         .onChange(of: showTerminal) { shown in
             CrashBreadcrumbs.record(shown ? "sheet.show" : "sheet.hide", detail: "terminal")
@@ -824,6 +828,8 @@ struct ContentView: View {
                 SatchelArtifactsView(menuActions: menuActions)
             case .usage:
                 SatchelUsageView()
+            case .projects:
+                SatchelProjectsView(menuActions: menuActions)
             }
         }
         // Something else is taking over the screen (an incoming share, a

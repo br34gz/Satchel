@@ -86,6 +86,22 @@ enum SatchelArtifactScanner {
         return found.sorted { $0.modified > $1.modified }
     }
 
+    /// One chat's artifacts, newest first.
+    static func scan(base: URL, sessionId: String) -> [SatchelArtifact] {
+        let fm = FileManager.default
+        let chatFolder = base.appendingPathComponent(sessionId, isDirectory: true)
+        guard let areas = try? fm.contentsOfDirectory(at: chatFolder, includingPropertiesForKeys: [.isDirectoryKey],
+                                                      options: [.skipsHiddenFiles]) else { return [] }
+        var found: [SatchelArtifact] = []
+        var count = 0
+        for area in areas where !skippedAreas.contains(area.lastPathComponent) {
+            guard (try? area.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+            collect(in: area, depth: 0, sessionId: sessionId, count: &count, into: &found)
+            if count >= maxPerChat { break }
+        }
+        return found.sorted { $0.modified > $1.modified }
+    }
+
     private static func collect(in folder: URL, depth: Int, sessionId: String, count: inout Int,
                                 into found: inout [SatchelArtifact]) {
         guard depth <= maxDepth, count < maxPerChat else { return }

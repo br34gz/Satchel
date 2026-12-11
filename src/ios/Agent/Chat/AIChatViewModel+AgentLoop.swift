@@ -235,6 +235,16 @@ extension AIChatViewModel {
             userSystemPrompt += "\n\n" + skillFragment
         }
 
+        // [Satchel project-instructions] A chat filed in a project gets that
+        // project's instructions. A helper inherits its parent's project.
+        if let sid = helperConfig?.parentSessionId ?? sessionId,
+           let folderId = await ChatStore.shared.getSession(sid)?.folderId {
+            let projectName = await ChatStore.shared.getFolder(folderId)?.name
+            if let projectFragment = SatchelProjects.promptFragment(folderId: folderId, projectName: projectName) {
+                userSystemPrompt += "\n\n" + projectFragment
+            }
+        }
+
         // [T-mcp-integration-ios] Inject Top-20 enabled MCP server metadata.
         if let sid = helperConfig?.parentSessionId ?? sessionId,
            let mcpFragment = MCPStore.shared.systemPromptSnippet(for: sid) {

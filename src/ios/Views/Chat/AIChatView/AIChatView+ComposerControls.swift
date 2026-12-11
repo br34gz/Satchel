@@ -66,7 +66,8 @@ extension AIChatView {
     var inputBottomRow: AnyView {
         let row = HStack(spacing: 12) {
             attachmentMenuButton
-            slashMenuButton
+            // [Satchel] No slash button: typing "/" opens the same menu.
+            if SatchelUI.showsSlashButton { slashMenuButton }
             if vm.editingMessageIndex != nil { editExitButton }
             // [Satchel model-in-composer] Hidden while editing or dictating,
             // when the row is already full.

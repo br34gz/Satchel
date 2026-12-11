@@ -23,4 +23,8 @@ enum SatchelUI {
     static let showsFloatingToolBar = false
     /// A card under a reply for each file it links to.
     static let showsArtifactCards = true
+    /// The thinking level pill beside the composer's model chip.
+    static let showsThinkingPillInComposer = false
+    /// The "/" button in the composer. Typing "/" opens the menu regardless.
+    static let showsSlashButton = false
 }

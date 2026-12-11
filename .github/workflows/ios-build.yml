@@ -24,6 +24,9 @@ concurrency:
 
 jobs:
   build:
+    # Builds are opt-in so pushes do not each start a 25 minute run: put
+    # [build] in the last commit's message, or use "Run workflow".
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[build]')
     runs-on: macos-26
     timeout-minutes: 150
     steps:

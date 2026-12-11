@@ -2,7 +2,7 @@
 //  SatchelMenuRows.swift
 //  Satchel
 //
-//  The rows at the top of the home list that lead to Artifacts and Usage.
+//  The rows at the top of the home list that lead to Projects, Artifacts and Usage.
 //  Each row holds only the action channel (a class reference), never the
 //  home screen itself: see FABActionChannel for why that matters.
 //
@@ -46,6 +46,7 @@ struct SatchelMenuSection: View {
 
     var body: some View {
         Section {
+            SatchelMenuRow(title: "Projects", systemImage: "folder", action: .openProjects, channel: channel)
             SatchelMenuRow(title: "Artifacts", systemImage: "square.grid.2x2", action: .openArtifacts, channel: channel)
             SatchelMenuRow(title: "Usage", systemImage: "gauge.with.dots.needle.33percent", action: .openUsage, channel: channel)
         }

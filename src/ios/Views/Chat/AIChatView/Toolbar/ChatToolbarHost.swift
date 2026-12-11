@@ -652,6 +652,21 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
                      attributes: key.messagesEmpty ? [.disabled] : []) { _ in coordinator.parent.onSearchInChat() },
         ]))
 
+        // [Satchel] Project and artifacts for this chat live in its details
+        // sheet (also opened by tapping the title).
+        groups.append(UIMenu(options: .displayInline, children: [
+            UIAction(title: AppLocalized("Move to Project…"),
+                     image: UIImage(systemName: "folder"),
+                     attributes: key.hasSession ? [] : [.disabled]) { _ in
+                NotificationCenter.default.post(name: .satchelOpenChatDetails, object: nil)
+            },
+            UIAction(title: AppLocalized("Artifacts in This Chat"),
+                     image: UIImage(systemName: "square.grid.2x2"),
+                     attributes: key.hasSession ? [] : [.disabled]) { _ in
+                NotificationCenter.default.post(name: .satchelOpenChatDetails, object: nil)
+            },
+        ]))
+
         // [T-chat-menu-compact-entry] Compact sits ABOVE Clear Chat in its own
         // group with the destructive clear; the iCloud actions moved to a
         // separate inline group so a divider lands between Clear Chat and the
