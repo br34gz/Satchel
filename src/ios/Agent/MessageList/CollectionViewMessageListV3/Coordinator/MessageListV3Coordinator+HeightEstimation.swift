@@ -350,7 +350,8 @@ extension CollectionViewMessageListV3.Coordinator {
                 default: return 36  // Tool capsules (execute, browser, etc.): no wrapper pad
                 }
             case .assistantFooter:
-                return 4
+                // [Satchel reply-actions] 36pt action row + 4pt padding.
+                return SatchelUI.showsReplyActions ? 40 : 4
             case .toolGroup:
                 return ToolGroupRowView.rowHeight
             }

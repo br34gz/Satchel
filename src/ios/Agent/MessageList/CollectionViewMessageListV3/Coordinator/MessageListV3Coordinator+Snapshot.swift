@@ -444,7 +444,10 @@ extension CollectionViewMessageListV3.Coordinator {
                     // double-tap), the toggle triggers a snapshot refresh
                     // which re-evaluates this condition.
                     let isLastAssistant = (message.id == messages.last(where: { $0.role == .assistant })?.id)
+                    // [Satchel reply-actions] Every reply has a footer now: it
+                    // carries Copy and Share.
                     let needsFooter = isLastAssistant
+                        || SatchelUI.showsReplyActions
                         || message.error != nil
                         || (cellBridges[message.id]?.showUsage == true)
                     if needsFooter {

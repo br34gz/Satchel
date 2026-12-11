@@ -26,6 +26,26 @@ struct BridgedAssistantFooterV3: View {
     var retryLogKey: String
     @ObservedObject private var retryLog = RetryLogStore.shared
     @State private var showRetryLog = false
+    /// [Satchel reply-actions] Briefly true after Copy, to show a tick.
+    @State private var satchelCopied = false
+
+    /// [Satchel reply-actions] The reply's text, as Copy puts it on the clipboard.
+    private var satchelReplyText: String {
+        message.blocks
+            .filter { if case .text = $0.kind { return true }; return false }
+            .map(\.content).joined(separator: "\n\n")
+    }
+
+    /// [Satchel reply-actions] Copy and Share sit under a reply once it is
+    /// finished and has text.
+    private var showsSatchelActions: Bool {
+        guard SatchelUI.showsReplyActions, !bridge.isActiveMessage, !bridge.isStreaming,
+              message.error == nil else { return false }
+        return message.blocks.contains { block in
+            if case .text = block.kind { return block.content.contains(where: { !$0.isWhitespace }) }
+            return false
+        }
+    }
     /// [T-in-chat-search] Highlights for the error line; "Search in Chat".
     @Environment(\.chatSearchHighlights) private var searchHighlights
 
@@ -46,7 +66,7 @@ struct BridgedAssistantFooterV3: View {
         let showError = message.error != nil
         let showResume = bridge.canResume && message.error == nil
         let showUsageRow = bridge.showUsage
-        return showTyping || showError || showResume || showUsageRow
+        return showTyping || showError || showResume || showUsageRow || showsSatchelActions
     }
 
     var body: some View {
@@ -74,6 +94,40 @@ struct BridgedAssistantFooterV3: View {
             // Resume banner
             if bridge.canResume && message.error == nil {
                 resumeBanner
+            }
+
+            // [Satchel reply-actions] Copy and Share.
+            if showsSatchelActions {
+                HStack(spacing: 2) {
+                    Button {
+                        UIPasteboard.general.string = satchelReplyText
+                        satchelCopied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { satchelCopied = false }
+                    } label: {
+                        Image(systemName: satchelCopied ? "checkmark" : "doc.on.doc")
+                            .font(.system(size: 14))
+                            .foregroundStyle(ChatColors.secondaryText)
+                            .frame(width: 40, height: 36)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(satchelCopied ? "Copied" : "Copy"))
+                    if let onShareMessages = bridge.onShareMessages {
+                        Button {
+                            onShareMessages()
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 14))
+                                .foregroundStyle(ChatColors.secondaryText)
+                                .frame(width: 40, height: 36)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Share"))
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, -12)
             }
 
             // Token usage

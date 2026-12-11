@@ -33,4 +33,6 @@ enum SatchelUI {
     static let usesDrawer = true
     /// The "1 hr ago" time at the trailing edge of each chat row.
     static let showsChatRowDate = false
+    /// Copy and Share buttons under each finished reply.
+    static let showsReplyActions = true
 }
