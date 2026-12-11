@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 enum SatchelSettingsPage: String, Hashable, CaseIterable, Identifiable {
     case providers, modelGroups, tokenUsage

@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 enum SatchelUI {
     /// The "icon + agent name" row above each assistant reply.

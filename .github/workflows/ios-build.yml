@@ -163,6 +163,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -skipPackagePluginValidation -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E "error:|warning: unre|BUILD|^\*\*|Compiling|Linking|CodeSign|note: " | grep -v "^note: Using" || true
           grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/xcodebuild.log"
 
@@ -179,14 +180,20 @@ jobs:
           echo "App bundle: $APP"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/Satchel-unsigned.ipa" Payload)
-          ls -lh Satchel-unsigned.ipa
+          # Name the file after the version and build, so sideloaded copies
+          # can be told apart: Satchel-0.2-b12-unsigned.ipa
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")"
+          IPA="Satchel-${VERSION}-b${BUILD}-unsigned.ipa"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/$IPA" Payload)
+          ls -lh "$IPA"
+          echo "Satchel $VERSION (build $BUILD)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload .ipa
         uses: actions/upload-artifact@v4
         with:
           name: Satchel-unsigned-ipa
-          path: Satchel-unsigned.ipa
+          path: Satchel-*-unsigned.ipa
           if-no-files-found: error
 
       - name: Upload build log

@@ -13,6 +13,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct OpenCodeGoUsage: Decodable {
     struct Meter: Decodable {
