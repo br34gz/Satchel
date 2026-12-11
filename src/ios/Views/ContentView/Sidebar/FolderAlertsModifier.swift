@@ -45,13 +45,13 @@ struct FolderAlertsModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(
-                "Rename Group",
+                "Rename Project",
                 isPresented: Binding(
                     get: { folderToRename != nil },
                     set: { if !$0 { folderToRename = nil } }
                 )
             ) {
-                TextField("Group Name", text: $renameFolderText)
+                TextField("Project Name", text: $renameFolderText)
                 // The one-sentence auto-grouping context — hidden in the
                 // list, surfaced for editing exactly here as requested.
                 TextField("Description (optional)", text: $renameFolderDesc)
@@ -77,7 +77,7 @@ struct FolderAlertsModifier: ViewModifier {
             // existing one (which is what "use the existing group" means when
             // the group already has members).
             .alert(
-                "Group Already Exists",
+                "Project Already Exists",
                 isPresented: Binding(
                     get: { renameCollision != nil },
                     set: { if !$0 { renameCollision = nil } }
@@ -99,7 +99,7 @@ struct FolderAlertsModifier: ViewModifier {
                 Text("A group named “\(pair.target.name)” already exists. Choose a different name, or move this group's chats into it.")
             }
             .alert(
-                "Dissolve Group?",
+                "Delete Project?",
                 isPresented: Binding(
                     get: { folderToDissolve != nil },
                     set: { if !$0 { folderToDissolve = nil } }

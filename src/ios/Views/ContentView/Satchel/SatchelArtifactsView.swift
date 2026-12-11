@@ -1,0 +1,297 @@
+//
+//  SatchelArtifactsView.swift
+//  Satchel
+//
+//  The Artifacts library: every page, document, image and script the agent
+//  has written into a chat's workspace, in one place, newest first.
+//
+//  Found by scanning the per-chat folders on disk
+//  (AIChatViewModel.minisPersistentBase/<chat id>/<area>/...), not by parsing
+//  messages, so anything the agent saved shows up even when the chat never
+//  linked to it.
+//
+
+import SwiftUI
+
+struct SatchelArtifact: Identifiable, Hashable {
+    enum Kind: String, CaseIterable, Identifiable {
+        case page, file, image, code
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .page: return "Pages"
+            case .file: return "Files"
+            case .image: return "Images"
+            case .code: return "Code"
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .page: return "doc.richtext"
+            case .file: return "doc.text"
+            case .image: return "photo"
+            case .code: return "chevron.left.forwardslash.chevron.right"
+            }
+        }
+
+        static func kind(forExtension ext: String) -> Kind? {
+            switch ext.lowercased() {
+            case "html", "htm": return .page
+            case "pdf", "md", "csv", "txt", "json", "docx", "xlsx", "pptx": return .file
+            case "png", "jpg", "jpeg", "gif", "webp", "svg", "heic": return .image
+            case "py", "js", "ts", "sh", "swift", "css", "sql", "rb", "go", "rs", "c", "cpp", "java": return .code
+            default: return nil
+            }
+        }
+    }
+
+    let url: URL
+    let name: String
+    let kind: Kind
+    let modified: Date
+    let sessionId: String
+    var sessionTitle: String
+
+    var id: String { url.path }
+}
+
+enum SatchelArtifactScanner {
+    /// Folders inside a chat's storage that never hold things the user would
+    /// call an artifact: tool output dumps, uploads, mounted folders.
+    private static let skippedAreas: Set<String> = ["offloads", "attachments", "mounts", "tmp", "cache"]
+    private static let skippedFolders: Set<String> = ["node_modules", "__pycache__", "venv", "site-packages", "dist", "build"]
+    private static let maxDepth = 4
+    private static let maxPerChat = 80
+
+    /// Runs off the main thread; touches only the file system.
+    static func scan(base: URL) -> [SatchelArtifact] {
+        let fm = FileManager.default
+        guard let chatFolders = try? fm.contentsOfDirectory(at: base, includingPropertiesForKeys: [.isDirectoryKey],
+                                                            options: [.skipsHiddenFiles]) else { return [] }
+        var found: [SatchelArtifact] = []
+        for chatFolder in chatFolders {
+            guard (try? chatFolder.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+            let sessionId = chatFolder.lastPathComponent
+            guard let areas = try? fm.contentsOfDirectory(at: chatFolder, includingPropertiesForKeys: [.isDirectoryKey],
+                                                          options: [.skipsHiddenFiles]) else { continue }
+            var count = 0
+            for area in areas where !skippedAreas.contains(area.lastPathComponent) {
+                guard (try? area.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+                collect(in: area, depth: 0, sessionId: sessionId, count: &count, into: &found)
+                if count >= maxPerChat { break }
+            }
+        }
+        return found.sorted { $0.modified > $1.modified }
+    }
+
+    private static func collect(in folder: URL, depth: Int, sessionId: String, count: inout Int,
+                                into found: inout [SatchelArtifact]) {
+        guard depth <= maxDepth, count < maxPerChat else { return }
+        let keys: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey]
+        guard let entries = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys,
+                                                                         options: [.skipsHiddenFiles]) else { return }
+        for entry in entries {
+            if count >= maxPerChat { return }
+            guard let values = try? entry.resourceValues(forKeys: Set(keys)) else { continue }
+            if values.isDirectory == true {
+                if skippedFolders.contains(entry.lastPathComponent) { continue }
+                collect(in: entry, depth: depth + 1, sessionId: sessionId, count: &count, into: &found)
+                continue
+            }
+            guard let kind = SatchelArtifact.Kind.kind(forExtension: entry.pathExtension) else { continue }
+            if (values.fileSize ?? 0) == 0 { continue }
+            found.append(SatchelArtifact(url: entry, name: entry.lastPathComponent, kind: kind,
+                                         modified: values.contentModificationDate ?? .distantPast,
+                                         sessionId: sessionId, sessionTitle: ""))
+            count += 1
+        }
+    }
+}
+
+@MainActor
+final class SatchelArtifactsModel: ObservableObject {
+    @Published var artifacts: [SatchelArtifact] = []
+    @Published var isLoaded = false
+
+    func load() async {
+        let base = AIChatViewModel.minisPersistentBase
+        let scanned = await Task.detached(priority: .userInitiated) {
+            SatchelArtifactScanner.scan(base: base)
+        }.value
+        let sessions = await ChatStore.shared.listSessions()
+        var titles: [String: String] = [:]
+        for session in sessions {
+            titles[session.id] = session.title ?? ""
+        }
+        artifacts = scanned.map { item in
+            var item = item
+            item.sessionTitle = titles[item.sessionId] ?? ""
+            return item
+        }
+        isLoaded = true
+    }
+}
+
+struct SatchelArtifactsView: View {
+    /// The home screen's row-action channel, used to open an artifact's chat.
+    let menuActions: SessionMenuActionChannel
+
+    @StateObject private var model = SatchelArtifactsModel()
+    @Environment(\.dismiss) private var dismiss
+    @State private var searchText = ""
+    @State private var filter: SatchelArtifact.Kind?
+    @State private var opened: SatchelArtifact?
+
+    private var visible: [SatchelArtifact] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return model.artifacts.filter { item in
+            if let filter, item.kind != filter { return false }
+            if query.isEmpty { return true }
+            return item.name.lowercased().contains(query) || item.sessionTitle.lowercased().contains(query)
+        }
+    }
+
+    private let columns = [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    filterBar
+                    if !model.isLoaded {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 60)
+                    } else if visible.isEmpty {
+                        emptyState
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            ForEach(visible) { item in
+                                card(item)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .navigationTitle("Artifacts")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $searchText, prompt: Text("Search artifacts"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .refreshable { await model.load() }
+            .task { await model.load() }
+            .fullScreenCover(item: $opened) { item in
+                MinisSafariView(url: item.url, localFile: true)
+            }
+        }
+    }
+
+    private var filterBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip(title: "All", isOn: filter == nil) { filter = nil }
+                ForEach(SatchelArtifact.Kind.allCases) { kind in
+                    chip(title: kind.title, isOn: filter == kind) { filter = kind }
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+
+    private func chip(title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.subheadline.weight(isOn ? .semibold : .regular))
+                .foregroundStyle(isOn ? Color(UIColor.label) : Color(UIColor.secondaryLabel))
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(Capsule().fill(isOn ? Color(UIColor.secondarySystemFill) : Color.clear))
+                .overlay(Capsule().stroke(isOn ? Color.accentColor : Color(UIColor.separator), lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "square.grid.2x2")
+                .font(.system(size: 36))
+                .foregroundStyle(.secondary)
+            Text(model.artifacts.isEmpty ? "Nothing here yet" : "No matches")
+                .font(.headline)
+            Text(model.artifacts.isEmpty
+                 ? "Pages, documents and files the agent creates in your chats will appear here."
+                 : "Try another search or filter.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 60)
+        .padding(.horizontal, 24)
+    }
+
+    private func card(_ item: SatchelArtifact) -> some View {
+        Button {
+            opened = item
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color(UIColor.tertiarySystemFill))
+                    Image(systemName: item.kind.symbol)
+                        .font(.system(size: 26, weight: .regular))
+                        .foregroundStyle(Color.accentColor)
+                }
+                .frame(height: 84)
+                Text(verbatim: item.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(UIColor.label))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Text(verbatim: item.modified.formatted(.relative(presentation: .named)))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if !item.sessionTitle.isEmpty {
+                    Text(verbatim: "From: \(item.sessionTitle)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(UIColor.secondarySystemBackground)))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                openChat(item.sessionId)
+            } label: {
+                Label("Open Chat", systemImage: "bubble.left")
+            }
+            ShareLink(item: item.url) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+        }
+    }
+
+    /// Close the library first, then ask the home screen to open the chat.
+    private func openChat(_ sessionId: String) {
+        let channel = menuActions
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            channel.send(.open(sessionId))
+        }
+    }
+}

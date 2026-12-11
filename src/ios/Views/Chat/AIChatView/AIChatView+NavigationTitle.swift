@@ -308,6 +308,10 @@ extension AIChatView {
             // (outer -3) and the group pill's vertical padding are untouched.
             // iOS 26 keeps spacing 1 — the liquid-glass band has no crowding.
             VStack(spacing: legacyLayout ? -1 : 1) {
+                // [Satchel model-in-composer] The model rows moved to the
+                // composer (`satchelComposerModelControls`): under the title
+                // they were too easy to hit when aiming for the chat name.
+                if SatchelUI.showsModelInChatTitle {
                 HStack(spacing: 4) {
                     Button {
                         showModelPicker = true
@@ -440,6 +444,7 @@ extension AIChatView {
                         }
                     }
                 }
+                }
             }
             .padding(.horizontal, 8)
             // [T-navbar-title-model-gap] 3 → 2 on legacy: part of the
@@ -502,6 +507,43 @@ extension AIChatView {
     }
 
     @ViewBuilder
+    /// [Satchel model-in-composer] Model picker chip and thinking level for
+    /// the composer's bottom row. Lives in this file because it reuses the
+    /// title's model state and the (file-private) thinking badge.
+    @ViewBuilder
+    var satchelComposerModelControls: some View {
+        let display = SessionModelDisplay(store: configStore, draftGroupId: vm.initialGroupId)
+        let name = display.resolvedDetail(for: vm.sessionId)?.modelName ?? display.displayName(for: vm.sessionId)
+        HStack(spacing: 6) {
+            Button {
+                showModelPicker = true
+            } label: {
+                HStack(spacing: 4) {
+                    Text(name)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                }
+                .foregroundStyle(ChatColors.secondaryText)
+                .padding(.horizontal, 10)
+                .frame(height: 34)
+                .overlay(Capsule().stroke(ChatColors.secondaryText.opacity(0.25), lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Model"))
+            .accessibilityValue(Text(verbatim: name))
+            .accessibilityHint(Text("Opens the model picker"))
+            if !vm.availableThinkingLevels.isEmpty,
+               vm.currentThinkingLevel.isEnabled || vm.currentModelSupportsReasoning {
+                thinkingLevelBadge
+                    .fixedSize()
+            }
+        }
+    }
+
     private var thinkingLevelBadge: some View {
         let level = vm.currentThinkingLevel
         // Sits on nav-bar row 2 (the 9pt "provider · model" line). Kept a

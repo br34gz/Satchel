@@ -68,6 +68,12 @@ extension AIChatView {
             attachmentMenuButton
             slashMenuButton
             if vm.editingMessageIndex != nil { editExitButton }
+            // [Satchel model-in-composer] Hidden while editing or dictating,
+            // when the row is already full.
+            if vm.editingMessageIndex == nil, !voiceInputActive {
+                satchelComposerModelControls
+                    .layoutPriority(-1)
+            }
             Spacer()
             // Mutually exclusive with editExitButton: while editing a past
             // message the exit capsule owns this row — showing both capsules

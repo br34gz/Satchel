@@ -93,7 +93,7 @@ struct FolderPickerSheet: View {
                     HStack {
                         Image(systemName: "folder.badge.plus")
                             .foregroundStyle(Color.accentColor)
-                        TextField("New Group Name", text: $newFolderName)
+                        TextField("New Project Name", text: $newFolderName)
                             .focused($nameFieldFocused)
                             .submitLabel(.next)
                     }
@@ -180,7 +180,7 @@ struct FolderPickerSheet: View {
                 // empty (no folders and the target is unfiled) means no section at
                 // all, rather than a bare "Groups" header over nothing.
                 if !items.isEmpty || anyFiled {
-                    Section("Groups") {
+                    Section("Projects") {
                     // "No Group" — the explicit way to end up ungrouped.
                     //
                     // FIRST row of the Groups section, not a trailing section, for
@@ -210,7 +210,7 @@ struct FolderPickerSheet: View {
                                         .foregroundStyle(.secondary)
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("No Group")
+                                    Text("No Project")
                                         .foregroundStyle(Color(UIColor.label))
                                         .lineLimit(1)
                                     Text("Remove from its current group")
@@ -224,7 +224,7 @@ struct FolderPickerSheet: View {
                         // VoiceOver reads label + hint as ONE action; without this
                         // the two stacked Texts are announced as unrelated elements.
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(Text("No Group"))
+                        .accessibilityLabel(Text("No Project"))
                         .accessibilityHint(Text("Remove from its current group"))
                     }
                     ForEach(items) { item in

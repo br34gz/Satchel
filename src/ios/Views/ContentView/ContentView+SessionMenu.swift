@@ -77,6 +77,13 @@ extension ContentView {
                 if !searchDidDrag {
                     withAnimation(.easeInOut(duration: 0.2)) { showSearchBar = true }
                 }
+            // [Satchel menu] Bottom bar and the menu rows above the chat list.
+            case .openSettings:
+                activeToolSheet = .settings
+            case .openArtifacts:
+                activeToolSheet = .artifacts
+            case .openUsage:
+                activeToolSheet = .usage
             }
         }
     }

@@ -551,7 +551,7 @@ extension ContentView {
                         .background(Circle().fill(Color(UIColor.tertiarySystemFill)))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Collapse Group"))
+                .accessibilityLabel(Text("Collapse Project"))
             }
         }
         .padding(.leading, 10)

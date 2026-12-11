@@ -104,7 +104,7 @@ struct SessionContextMenu: View, Equatable {
             // Pin/Unpin above — `LocalizedStringKey` so the chosen key is still
             // looked up in Localizable.xcstrings (a plain String would bypass
             // localization entirely).
-            Label(LocalizedStringKey(key.filed ? "Change Group" : "Move to Group"),
+            Label(LocalizedStringKey(key.filed ? "Change Project" : "Move to Project"),
                   systemImage: key.filed ? "folder.badge.gearshape" : "folder")
         }
         if iCloudSyncVisible {

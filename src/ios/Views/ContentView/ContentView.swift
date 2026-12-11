@@ -77,6 +77,10 @@ enum ToolSheet: String, Identifiable {
     case browser
     case browserManagement
     case syncMigrationDetail
+    /// [Satchel] Everything the agent has made, across all chats.
+    case artifacts
+    /// [Satchel] Provider limits and token use.
+    case usage
     var id: String { rawValue }
 }
 
@@ -816,6 +820,10 @@ struct ContentView: View {
                             }
                         }
                 }
+            case .artifacts:
+                SatchelArtifactsView(menuActions: menuActions)
+            case .usage:
+                SatchelUsageView()
             }
         }
         // Something else is taking over the screen (an incoming share, a

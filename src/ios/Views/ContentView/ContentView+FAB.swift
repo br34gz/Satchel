@@ -232,139 +232,124 @@ extension ContentView {
         fabRowContent
     }
 
+    // [Satchel menu] One fixed bar along the bottom of the home list:
+    // settings, a wide search field, new chat. Replaces the two draggable
+    // floating buttons (their drag state stays declared but unused). Every
+    // control talks to the home screen through `fabActions` only, for the
+    // reason given on `fabCircleSurface`.
+
+    /// Satchel's accent on glass. The alpha is the tint strength.
+    private static let satchelNewChatTint = Color(red: 0.36, green: 0.58, blue: 0.98, opacity: 0.55)
+
+    /// A 48pt round bar button: Liquid Glass on iOS 26, a flat disc before it.
+    @ViewBuilder
+    private static func satchelBarCircle<Icon: View>(
+        tint: Color?,
+        fallbackFill: Color,
+        @ViewBuilder icon: () -> Icon
+    ) -> some View {
+        if #available(iOS 26.0, *) {
+            icon()
+                .frame(width: 48, height: 48)
+                .glassEffect(tint.map { Glass.regular.tint($0) } ?? Glass.regular, in: .circle)
+                .contentShape(.circle)
+                .contentShape(.contextMenuPreview, Circle())
+        } else {
+            Circle()
+                .fill(fallbackFill)
+                .frame(width: 48, height: 48)
+                .overlay { icon() }
+                .shadow(color: .black.opacity(0.12), radius: 6, x: 0, y: 2)
+                .contentShape(Circle())
+        }
+    }
+
     @ViewBuilder
     private var fabRowContent: some View {
-        ZStack {
-            // New chat FAB (draggable)
-            DraggableFAB(
-                fabOnLeft: $fabOnLeft,
-                dragOffset: $fabDragOffset,
-                didDrag: $fabDidDrag
-            ) { [fabActions] in
-                // [T-ios-crash-objectdestroy-fab-uaf] Capture ONLY the channel,
-                // never self. The drag guard moved to the receiver, which reads
-                // the live @State rather than a captured copy.
+        HStack(spacing: 10) {
+            if !showSearchBar {
+                Button { [fabActions] in
+                    fabActions.send(.openSettings)
+                } label: {
+                    Self.satchelBarCircle(tint: nil, fallbackFill: Color(UIColor.secondarySystemBackground)) {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 19, weight: .medium))
+                            .foregroundStyle(Color(UIColor.label))
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Settings"))
+            }
+
+            if showSearchBar {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    TextField("Search chats...", text: $searchText)
+                        .textFieldStyle(.plain)
+                        .autocorrectionDisabled()
+                        .focused($searchFocused)
+                        .onChange(of: searchText) { _ in scheduleSearch() }
+                    searchClearButton
+                }
+                .padding(.leading, 16)
+                .padding(.trailing, 6)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .modifier(SearchBarSurface())
+                .contentShape(.capsule)
+                .onAppear { searchFocused = true }
+            } else {
+                Button { [fabActions] in
+                    fabActions.send(.openSearch)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 15, weight: .medium))
+                        Text("Search")
+                            .font(.system(size: 16))
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(Color(UIColor.secondaryLabel))
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
+                    .modifier(SearchBarSurface())
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Search chats"))
+            }
+
+            Button { [fabActions] in
                 fabActions.send(.newChat)
             } label: {
-                Self.fabCircleSurface(
-                    tint: Self.newChatGlassTint,
-                    fallbackFill: Self.newChatBrandColor,
-                    fallbackShadowOpacity: 0.2
-                ) {
-                    Image(systemName: {
-                        if #available(iOS 17.0, *) { return "bubble.left.and.text.bubble.right" }
-                        return "plus.message.fill"
-                    }())
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Self.newChatIconColor)
+                Self.satchelBarCircle(tint: Self.satchelNewChatTint, fallbackFill: Color.accentColor) {
+                    Image(systemName: "square.and.pencil")
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(Color.white)
                 }
-                    .contextMenu {
-                        let groups = Array(ProviderConfigStore.shared.config.modelGroups.prefix(10))
-                        if !groups.isEmpty {
-                            Section(AppLocalized("New Chat with Group")) {
-                                ForEach(groups) { group in
-                                    Button { [fabActions] in
-                                        fabActions.send(.newChatInGroup(group.id))
-                                    } label: {
-                                        Label(group.name, systemImage: "square.stack.3d.up")
-                                    }
+                .contextMenu {
+                    let groups = Array(ProviderConfigStore.shared.config.modelGroups.prefix(10))
+                    if !groups.isEmpty {
+                        Section(AppLocalized("New Chat with Group")) {
+                            ForEach(groups) { group in
+                                Button { [fabActions] in
+                                    fabActions.send(.newChatInGroup(group.id))
+                                } label: {
+                                    Label(group.name, systemImage: "square.stack.3d.up")
                                 }
                             }
                         }
                     }
-            }
-
-            // Search FAB or inline search bar (hidden when no sessions)
-            if !sessions.isEmpty {
-                if showSearchBar {
-                    // Inline search bar — fills space between edges, leaving room for New Chat
-                    GeometryReader { geo in
-                        let fabSize: CGFloat = 56
-                        let edgePad: CGFloat = 16
-                        let gap: CGFloat = 10
-                        let barX: CGFloat = fabOnLeft
-                            ? edgePad + fabSize + gap
-                            : edgePad
-                        let barWidth: CGFloat = geo.size.width - edgePad * 2 - fabSize - gap
-
-                        HStack(spacing: 8) {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(.secondary)
-                            TextField("Search chats...", text: $searchText)
-                                .textFieldStyle(.plain)
-                                .autocorrectionDisabled()
-                                .focused($searchFocused)
-                                .onChange(of: searchText) { _ in scheduleSearch() }
-                            searchClearButton
-                        }
-                        // [T-ios-search-bar-glass-hit-hole] Trailing padding is
-                        // trimmed to 8 so the X button's 32pt-wide target sits
-                        // closer to the capsule edge instead of behind 18pt of
-                        // dead space (the button keeps its own internal
-                        // padding, so the glyph barely moves). Leading stays 18
-                        // — that side holds the magnifier and needs the inset.
-                        .padding(.leading, 18)
-                        .padding(.trailing, 8)
-                        .frame(width: barWidth, height: fabSize)
-                        .modifier(SearchBarSurface())
-                        // [T-ios-search-bar-glass-hit-hole] `glassEffect(in:)`
-                        // RENDERS a capsule but contributes no hit region of
-                        // its own, and this row sits in a `safeAreaInset` over
-                        // the session List — an inset does not swallow touches
-                        // where it has nothing hit-testable. So every point of
-                        // the bar not covered by a real control (icon,
-                        // TextField, X button) passed the touch straight
-                        // through to the cell scrolling underneath and opened
-                        // whatever session or folder was there.
-                        //
-                        // Declaring the capsule's shape restores the hit region
-                        // to match what is drawn. NOTE this is necessary but
-                        // not sufficient on its own: verified on device that
-                        // the capsule still cannot fully consume taps (the
-                        // a11y tree exposes no element for it, only its
-                        // children), so the durable part of this fix is the
-                        // enlarged, explicitly-shaped X target in
-                        // `searchClearButton` — that is what the user actually
-                        // aims at, and it now hits at all four corners.
-                        .contentShape(.capsule)
-                        .modifier(FABGlassMorphID(namespace: fabGlassNamespace))
-                        .position(x: barX + barWidth / 2, y: fabSize / 2)
-                    }
-                    .transition(.asymmetric(
-                        insertion: .scale(scale: 0.85, anchor: fabOnLeft ? .leading : .trailing).combined(with: .opacity),
-                        removal: .scale(scale: 0.85, anchor: fabOnLeft ? .leading : .trailing).combined(with: .opacity)
-                    ))
-                    .onAppear { searchFocused = true }
-                } else {
-                    // Search FAB (draggable, inverted side)
-                    DraggableFAB(
-                        fabOnLeft: $fabOnLeft,
-                        dragOffset: $searchDragOffset,
-                        didDrag: $searchDidDrag,
-                        inverted: true
-                    ) { [fabActions] in
-                        fabActions.send(.openSearch)
-                    } label: {
-                        Self.fabCircleSurface(
-                            tint: nil,
-                            fallbackFill: Color(UIColor.secondarySystemBackground),
-                            fallbackShadowOpacity: 0.15
-                        ) {
-                            Image(systemName: "magnifyingglass")
-                                .font(.system(size: 22, weight: .semibold))
-                                .foregroundStyle(Color(UIColor.label))
-                        }
-                            .modifier(FABGlassMorphID(namespace: fabGlassNamespace))
-                    }
-                    .transition(.asymmetric(
-                        insertion: .scale(scale: 0.85, anchor: fabOnLeft ? .leading : .trailing).combined(with: .opacity),
-                        removal: .scale(scale: 0.85, anchor: fabOnLeft ? .leading : .trailing).combined(with: .opacity)
-                    ))
                 }
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("New chat"))
         }
-        .frame(height: 56)
-        .padding(.bottom, 20)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
     }
 }

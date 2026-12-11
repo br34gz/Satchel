@@ -363,12 +363,12 @@ extension ContentView {
                     renameFolderDesc = folder.desc ?? ""
                     folderToRename = folder
                 } label: {
-                    Label("Rename Group", systemImage: "square.and.pencil")
+                    Label("Rename Project", systemImage: "square.and.pencil")
                 }
                 Button {
                     newChatInFolder(fid)
                 } label: {
-                    Label("New Chat in Group", systemImage: "plus.bubble")
+                    Label("New Chat in Project", systemImage: "plus.bubble")
                 }
                 Divider()
                 // Dissolve is deliberately NOT destructive-tinted: it touches
@@ -377,7 +377,7 @@ extension ContentView {
                 Button {
                     folderToDissolve = folder
                 } label: {
-                    Label("Dissolve Group", systemImage: "folder.badge.minus")
+                    Label("Delete Project", systemImage: "folder.badge.minus")
                 }
                 Divider()
                 // The one destructive item, last, with the count in the title

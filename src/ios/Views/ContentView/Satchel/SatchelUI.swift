@@ -15,4 +15,7 @@ enum SatchelUI {
     static let showsAssistantHeader = false
     /// The category icon at the leading edge of each chat row in the sidebar.
     static let showsSessionIcons = false
+    /// The model name / provider rows under the chat title. Off: the model
+    /// picker sits in the composer instead.
+    static let showsModelInChatTitle = false
 }

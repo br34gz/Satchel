@@ -224,6 +224,10 @@ extension ContentView {
             #if DEBUG
             let _ = SidebarIdentityTracer.note(groups, site: "sidebar")
             #endif
+            // [Satchel menu] Artifacts and Usage, above the chats.
+            if !isSelecting, !isSearching {
+                SatchelMenuSection(channel: fabActions)
+            }
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                 Section {
                     // Folder card as the section's FIRST ROW, not its header:
@@ -267,7 +271,7 @@ extension ContentView {
                     if group.folderId == nil || isSelecting {
                         sectionHeader(index: index, group: group)
                     } else if group.showsGroupsHeader {
-                        Text("Groups")
+                        Text("Projects")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                             .textCase(nil)
@@ -324,6 +328,10 @@ extension ContentView {
             #if DEBUG
             let _ = SidebarIdentityTracer.note(groups, site: "selection")
             #endif
+            // [Satchel menu] Artifacts and Usage, above the chats.
+            if !isSelecting, !isSearching {
+                SatchelMenuSection(channel: fabActions)
+            }
             ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                 Section {
                     // Folder card as first row — see the sidebar list's
@@ -361,7 +369,7 @@ extension ContentView {
                     if group.folderId == nil || isSelecting {
                         sectionHeader(index: index, group: group)
                     } else if group.showsGroupsHeader {
-                        Text("Groups")
+                        Text("Projects")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color(UIColor.secondaryLabel))
                             .textCase(nil)
