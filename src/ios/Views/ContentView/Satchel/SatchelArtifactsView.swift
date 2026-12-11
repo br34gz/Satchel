@@ -61,7 +61,20 @@ struct SatchelArtifact: Identifiable, Hashable {
 enum SatchelArtifactScanner {
     /// Folders inside a chat's storage that never hold things the user would
     /// call an artifact: tool output dumps, uploads, mounted folders.
-    private static let skippedAreas: Set<String> = ["offloads", "attachments", "mounts", "tmp", "cache"]
+    /// "browser" is where the browser tool drops its page captures.
+    private static let skippedAreas: Set<String> = ["offloads", "attachments", "mounts", "tmp", "cache", "browser"]
+
+    /// Captures the agent takes to look at a page or check its own work are
+    /// not things the user asked it to make. They are recognised by where they
+    /// are saved (the browser area, skipped above) and by how the app names
+    /// them: `screenshot_<time>` or a bare UUID. A picture saved under a name
+    /// of its own still counts as an artifact.
+    static func isAutomaticCapture(_ url: URL, kind: SatchelArtifact.Kind) -> Bool {
+        let base = url.deletingPathExtension().lastPathComponent
+        if base.lowercased().hasPrefix("screenshot_") { return true }
+        guard kind == .image else { return false }
+        return UUID(uuidString: base) != nil
+    }
     private static let skippedFolders: Set<String> = ["node_modules", "__pycache__", "venv", "site-packages", "dist", "build"]
     private static let maxDepth = 4
     private static let maxPerChat = 80
@@ -119,6 +132,7 @@ enum SatchelArtifactScanner {
             }
             guard let kind = SatchelArtifact.Kind.kind(forExtension: entry.pathExtension) else { continue }
             if (values.fileSize ?? 0) == 0 { continue }
+            if isAutomaticCapture(entry, kind: kind) { continue }
             found.append(SatchelArtifact(url: entry, name: entry.lastPathComponent, kind: kind,
                                          modified: values.contentModificationDate ?? .distantPast,
                                          sessionId: sessionId, sessionTitle: ""))
