@@ -268,7 +268,8 @@ extension AIChatViewModel {
     /// would only waste an output slot.
     static func buildFolderOfferContext(sessionId: String, requireUnfiled: Bool) async
         -> (folderNames: [String], folderContext: [String], offering: Bool) {
-        guard UserDefaults.standard.bool(forKey: "autoGroupingEnabled") else { return ([], [], false) }
+        guard SatchelUI.showsProjectAutoFilingControls,
+              UserDefaults.standard.bool(forKey: "autoGroupingEnabled") else { return ([], [], false) }
         if requireUnfiled {
             guard let session = await ChatStore.shared.getSession(sessionId),
                   session.folderId == nil else { return ([], [], false) }

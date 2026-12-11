@@ -47,6 +47,8 @@ enum SatchelUI {
     /// The description field and "AI Suggest" when creating a project. They
     /// only serve automatic filing, which Satchel leaves off.
     static let showsProjectAutoFilingControls = false
+    /// The alternate app icons are still the original project's artwork.
+    static let showsAlternateAppIcons = false
 }
 
 /// A slow fade in and out while `active`, for the step that is running.

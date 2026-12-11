@@ -271,16 +271,16 @@ struct AppearanceSettingsView: View {
             }
 
             Section {
-                Picker("Launch Session", selection: $launchScreen) {
+                Picker("Open To", selection: $launchScreen) {
                     Text("Auto").tag(0)
-                    Text("Last Session").tag(1)
+                    Text("Last Chat").tag(1)
                     Text("New Chat").tag(2)
-                    Text("Home").tag(3)
+                    Text("Chat List").tag(3)
                 }
             } header: {
-                Text("Launch Session")
+                Text("On Launch")
             } footer: {
-                Text("Choose what to show when the app starts. \"Auto\" opens a new chat if the last session is older than 15 minutes.")
+                Text("What Satchel shows when it starts. \"Auto\" reopens your last chat, or starts a new one if that chat is more than 15 minutes old.")
             }
 
             // Auto-grouping default is OFF on principle: it costs nothing
@@ -289,12 +289,17 @@ struct AppearanceSettingsView: View {
             // No pendingSettingsReopen dance here: that exists only because
             // appLanguage rebuilds the root via .id(); a plain toggle has no
             // such side effect.
+            // [Satchel] Hidden: chats in a project are not in the main list, so
+            // auto-filing would make a new chat vanish from it unexplained.
+            if SatchelUI.showsProjectAutoFilingControls {
             Section {
                 Toggle("Auto-Grouping", isOn: autoGroupingBinding)
             } header: {
                 Text("Grouping")
             } footer: {
                 Text("When a chat's title is first generated, also file it into a matching existing group. Runs once per chat, only uses groups you already created, and leaves the chat ungrouped when nothing matches.")
+            }
+
             }
 
             Section {
@@ -375,15 +380,15 @@ struct AppearanceSettingsView: View {
             // [T-fold-consecutive-tools] Fold a run of 3+ tool calls that a
             // reply follows into one "Ran N tools" line.
             Section {
-                Toggle(AppLocalized("Fold Consecutive Tool Calls"), isOn: $foldConsecutiveTools)
+                Toggle(AppLocalized("Collapse Steps"), isOn: $foldConsecutiveTools)
                     .onChange(of: foldConsecutiveTools) { _ in
                         // Re-lay out an open chat (iPad split view) right away.
                         NotificationCenter.default.post(name: .messageListNeedsResnapshot, object: nil)
                     }
             } header: {
-                Text("Tool Calls")
+                Text("Steps")
             } footer: {
-                Text("Consecutive tool calls are shown as one line. Tap it to see each call.")
+                Text("Show the steps of a reply as one line, such as \"9 steps\". Tap it to see each step. When off, every step is listed.")
             }
 
             Section {
@@ -412,7 +417,8 @@ struct AppearanceSettingsView: View {
                 Text("Scale fonts for chat input, message content, and general app text. Changes apply immediately.")
             }
 
-            if UIApplication.shared.supportsAlternateIcons {
+            // [Satchel] Hidden until Satchel has alternate icons of its own.
+            if SatchelUI.showsAlternateAppIcons, UIApplication.shared.supportsAlternateIcons {
                 Section {
                     ForEach(iconOptions) { option in
                         Button {

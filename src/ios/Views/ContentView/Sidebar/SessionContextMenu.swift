@@ -130,16 +130,6 @@ struct SessionContextMenu: View, Equatable {
         } label: {
             Label("Select", systemImage: "checkmark.circle")
         }
-        Button {
-            let title = (key.title ?? "Untitled").prefix(60)
-            let subject = "Content Report: \(title)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            let msgBody = "Session: \(key.sid)\n\nPlease describe the issue:\n".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-            if let url = URL(string: "mailto:dev@openminis.app?subject=\(subject)&body=\(msgBody)") {
-                UIApplication.shared.open(url)
-            }
-        } label: {
-            Label("Report Content", systemImage: "exclamationmark.bubble")
-        }
         Button(role: .destructive) {
             actions.send(.delete(key.sid))
         } label: {

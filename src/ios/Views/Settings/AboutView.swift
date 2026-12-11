@@ -111,7 +111,7 @@ struct AboutView: View {
 
             // MARK: - Links
             Section("Links") {
-                Link(destination: URL(string: "https://github.com/OpenMinis")!) {
+                Link(destination: URL(string: "https://github.com/br34gz/Satchel")!) {
                     Label {
                         HStack {
                             Text("GitHub Repository")
@@ -125,7 +125,7 @@ struct AboutView: View {
                         Image(systemName: "link.circle.fill")
                     }
                 }
-                Link(destination: URL(string: "https://github.com/OpenMinis/OpenMinis/issues")!) {
+                Link(destination: URL(string: "https://github.com/br34gz/Satchel/issues")!) {
                     Label {
                         HStack {
                             Text("Report an Issue")
@@ -139,6 +139,28 @@ struct AboutView: View {
                         Image(systemName: "exclamationmark.circle.fill")
                     }
                 }
+            }
+
+            // [Satchel] Credit where the app comes from.
+            Section {
+                Link(destination: URL(string: "https://github.com/OpenMinis/OpenMinis")!) {
+                    Label {
+                        HStack {
+                            Text("OpenMinis")
+                                .foregroundStyle(Color(UIColor.label))
+                            Spacer()
+                            Image(systemName: "arrow.up.right.square")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "arrow.triangle.branch")
+                    }
+                }
+            } header: {
+                Text("Based On")
+            } footer: {
+                Text("Satchel is a fork of OpenMinis with a reworked interface. The agent, sandbox and integrations are the work of the OpenMinis contributors. Licensed under GPL v3.")
             }
         }
         .navigationTitle("About")
