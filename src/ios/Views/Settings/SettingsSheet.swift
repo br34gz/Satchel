@@ -54,22 +54,26 @@ struct SettingsSheet: View {
                         ProviderInstancesView()
                     } label: {
                         if #available(iOS 26, *) {
-                            Label("Manage Providers", systemImage: "key.circle.fill")
+                            Label("Manage Providers", systemImage: "key")
+                                .listItemTint(Color(UIColor.label))
                         } else {
-                            Label("Manage Providers", systemImage: "lock.circle.fill")
+                            Label("Manage Providers", systemImage: "lock")
+                                .listItemTint(Color(UIColor.label))
                         }
                     }
 
                     NavigationLink {
                         ModelGroupsView()
                     } label: {
-                        Label("Model Groups", systemImage: "gearshape.circle.fill")
+                        Label("Model Groups", systemImage: "gearshape.2")
+                            .listItemTint(Color(UIColor.label))
                     }
 
                     NavigationLink {
                         UsageStatsView()
                     } label: {
-                        Label("Token Usage", systemImage: "chart.line.uptrend.xyaxis.circle.fill")
+                        Label("Token Usage", systemImage: "chart.line.uptrend.xyaxis")
+                            .listItemTint(Color(UIColor.label))
                     }
                 } header: {
                     Text("LLM Providers")
@@ -84,11 +88,11 @@ struct SettingsSheet: View {
                         Label {
                             Text("Appearance")
                         } icon: {
-                            Image(systemName: "paintbrush.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                            Image(systemName: "paintbrush")
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                 }
@@ -101,11 +105,11 @@ struct SettingsSheet: View {
                         Label {
                             Text(AppLocalized("Agent Tools"))
                         } icon: {
-                            Image(systemName: "wrench.and.screwdriver.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                            Image(systemName: "wrench.and.screwdriver")
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     // [T-sub-agents-v1] Directly under Agent Tools: the two pages
@@ -124,10 +128,10 @@ struct SettingsSheet: View {
                             // wider person.2.wave.2 reached the edge of the 21pt
                             // circle at this section's icon size.
                             Image(systemName: HelperAccent.glyph)
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(HelperAccent.color, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -137,10 +141,10 @@ struct SettingsSheet: View {
                             Text("Skills")
                         } icon: {
                             Image(systemName: "puzzlepiece.extension")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.blue, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -150,10 +154,10 @@ struct SettingsSheet: View {
                             Text("Soul")
                         } icon: {
                             Image(systemName: "sparkles")
-                                .font(.system(size: 11))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.pink, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -163,10 +167,10 @@ struct SettingsSheet: View {
                             Text("Memory")
                         } icon: {
                             Image(systemName: "brain.head.profile")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.purple, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -176,10 +180,10 @@ struct SettingsSheet: View {
                             Text("MCP Integrations")
                         } icon: {
                             Image(systemName: "square.stack.3d.up")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.teal, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -189,10 +193,10 @@ struct SettingsSheet: View {
                             Text("Environment Variables")
                         } icon: {
                             Image(systemName: "terminal")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.green, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                 }
@@ -205,10 +209,10 @@ struct SettingsSheet: View {
                             Text("Storage")
                         } icon: {
                             Image(systemName: "archivebox")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.blue, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -217,11 +221,11 @@ struct SettingsSheet: View {
                         Label {
                             Text("Shared Folders")
                         } icon: {
-                            Image(systemName: "folder.fill.badge.person.crop")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.green, in: Circle())
+                            Image(systemName: "folder.badge.person.crop")
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     NavigationLink {
@@ -231,10 +235,10 @@ struct SettingsSheet: View {
                             Text("Mount External Folders")
                         } icon: {
                             Image(systemName: "externaldrive.badge.plus")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.orange, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     if #available(iOS 17.0, *) {
@@ -247,10 +251,10 @@ struct SettingsSheet: View {
                                 Text("iCloud Sync")
                             } icon: {
                                 Image(systemName: "icloud")
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 21, height: 21)
-                                    .background(.cyan, in: Circle())
+                                    .font(.system(size: 17))
+                                    // [Satchel] Plain outline icons, as in the rest of the app.
+                                    .foregroundStyle(Color(UIColor.label))
+                                    .frame(width: 26, height: 26)
                             }
                         }
                     }
@@ -266,10 +270,10 @@ struct SettingsSheet: View {
                             // arrow.triangle.2.circlepath reads as a round trip
                             // rather than a one-way export.
                             Image(systemName: "arrow.triangle.2.circlepath")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                 }
@@ -282,10 +286,10 @@ struct SettingsSheet: View {
                             Text("Permissions")
                         } icon: {
                             Image(systemName: "lock.shield")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.red, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     if BiometricAuth.isAvailable {
@@ -298,10 +302,10 @@ struct SettingsSheet: View {
                                 // Match SF Symbol to the device's actual sensor — Touch ID
                                 // devices showed a Face ID glyph here before.
                                 Image(systemName: BiometricAuth.biometryIconName)
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 21, height: 21)
-                                    .background(.teal, in: Circle())
+                                    .font(.system(size: 17))
+                                    // [Satchel] Plain outline icons, as in the rest of the app.
+                                    .foregroundStyle(Color(UIColor.label))
+                                    .frame(width: 26, height: 26)
                             }
                         }
                     }
@@ -315,10 +319,10 @@ struct SettingsSheet: View {
                             Text("Logs")
                         } icon: {
                             Image(systemName: "doc.text")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.gray, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                 }
@@ -331,10 +335,10 @@ struct SettingsSheet: View {
                             Text("About Satchel")
                         } icon: {
                             Image(systemName: "info")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     Link(destination: URL(string: "https://openminis.github.io/privacy-policy.html")!) {
@@ -342,10 +346,10 @@ struct SettingsSheet: View {
                             Text("Privacy Policy")
                         } icon: {
                             Image(systemName: "hand.raised")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.teal, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     Button {
@@ -354,11 +358,11 @@ struct SettingsSheet: View {
                         Label {
                             Text("Feedback")
                         } icon: {
-                            Image(systemName: "bubble.left.and.bubble.right.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                            Image(systemName: "bubble.left.and.bubble.right")
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     .foregroundStyle(.primary)
