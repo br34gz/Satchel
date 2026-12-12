@@ -205,6 +205,7 @@ final class SatchelDriver: ObservableObject {
         case .anywhere:
             lines.append("You may go to other sites if the task needs them.")
         }
+        lines.append("Work in as few steps as you can, because every step costs a wait. Read the page once with one broad look (get_backbone or get_readable) instead of several narrow ones, act on what you have already seen, do not re-check a result you were just given, and do not take a screenshot unless you need to see the layout. If a results page can be reached directly by its address, go straight there.")
         lines.append("Before you pay, book, place an order, or send or submit anything in my name, stop and ask me first.")
         lines.append("If I asked for results, save them as a file and link it in your reply.")
         return lines.joined(separator: "\n")

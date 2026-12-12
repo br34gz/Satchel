@@ -283,6 +283,21 @@ extension AIChatViewModel {
 
         let promptBuildMs = (CFAbsoluteTimeGetCurrent() - loopSetupStart) * 1000
         logger.info("⏱️ [runAgentLoop] prompt build elapsed=\(String(format: "%.1f", promptBuildMs))ms history=\(self.agentHistory.count)")
+        // [Satchel] How big the standing instructions are, and a mark that
+        // changes when their opening changes. Two new chats that log a
+        // different mark cannot share the provider's cache, which is what a
+        // slow first reply in a new chat would point to.
+        var satchelHeadMark: UInt32 = 5381
+        var satchelWholeMark: UInt32 = 5381
+        var satchelCount = 0
+        for scalar in userSystemPrompt.unicodeScalars {
+            satchelWholeMark = (satchelWholeMark &* 33) &+ scalar.value
+            if satchelCount < 6000 { satchelHeadMark = satchelWholeMark }
+            satchelCount += 1
+        }
+        let satchelHeadText = String(satchelHeadMark, radix: 16)
+        let satchelWholeText = String(satchelWholeMark, radix: 16)
+        logger.info("[SatchelPrompt] chars=\(satchelCount) head6k=\(satchelHeadText) whole=\(satchelWholeText)")
         await Task.yield()
 
         // When resuming after error, reuse the existing assistant message; otherwise create new

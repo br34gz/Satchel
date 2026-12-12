@@ -84,7 +84,10 @@ extension AIChatViewModel {
             // the tool is not in the schema, so the prompt must not claim it.
             + (!Self.toolEnabled(.browser) ? "" :
                "- browser_use: Web browsing (navigate, screenshot, click, type, get_text, scroll, scroll_and_collect, get_readable, get_backbone, fetch, etc.). "
-               + "Starts with a desktop Safari user agent. Use screenshot to see the page.\n")
+               + "Starts with a desktop Safari user agent. Use screenshot to see the page. "
+               // [Satchel] Each call is a full round trip to the model, which
+               // is where most of a browsing task's time goes.
+               + "Each call costs a wait, so use as few as the task allows: one broad read of a page (get_backbone or get_readable) instead of several narrow ones, and no re-checking of a result you already have.\n")
             // [T-p1-delegate-task] Only the parent tier sees helpers; the bullet
             // ships in the same build as the tool (the 2026-07-17/20 lesson:
             // a capability the prompt does not describe honestly gets misused).
