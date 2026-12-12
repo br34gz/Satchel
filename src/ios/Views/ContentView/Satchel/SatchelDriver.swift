@@ -68,7 +68,17 @@ final class SatchelDriver: ObservableObject {
     }
 
     /// nil when nothing is being driven and there is no result to show.
-    @Published private(set) var phase: Phase?
+    @Published private(set) var phase: Phase? {
+        didSet {
+            guard phase != oldValue else { return }
+            switch phase {
+            case .finished: SatchelHaptics.done()
+            case .failed: SatchelHaptics.failed()
+            case .paused, .stopped: SatchelHaptics.firm()
+            default: break
+            }
+        }
+    }
     @Published private(set) var modelName = ""
     @Published private(set) var tabId: Int?
     @Published private(set) var sessionId: String?
@@ -373,6 +383,7 @@ final class SatchelDriver: ObservableObject {
         return await withCheckedContinuation { continuation in
             approvalContinuation = continuation
             approval = request
+            SatchelHaptics.attention()
         }
     }
 

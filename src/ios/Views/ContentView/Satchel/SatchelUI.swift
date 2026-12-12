@@ -262,6 +262,14 @@ enum SatchelHaptics {
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     /// A reply finished.
     static func done() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    /// A firmer tap: something took hold (pull to refresh let go, a tab closed).
+    static func firm() { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+    /// The lightest tick, for moving between choices.
+    static func tick() { UISelectionFeedbackGenerator().selectionChanged() }
+    /// The user is needed: a model has stopped to ask before going on.
+    static func attention() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
+    /// Something did not work.
+    static func failed() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
 }
 
 // MARK: - Empty chat

@@ -109,6 +109,7 @@ struct BridgedAssistantFooterV3: View {
                         if !SatchelRichCopy.copy(blocks: message.blocks) {
                             UIPasteboard.general.string = satchelReplyText
                         }
+                        SatchelHaptics.tap()
                         satchelCopied = true
                         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { satchelCopied = false }
                     } label: {

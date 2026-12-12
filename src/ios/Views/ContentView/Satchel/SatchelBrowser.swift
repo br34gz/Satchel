@@ -251,12 +251,42 @@ final class SatchelBrowserStore: ObservableObject {
 final class SatchelBarsController: NSObject, ObservableObject {
     @Published var hidden = false
     private weak var watched: UIScrollView?
+    /// Pull down at the top of a page to reload it.
+    var onRefresh: (() -> Void)?
+    private weak var refresher: UIRefreshControl?
 
     func attach(to scrollView: UIScrollView) {
         guard watched !== scrollView else { return }
         watched?.panGestureRecognizer.removeTarget(self, action: #selector(panned(_:)))
         watched = scrollView
         scrollView.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
+        if scrollView.refreshControl == nil {
+            let control = UIRefreshControl()
+            scrollView.refreshControl = control
+        }
+        // A tab's page outlives this view, so its control may still point
+        // at an earlier controller.
+        scrollView.refreshControl?.removeTarget(nil, action: nil, for: .valueChanged)
+        scrollView.refreshControl?.addTarget(self, action: #selector(pulled(_:)), for: .valueChanged)
+        refresher = scrollView.refreshControl
+    }
+
+    @objc private func pulled(_ control: UIRefreshControl) {
+        SatchelHaptics.firm()
+        onRefresh?()
+        // The spinner goes when the page has loaded (finishRefresh), or
+        // after a while if the page never says so.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak control] in
+            control?.endRefreshing()
+        }
+    }
+
+    /// The page has loaded: put the spinner away, not so fast that it blinks.
+    func finishRefresh() {
+        guard let control = refresher, control.isRefreshing else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak control] in
+            control?.endRefreshing()
+        }
     }
 
     func show() {
@@ -402,6 +432,10 @@ private struct SatchelBrowserTab: View {
         .animation(.easeOut(duration: 0.2), value: barsHidden)
         .onAppear {
             bars.attach(to: manager.webView.scrollView)
+            bars.onRefresh = { [weak pool, weak manager] in
+                pool?.touchActivity()
+                manager?.reload()
+            }
             addons.prepare(manager.webView)
         }
         .onChange(of: manager.currentURL) { _ in
@@ -411,7 +445,10 @@ private struct SatchelBrowserTab: View {
         }
         // A page has finished loading: run the add-ons that apply to it.
         .onChange(of: manager.isLoading) { loading in
-            if !loading { addons.run(on: manager.webView, address: manager.currentURL) }
+            if !loading {
+                addons.run(on: manager.webView, address: manager.currentURL)
+                bars.finishRefresh()
+            }
         }
         // An artifact tab follows its file: when a chat rewrites the file,
         // the tab reloads by itself.
@@ -667,7 +704,7 @@ private struct SatchelBrowserTab: View {
 
     private func barButton(_ symbol: String, label: String, enabled: Bool = true,
                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button(action: { SatchelHaptics.tap(); action() }) {
             Image(systemName: symbol)
                 .font(.system(size: 18))
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -721,6 +758,7 @@ private struct SatchelBrowserTab: View {
             } else if !isBlank {
                 Button {
                     pool.touchActivity()
+                    SatchelHaptics.tap()
                     if manager.isLoading { manager.stopLoading() } else { manager.reload() }
                 } label: {
                     Image(systemName: manager.isLoading ? "xmark" : "arrow.clockwise")
@@ -1009,6 +1047,7 @@ private struct SatchelBrowserTabsView: View {
     }
 
     private func close(_ id: Int) {
+        SatchelHaptics.firm()
         _ = pool.closeTab(id: id)
         pictures[id] = nil
         // Never leave the browser with nothing in it.
