@@ -57,6 +57,7 @@ struct SatchelAskComposer: View {
                         modeCard(title: "From chat", detail: "It works in the background and tells you when it has finished",
                                  symbol: "bubble.left.and.text.bubble.right", selected: !inBrowser) { inBrowser = false }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 6) {
                         caption("What should it do?")
@@ -189,7 +190,9 @@ struct SatchelAskComposer: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
+            // Fills the row's height, so both cards are as tall as the one
+            // with the longer description.
+            .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .fill(selected ? Color.accentColor.opacity(0.14) : Color(UIColor.secondarySystemBackground)))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
