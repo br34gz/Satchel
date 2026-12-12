@@ -54,7 +54,7 @@ struct SatchelAskComposer: View {
                     HStack(spacing: 10) {
                         modeCard(title: "In the browser", detail: "It works in this tab while you watch",
                                  symbol: "cursorarrow.rays", selected: inBrowser) { inBrowser = true }
-                        modeCard(title: "From chat", detail: "It works in the background",
+                        modeCard(title: "From chat", detail: "It works in the background and tells you when it has finished",
                                  symbol: "bubble.left.and.text.bubble.right", selected: !inBrowser) { inBrowser = false }
                     }
 

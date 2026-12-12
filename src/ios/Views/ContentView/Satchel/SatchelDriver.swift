@@ -477,7 +477,17 @@ final class SatchelDriver: ObservableObject {
             var text = task + "\n\nPage: " + (title.isEmpty ? address : "\(title) (\(address))")
             text += "\nOpen it in your browser if you need to look at it or try it."
             vm.send(overrideText: text)
-            sent = Sent(sessionId: id, modelName: SatchelModelName.full(for: id))
+            let model = SatchelModelName.full(for: id)
+            sent = Sent(sessionId: id, modelName: model)
+            // Tell the user when it has finished, wherever they are by then.
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if vm.isProcessing {
+                for await processing in vm.$isProcessing.values where !processing { break }
+            }
+            let failed = vm.messages.last(where: { $0.role == .assistant })?.error != nil
+            SatchelNotice.shared.show(
+                title: failed ? "Could not finish" : "Finished",
+                detail: task, footnote: model, sessionId: id, failed: failed)
         }
     }
 }

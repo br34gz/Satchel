@@ -231,6 +231,10 @@ extension ContentView {
     /// The browser's app-wide handlers, on whichever layout is showing.
     func satchelHooked<Content: View>(_ content: Content) -> some View {
         content
+            // A background task has finished: say so on whatever is showing.
+            .overlay(alignment: .top) {
+                SatchelNoticeHost(openChatId: satchelTool == nil ? selectedSessionId : nil)
+            }
             // "Open in Browser", from an artifact or a preview.
             .onReceive(NotificationCenter.default.publisher(for: .satchelOpenInBrowser)) { note in
                 guard let url = note.object as? URL else { return }
