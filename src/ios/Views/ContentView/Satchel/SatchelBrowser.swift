@@ -1078,6 +1078,7 @@ private struct SatchelBrowserMoreView: View {
     @AppStorage(SatchelBrowserKeys.reopenTabs) private var reopenTabs = true
     @AppStorage(SatchelBrowserKeys.autoReload) private var autoReload = true
     @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
 
     private var address: String { manager.currentURL }
     private var hasPage: Bool { !address.isEmpty && address != "about:blank" }
@@ -1085,52 +1086,82 @@ private struct SatchelBrowserMoreView: View {
     var body: some View {
         NavigationStack {
             List {
+                // What people reach for most, as large buttons at the top.
                 Section {
-                    Picker("Screen width", selection: $store.pageWidth) {
-                        Text("Fit").tag(0)
-                        Text("Phone").tag(390)
-                        Text("Tablet").tag(820)
-                        Text("Desktop").tag(1280)
+                    HStack(spacing: 10) {
+                        if let favourite = store.favourite(for: address) {
+                            tile("Favourite", symbol: "star.fill", tint: .yellow) {
+                                SatchelHaptics.tap()
+                                store.remove(favourite)
+                            }
+                        } else {
+                            tile("Favourite", symbol: "star") {
+                                SatchelHaptics.tap()
+                                store.add(title: manager.pageTitle, address: address, webView: manager.webView)
+                            }
+                            .disabled(!hasPage)
+                        }
+                        if let url = shareURL {
+                            ShareLink(item: url) {
+                                tileLabel("Share", symbol: "square.and.arrow.up", tint: .accentColor)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            tile("Share", symbol: "square.and.arrow.up") {}
+                                .disabled(true)
+                        }
+                        tile(copied ? "Copied" : "Copy Link", symbol: copied ? "checkmark" : "link") {
+                            UIPasteboard.general.string = address
+                            SatchelHaptics.tap()
+                            copied = true
+                        }
+                        .disabled(!hasPage)
                     }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text("Screen width")
-                } footer: {
-                    Text("Lays the page out at that width and scales it to fit this screen. Applies to every tab until set back to Fit.")
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
                 }
 
                 Section {
-                    if hasPage {
-                        if let favourite = store.favourite(for: address) {
-                            Button {
-                                store.remove(favourite)
-                            } label: {
-                                Label("Remove from Favourites", systemImage: "star.slash")
-                            }
-                        } else {
-                            Button {
-                                store.add(title: manager.pageTitle, address: address, webView: manager.webView)
-                            } label: {
-                                Label("Add to Favourites", systemImage: "star")
-                            }
-                        }
-                        if let url = URL(string: address), url.scheme == "http" || url.scheme == "https" {
-                            ShareLink(item: url) {
-                                Label("Share", systemImage: "square.and.arrow.up")
-                            }
-                        }
-                    }
                     Button {
                         onHistory()
                     } label: {
-                        Label("History", systemImage: "clock.arrow.circlepath")
+                        row("History", symbol: "clock.arrow.circlepath")
                     }
                     Button {
                         onAddons()
                     } label: {
-                        Label("Add-ons", systemImage: "puzzlepiece.extension")
+                        row("Add-ons", symbol: "puzzlepiece.extension")
                     }
+                }
+
+                Section {
+                    Picker(selection: $store.pageWidth) {
+                        Text("Fit to Screen").tag(0)
+                        Text("Phone").tag(390)
+                        Text("Tablet").tag(820)
+                        Text("Desktop").tag(1280)
+                    } label: {
+                        row("Page Width", symbol: "arrow.left.and.right")
+                    }
+                    .pickerStyle(.menu)
+                    Toggle(isOn: $autoReload) {
+                        row("Reload When a Chat Edits the File", symbol: "arrow.clockwise")
+                    }
+                    Toggle(isOn: $reopenTabs) {
+                        row("Reopen Tabs Next Time", symbol: "square.on.square")
+                    }
+                    Button {
+                        onSettings()
+                    } label: {
+                        row("Browser Settings", symbol: "gearshape")
+                    }
+                } footer: {
+                    Text("Page Width lays every tab out as a phone, tablet or desktop would see it, scaled to fit this screen.")
+                }
+
+                Section {
                     Button(role: .destructive) {
+                        SatchelHaptics.firm()
                         _ = pool.closeTab(id: pool.selectedTabId)
                         if pool.tabs.isEmpty { _ = pool.newTab() }
                         dismiss()
@@ -1138,19 +1169,11 @@ private struct SatchelBrowserMoreView: View {
                         Label("Close This Tab", systemImage: "xmark")
                     }
                 }
-
-                Section {
-                    Toggle("Reload When a Chat Edits the File", isOn: $autoReload)
-                    Toggle("Reopen Tabs Next Time", isOn: $reopenTabs)
-                    Button {
-                        onSettings()
-                    } label: {
-                        Label("Browser Settings", systemImage: "gearshape")
-                    }
-                } footer: {
-                    Text("An artifact tab reloads by itself when its file changes. The browser comes back with the tabs you left open.")
-                }
             }
+            // A solid sheet: at half height the system's glass let the page
+            // show through and the first rows could not be read.
+            .scrollContentBackground(.hidden)
+            .background(Color(UIColor.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle(Text(verbatim: hasPage ? SatchelBrowserLink.place(address) : "Browser"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1160,5 +1183,58 @@ private struct SatchelBrowserMoreView: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .satchelSolidSheet()
+    }
+
+    private var shareURL: URL? {
+        guard hasPage, let url = URL(string: address), url.scheme == "http" || url.scheme == "https" else { return nil }
+        return url
+    }
+
+    private func row(_ title: LocalizedStringKey, symbol: String) -> some View {
+        Label {
+            Text(title).foregroundStyle(Color(UIColor.label))
+        } icon: {
+            Image(systemName: symbol)
+        }
+    }
+
+    private func tileLabel(_ title: LocalizedStringKey, symbol: String, tint: Color) -> some View {
+        VStack(spacing: 7) {
+            Image(systemName: symbol)
+                .font(.system(size: 20))
+                .foregroundStyle(tint)
+                .frame(height: 24)
+            Text(title)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color(UIColor.label))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 72)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(Color(UIColor.secondarySystemGroupedBackground)))
+        .contentShape(Rectangle())
+    }
+
+    private func tile(_ title: LocalizedStringKey, symbol: String, tint: Color = .accentColor,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            tileLabel(title, symbol: symbol, tint: tint)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private extension View {
+    /// An opaque sheet background where the system allows setting one.
+    @ViewBuilder
+    func satchelSolidSheet() -> some View {
+        if #available(iOS 16.4, *) {
+            presentationBackground(Color(UIColor.systemGroupedBackground))
+        } else {
+            self
+        }
     }
 }
