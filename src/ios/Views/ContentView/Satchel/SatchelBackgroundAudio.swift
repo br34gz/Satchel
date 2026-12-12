@@ -1,6 +1,5 @@
 import SwiftUI
 import WebKit
-import AVFoundation
 
 /// Keeps music or a video's sound playing in the user's browser after they
 /// leave the app.
@@ -46,8 +45,8 @@ final class SatchelBackgroundAudio {
 
     private func left() {
         guard isOn else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
+        // The audio session is left to the page's own player. Taking it here
+        // would cut off music from another app every time this one is left.
         // The system's pause lands a moment after the app leaves, so the
         // nudge is repeated.
         for delay in [0.0, 0.5, 1.2, 2.5] {
