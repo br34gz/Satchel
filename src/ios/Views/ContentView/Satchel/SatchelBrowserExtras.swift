@@ -483,6 +483,19 @@ final class SatchelAddonStore: ObservableObject {
 
     func isEnabled(_ addon: SatchelAddon) -> Bool { enabled.contains(addon.id) }
 
+    /// Changes when the set of switched-on add-ons, or what any of them
+    /// contains, changes.
+    var mark: Int {
+        var hasher = Hasher()
+        for addon in addons where enabled.contains(addon.id) {
+            hasher.combine(addon.id)
+            hasher.combine(addon.script)
+            hasher.combine(addon.style)
+            hasher.combine(addon.matches)
+        }
+        return hasher.finalize()
+    }
+
     func setEnabled(_ addon: SatchelAddon, _ on: Bool) {
         if on { enabled.insert(addon.id) } else { enabled.remove(addon.id) }
         UserDefaults.standard.set(Array(enabled), forKey: SatchelBrowserKeys.enabledAddons)
@@ -497,7 +510,7 @@ final class SatchelAddonStore: ObservableObject {
     /// Runs the switched-on add-ons that apply to the page now in `webView`.
     /// Each runs once per page: a second call on the same page does nothing.
     func run(on webView: WKWebView, address: String) {
-        if Date().timeIntervalSince(lastScan) > 5 { reload() }
+        if Date().timeIntervalSince(lastScan) > 2 { reload() }
         for addon in addons where enabled.contains(addon.id) && addon.applies(to: address) {
             let key = Self.literal(addon.id)
             var source = "(function(){window.__satchelAddons=window.__satchelAddons||{};"

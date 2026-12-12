@@ -375,6 +375,7 @@ private struct SatchelBrowserTab: View {
     @State private var showHistory = false
     @State private var showAsk = false
     @State private var showAddons = false
+    @State private var addonsMark = 0
     /// When the file behind this tab was last seen changed (artifact tabs).
     @State private var fileDate: Date?
     @AppStorage(SatchelBrowserKeys.autoReload) private var autoReload = true
@@ -440,11 +441,20 @@ private struct SatchelBrowserTab: View {
             }
             addons.prepare(manager.webView)
             SatchelBackgroundAudio.shared.prepare(manager.webView)
+            // A tab that loaded while it was not on screen has had no
+            // add-ons yet. Each runs once per page, so this is safe to repeat.
+            if !manager.isLoading {
+                addons.run(on: manager.webView, address: manager.currentURL)
+            }
         }
         .onChange(of: manager.currentURL) { _ in
             bars.show()
             fileDate = nil
             store.saveTabs(from: pool)
+            // As early as the new page exists, not only once it has finished
+            // loading: an add-on that hides or blocks things has to be in
+            // place before the page draws them.
+            addons.run(on: manager.webView, address: manager.currentURL)
         }
         // A page has finished loading: run the add-ons that apply to it.
         .onChange(of: manager.isLoading) { loading in
@@ -485,6 +495,20 @@ private struct SatchelBrowserTab: View {
         }
         .sheet(isPresented: $showAddons) {
             SatchelAddonsView()
+        }
+        // Add-ons were switched, changed or removed while the list was open:
+        // load the page again so what is on screen matches the switches. An
+        // add-on that already ran cannot be taken back out of a page, and a
+        // changed one cannot be run over its old self.
+        .onChange(of: showAddons) { showing in
+            if showing {
+                addonsMark = addons.mark
+            } else {
+                addons.reload()
+                if addons.mark != addonsMark, !manager.currentURL.isEmpty {
+                    manager.reload()
+                }
+            }
         }
         .sheet(isPresented: $showHistory) {
             BrowserHistoryView(historyStore: BrowserHistoryStore.shared) { address in
