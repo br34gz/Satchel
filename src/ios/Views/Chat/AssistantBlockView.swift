@@ -1443,16 +1443,18 @@ struct TypingIndicator: View {
         // the single place that shows and changes the thinking level, so a
         // duplicate here was redundant. ThinkingLevelSheetView is unchanged;
         // it's still presented from the nav-bar badge.
-        HStack(spacing: 0) {
-            // [Satchel] Named after the model in use, not an agent persona.
-            Text(verbatim: (step?.isEmpty == false) ? step! : "\(SatchelWorkingName.current) is working")
+        HStack(spacing: 8) {
+            // [Satchel] The same moving mark as a working chat has in the
+            // chat list, then what is happening, gently pulsing. Named after
+            // the model in use, not an agent persona.
+            SatchelWorkingMark(size: 15, color: ChatColors.secondaryText)
+            Text(verbatim: ((step?.isEmpty == false) ? step! : "\(SatchelWorkingName.current) is working") + "…")
                 .lineLimit(1)
                 .truncationMode(.tail)
-            ForEach(0..<3, id: \.self) { i in
-                Text(".")
-                    .offset(y: dotOffsets[i] ? -3 : 1)
-            }
+                .modifier(SatchelPulse(active: true))
         }
+        // One height whatever it says, so nothing above it moves.
+        .frame(height: 20, alignment: .leading)
         .onReceive(NotificationCenter.default.publisher(for: .soulMdChanged)) { _ in
             let n = SoulStore.cachedMetadata.name.trimmingCharacters(in: .whitespacesAndNewlines)
             soulName = n.isEmpty ? "Satchel" : n
@@ -1460,17 +1462,6 @@ struct TypingIndicator: View {
         .font(.system(size: 15, weight: .medium))
         .foregroundStyle(ChatColors.tertiaryText)
         .padding(.top, 0)
-        .onAppear {
-            for i in 0..<3 {
-                withAnimation(
-                    .easeInOut(duration: 0.4)
-                        .repeatForever(autoreverses: true)
-                        .delay(Double(i) * 0.15)
-                ) {
-                    dotOffsets[i] = true
-                }
-            }
-        }
     }
 }
 
