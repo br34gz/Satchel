@@ -197,6 +197,11 @@ final class ChatMessage: Identifiable, ObservableObject {
     /// indicator — content produced two rounds ago says nothing about whether
     /// THIS round has started producing.
     var shouldShowTypingIndicator: Bool {
+        // [Satchel] The "is working" line stays for the whole of a reply in
+        // progress. Coming and going between steps changed the reply's height
+        // each time, and everything above it moved up and down with it.
+        // Callers already limit this to the message being produced.
+        if SatchelUI.keepsWorkingLine { return true }
         if blocks.isEmpty { return true }
         guard isAwaitingModelResponse else { return false }
         return !blocks.contains { block in

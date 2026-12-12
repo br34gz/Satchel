@@ -39,6 +39,14 @@ enum SatchelUI {
     static let showsChatRowPreview = false
     /// Corner radius of the chat list panel's trailing edge.
     static let panelCornerRadius: CGFloat = 38
+    /// Keep the "<Model> is working" line under a reply for as long as the
+    /// reply is in progress, so the text above it holds still.
+    static let keepsWorkingLine = true
+    /// While a reply is in progress, hold back a one-line remark written
+    /// after a step until it is known what it is: the next step turns it into
+    /// a working note, a second line makes it the answer. Shown at once it
+    /// flashed up and vanished.
+    static let holdsBackRemarks = true
     /// Replies set in the system serif. A setting (Chat > Reading Font), read
     /// once at launch: text already laid out keeps the font it was measured in.
     static let serifRepliesKey = "satchel.serifReplies"

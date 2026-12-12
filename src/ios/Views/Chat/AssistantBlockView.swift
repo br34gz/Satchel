@@ -27,7 +27,7 @@ struct AssistantBlockView: View {
     var body: some View {
         switch block.kind {
         case .text:
-            if !block.content.isEmpty {
+            if !block.content.isEmpty, !satchelIsHeldBack {
                 if satchelIsStepRemark {
                     satchelRemarkRow
                 } else {
@@ -149,6 +149,21 @@ struct AssistantBlockView: View {
     /// it is drawn as a step: marker, muted colour, the step typeface.
     /// Same test the fold planner uses for a "note" (ToolFoldPlanner
     /// .markingNotes), plus a step before it, since a run starts at a step.
+    /// [Satchel] The last block of a reply in progress, one line so far, after
+    /// at least one step. It cannot be told yet whether this is a note
+    /// between steps or the start of the answer, so nothing is drawn.
+    private var satchelIsHeldBack: Bool {
+        guard SatchelUI.holdsBackRemarks, SatchelUI.usesPlainStepRows, isActiveMessage,
+              message.blocks.last?.id == block.id,
+              ToolFoldPlanner.isSingleLine(block.content), block.content.count < 240 else { return false }
+        return message.blocks.dropLast().contains { candidate in
+            switch candidate.kind {
+            case .text, .thinking, .info: return false
+            default: return true
+            }
+        }
+    }
+
     private var satchelIsStepRemark: Bool {
         guard SatchelUI.usesPlainStepRows, ToolFoldPlanner.isSingleLine(block.content) else { return false }
         let blocks = message.blocks
