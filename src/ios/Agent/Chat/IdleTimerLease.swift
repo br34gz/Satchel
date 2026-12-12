@@ -29,6 +29,8 @@ enum IdleTimerLease {
         case backup
         case syncMigration
         case debugMenu
+        /// [Satchel] A model is working in the browser while the user watches.
+        case browserDriving
     }
 
     private static let logger = AppLogger(category: "IdleTimerLease")

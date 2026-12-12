@@ -337,6 +337,7 @@ private struct SatchelBrowserTab: View {
     @ObservedObject private var store = SatchelBrowserStore.shared
     @ObservedObject private var history = BrowserHistoryStore.shared
     @ObservedObject private var addons = SatchelAddonStore.shared
+    @ObservedObject private var driver = SatchelDriver.shared
     @StateObject private var bars = SatchelBarsController()
     @State private var addressText = ""
     @State private var showTabs = false
@@ -356,7 +357,18 @@ private struct SatchelBrowserTab: View {
 
     private var showsStartPage: Bool { isBlank && !manager.isLoading }
 
-    private var barsHidden: Bool { bars.hidden && !addressFocused && !showsStartPage }
+    /// A model is working in this tab.
+    private var driven: Bool { driver.isDriving(tab: pool.selectedTabId) }
+
+    /// The model has the page: the user's touches are held off it.
+    private var locked: Bool { driven && driver.phase != .paused }
+
+    /// A task in this tab has ended and its result is still showing.
+    private var showsResult: Bool {
+        !driver.isActive && driver.phase != nil && driver.tabId == pool.selectedTabId
+    }
+
+    private var barsHidden: Bool { bars.hidden && !addressFocused && !showsStartPage && !driven }
 
     private var pageTitle: String {
         let title = manager.pageTitle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -405,7 +417,13 @@ private struct SatchelBrowserTab: View {
         // the tab reloads by itself.
         .onReceive(ticker) { _ in reloadIfFileChanged() }
         .onChange(of: addressFocused) { focused in
-            if focused { addressText = manager.currentURL }
+            guard focused else { return }
+            addressText = manager.currentURL
+            // Select the whole address, so typing replaces it and one press
+            // of delete clears it.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
+            }
         }
         .sheet(isPresented: $showTabs) {
             SatchelBrowserTabsView(pool: pool)
@@ -419,7 +437,10 @@ private struct SatchelBrowserTab: View {
                 onSettings: { after { onSettings() } })
         }
         .sheet(isPresented: $showAsk) {
-            SatchelAskView(manager: manager)
+            SatchelAskComposer(pool: pool, manager: manager, tabId: pool.selectedTabId)
+        }
+        .sheet(item: $driver.approval) { approval in
+            SatchelApprovalView(approval: approval, driver: driver)
         }
         .sheet(isPresented: $showAddons) {
             SatchelAddonsView()
@@ -484,21 +505,61 @@ private struct SatchelBrowserTab: View {
                         .frame(width: width, height: scale > 0 ? geo.size.height / scale : geo.size.height)
                         .scaleEffect(scale, anchor: .topLeading)
                         .frame(width: fit, height: geo.size.height, alignment: .topLeading)
+                    // Where the model has just clicked.
+                    if driven, let click = driver.click {
+                        SatchelClickMark()
+                            .position(x: click.x * scale, y: click.y * scale)
+                            .id(click.id)
+                    }
                 }
                 BrowserLoadErrorOverlay(manager: manager)
             }
             if manager.isLoading {
                 SatchelLoadingLine()
             }
+            if locked {
+                // The model has the page. Touches stop here until the user
+                // takes over.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onTapGesture {}
+            }
+            if driven {
+                RoundedRectangle(cornerRadius: 0)
+                    .stroke(driver.phase == .paused ? Color.orange : Color.accentColor, lineWidth: 3)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .allowsHitTesting(false)
+                SatchelDriveBanner(driver: driver)
+            } else if showsResult {
+                SatchelDriveResult(
+                    driver: driver,
+                    onOpenLink: { url in
+                        if let link = SatchelBrowserLink.browsable(url) { manager.loadURL(link.absoluteString) }
+                    },
+                    onFollowUp: {
+                        driver.dismissResult()
+                        showAsk = true
+                    })
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        .overlay(alignment: .bottom) {
+            if let sent = driver.sent {
+                SatchelSentNotice(sent: sent, driver: driver)
+            }
+        }
     }
 
     // MARK: Bars
 
     private var chrome: some View {
         VStack(spacing: 2) {
+            if driven {
+                SatchelDriveStrip(driver: driver)
+                    .padding(.bottom, 4)
+            }
             ForEach(suggestions) { entry in
                 Button {
                     pool.touchActivity()
@@ -532,7 +593,25 @@ private struct SatchelBrowserTab: View {
                 barButton(closes ? "xmark" : "line.3.horizontal", label: closes ? "Close" : "Chat list") { onMenu() }
                     .frame(width: 44)
                 addressField
-                if !isBlank && !addressFocused {
+                    .allowsHitTesting(!locked)
+                    .opacity(locked ? 0.5 : 1)
+                if driven {
+                    Button {
+                        driver.stop()
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "stop.fill")
+                                .font(.system(size: 12))
+                            Text(verbatim: "Stop")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .foregroundStyle(Color.red)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(Capsule().fill(Color.red.opacity(0.16)))
+                    }
+                    .accessibilityLabel(Text("Stop the model"))
+                } else if !isBlank && !addressFocused {
                     Button {
                         showAsk = true
                     } label: {
@@ -576,6 +655,8 @@ private struct SatchelBrowserTab: View {
                 barButton("ellipsis", label: "More") { showMore = true }
             }
             .foregroundStyle(Color(UIColor.label))
+            .disabled(locked)
+            .opacity(locked ? 0.4 : 1)
         }
         .padding(.horizontal, 8)
         .padding(.top, 8)

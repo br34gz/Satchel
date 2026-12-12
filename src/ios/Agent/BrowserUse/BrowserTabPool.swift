@@ -204,6 +204,28 @@ final class BrowserTabPool: ObservableObject {
     /// of an hour idle, and may hold more of them than a chat's browser.
     var keepsIdleTabs = false
     var maxTabsOverride: Int?
+
+    /// [Satchel] Asked before an agent's action runs in this browser. It
+    /// returns nil to let the action through, or the reason it may not run,
+    /// which goes back to the model as the action's result. Set only while a
+    /// model is working in a tab the user lent it.
+    var actionGate: ((BrowserActionInput, BrowserUseManager?) async -> String?)?
+
+    /// [Satchel] Lends one tab to an agent: it becomes that agent's tab, the
+    /// only one of the user's it can see or act in.
+    func lend(tabId: Int, to owner: String) {
+        tabOwner[tabId] = owner
+        lastTabByOwner[owner] = tabId
+    }
+
+    /// [Satchel] Takes back everything `owner` holds here. Tabs it opened
+    /// stay open as the user's own.
+    func reclaim(from owner: String) {
+        for (id, holder) in tabOwner where holder == owner {
+            tabOwner.removeValue(forKey: id)
+        }
+        lastTabByOwner.removeValue(forKey: owner)
+    }
     private var tabLimit: Int { maxTabsOverride ?? Self.maxTabs }
 
     #if DEBUG
@@ -393,6 +415,13 @@ final class BrowserTabPool: ObservableObject {
     /// Session ID for disk persistence. Set by AIChatViewModel.
     var sessionId: String? {
         didSet {
+            // [Satchel] The user's own browser never takes a chat's id, even
+            // while a chat is working in it: a pool treats the session it is
+            // stamped with as its owner, with the run of every tab.
+            if keepsIdleTabs, sessionId != nil {
+                sessionId = nil
+                return
+            }
             if let sessionId, sessionId != oldValue {
                 loadPersistedURLs()
             }
@@ -812,6 +841,16 @@ final class BrowserTabPool: ObservableObject {
             url: input.url,
             tabId: input.tabId
         )
+        // [Satchel] A model working in a lent tab is checked first: the site
+        // limit, and a pause before anything that cannot be undone.
+        if let gate = actionGate, let owner, !isPrivileged(owner) {
+            let targetId = input.tabId ?? preferredTab(for: owner) ?? selectedTabId
+            let manager = tabs.first { $0.id == targetId }?.manager
+            if let refusal = await gate(input, manager) {
+                BrowserResourceMonitor.shared.actionDidFinish(diagId, success: false, error: refusal)
+                return .error(refusal)
+            }
+        }
         do {
             let result = try await executeInner(action: input, singleTab: singleTab, owner: owner)
             BrowserResourceMonitor.shared.actionDidFinish(

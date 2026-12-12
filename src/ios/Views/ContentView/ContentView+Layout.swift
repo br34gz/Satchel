@@ -250,6 +250,12 @@ extension ContentView {
                     targetId: target, inputText: request.text, attachments: request.attachments)
                 switchToSession(target)
             }
+            // "Open chat", from the browser.
+            .onReceive(NotificationCenter.default.publisher(for: .satchelOpenChat)) { note in
+                guard let id = note.object as? String else { return }
+                activeToolSheet = nil
+                switchToSession(id)
+            }
     }
 
     /// Show a tool in the chat's place (iPhone), or as it always opened (iPad).
