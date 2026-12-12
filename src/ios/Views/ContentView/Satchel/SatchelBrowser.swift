@@ -54,8 +54,17 @@ enum SatchelBrowserLink {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
         if trimmed.contains("://") { return trimmed }
-        let looksLikeHost = !trimmed.contains(" ") && trimmed.contains(".")
-        if looksLikeHost || trimmed.hasPrefix("localhost") { return trimmed }
+        if !trimmed.contains(" ") {
+            // The name before any port or path.
+            let host = trimmed.prefix { $0 != "/" && $0 != ":" }.lowercased()
+            let isAddress = !host.isEmpty && host.allSatisfy { $0.isNumber || $0 == "." } && host.contains(".")
+            // A server on this device or the local network, such as one
+            // started in the terminal, speaks plain http.
+            if host == "localhost" || host.hasSuffix(".local") || isAddress {
+                return "http://" + trimmed
+            }
+            if trimmed.contains(".") { return trimmed }
+        }
         var query = URLComponents(string: "https://www.google.com/search")
         query?.queryItems = [URLQueryItem(name: "q", value: trimmed)]
         return query?.url?.absoluteString
