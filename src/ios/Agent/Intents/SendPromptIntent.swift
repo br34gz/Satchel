@@ -193,7 +193,7 @@ struct SendPromptIntent: AppIntent {
                 prompt: prompt,
                 responseText: reason
             )
-            return .result(value: rejected, dialog: IntentDialog(stringLiteral: AppLocalized("Minis could not accept the prompt (\(reason)).")))
+            return .result(value: rejected, dialog: IntentDialog(stringLiteral: AppLocalized("Satchel could not accept the prompt (\(reason)).")))
         }
 
         // Resolve actual model from session binding (matches what the agent loop uses)
@@ -328,7 +328,7 @@ struct SendPromptIntent: AppIntent {
     // the "Show More" section — `\.$files` first so the attachment slot is the
     // first thing surfaced when chaining from a previous action.
     static var parameterSummary: some ParameterSummary {
-        Summary("Send \(\.$prompt) to Minis") {
+        Summary("Send \(\.$prompt) to Satchel") {
             \.$files
             \.$session
             \.$model
