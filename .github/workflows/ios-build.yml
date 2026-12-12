@@ -192,9 +192,9 @@ jobs:
           # into the app. Say whether it is there, so a missing action list
           # can be told apart from a signing or install problem.
           if [ -d "$APP/Metadata.appintents" ]; then
-            ACTIONS="$(grep -o '"identifier"' "$APP/Metadata.appintents/extract.actionsdata" 2>/dev/null | wc -l | tr -d ' ')"
+            ACTIONS="$(grep -o '"identifier"' "$APP/Metadata.appintents/extract.actionsdata" 2>/dev/null | wc -l | tr -d ' ' || true)"
             echo "Shortcuts metadata: present (${ACTIONS} identifiers)" | tee -a "$GITHUB_STEP_SUMMARY"
-            ls -la "$APP/Metadata.appintents"
+            ls -la "$APP/Metadata.appintents" || true
           else
             echo "Shortcuts metadata: MISSING from the app bundle" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
