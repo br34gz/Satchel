@@ -14,16 +14,22 @@ final class SatchelNotice: ObservableObject {
         let footnote: String
         let sessionId: String
         let failed: Bool
+        /// The model has stopped and is waiting for the user.
+        let waiting: Bool
     }
 
     @Published private(set) var current: Item?
 
-    func show(title: String, detail: String, footnote: String, sessionId: String, failed: Bool = false) {
-        let item = Item(title: title, detail: detail, footnote: footnote, sessionId: sessionId, failed: failed)
+    func show(title: String, detail: String, footnote: String = "", sessionId: String,
+              failed: Bool = false, waiting: Bool = false) {
+        let item = Item(title: title, detail: detail, footnote: footnote, sessionId: sessionId,
+                        failed: failed, waiting: waiting)
         current = item
-        if failed { SatchelHaptics.failed() } else { SatchelHaptics.done() }
+        if waiting { SatchelHaptics.attention() } else if failed { SatchelHaptics.failed() } else { SatchelHaptics.done() }
+        // A question stays up longer: the work is stuck until it is answered.
+        let seconds: UInt64 = waiting ? 15 : 8
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 8_000_000_000)
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
             if self?.current?.id == item.id { self?.current = nil }
         }
     }
@@ -45,9 +51,10 @@ struct SatchelNoticeHost: View {
                     NotificationCenter.default.post(name: .satchelOpenChat, object: item.sessionId)
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: item.failed ? "exclamationmark.triangle" : "checkmark.circle")
+                        Image(systemName: item.waiting ? "questionmark.bubble"
+                              : (item.failed ? "exclamationmark.triangle" : "checkmark.circle"))
                             .font(.system(size: 20))
-                            .foregroundStyle(item.failed ? Color.orange : Color.green)
+                            .foregroundStyle(item.waiting || item.failed ? Color.orange : Color.green)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: item.title)
                                 .font(.system(size: 14, weight: .semibold))

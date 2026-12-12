@@ -100,7 +100,20 @@ final class UserAskCenter: ObservableObject {
         guard r.ask.state == .pending else { return }
         startTicking()
         // [T-mac-dock-badge] userIsAway: on a Mac UIKit stays .active while another app is in front.
-        if BackgroundKeepAliveManager.shared.userIsAway { postNotification(for: r.ask) }
+        if BackgroundKeepAliveManager.shared.userIsAway {
+            postNotification(for: r.ask)
+        } else {
+            // [Satchel] In the app but perhaps not in this chat: the model is
+            // stuck until answered, so say so at the top of the screen.
+            let ask = r.ask
+            Task { @MainActor in
+                SatchelNotice.shared.show(
+                    title: "Waiting for your answer",
+                    detail: ask.sessionTitle ?? "",
+                    footnote: SatchelModelName.full(for: ask.sessionId),
+                    sessionId: ask.sessionId, waiting: true)
+            }
+        }
     }
 
     /// [T-user-ask-deferred] Start a deferred ask: only one stays open per

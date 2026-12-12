@@ -1102,7 +1102,24 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
         // endBackgroundProcessing may not run until the app is already active).
         // Fall back to the live check for other call sites.
         let isBackground = wasBackground ?? userIsAway
-        guard isBackground else { return }
+        guard isBackground else {
+            // [Satchel] The user is in the app but may be elsewhere in it:
+            // a notice at the top of the screen. It is not drawn over the
+            // chat it is about, and a stopped turn needs no announcing.
+            if outcome != .interrupted, !sessionId.isEmpty {
+                Task { @MainActor in
+                    let driver = SatchelDriver.shared
+                    // The browser shows its own result for a task run there.
+                    if driver.sessionId == sessionId, driver.phase != nil { return }
+                    SatchelNotice.shared.show(
+                        title: outcome == .failed ? "Could not finish" : "Finished",
+                        detail: sessionTitle,
+                        footnote: SatchelModelName.full(for: sessionId),
+                        sessionId: sessionId, failed: outcome == .failed)
+                }
+            }
+            return
+        }
 
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
