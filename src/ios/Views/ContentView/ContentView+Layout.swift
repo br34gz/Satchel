@@ -181,14 +181,6 @@ extension ContentView {
                 .accessibilityHidden(!isOpen)
             }
             .animation(.easeOut(duration: 0.22), value: isOpen)
-            // "Open in Browser", from an artifact or a preview.
-            .onReceive(NotificationCenter.default.publisher(for: .satchelOpenInBrowser)) { note in
-                guard let url = note.object as? URL else { return }
-                activeToolSheet = nil
-                SatchelBrowserStore.shared.restoreIfNeeded(into: browserPool)
-                browserPool.openURL(url)
-                openSatchelTool(.browser)
-            }
             .onChange(of: selectedSessionId) { newValue in
                 satchelDrawerOpen = false
                 // Opening a chat puts the tool away.

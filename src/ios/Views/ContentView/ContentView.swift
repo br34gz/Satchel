@@ -816,7 +816,13 @@ struct ContentView: View {
                         }
                 }
             case .browser:
-                BrowserSheetView(pool: browserPool)
+                // [Satchel] iPad: the same browser as on iPhone, in a page
+                // sheet. Its leading button closes the sheet.
+                SatchelBrowserView(pool: browserPool,
+                                   onMenu: { activeToolSheet = nil },
+                                   onSettings: { activeToolSheet = .browserManagement },
+                                   closes: true)
+                    .modifier(WideSheetSizingModifier())
             case .browserManagement:
                 NavigationStack {
                     BrowserManagementView(pool: browserPool)
@@ -846,6 +852,25 @@ struct ContentView: View {
         // nothing at all. Clearing it lets the incoming content surface.
         .onReceive(NotificationCenter.default.publisher(for: .dismissAllImmersivePresentations)) { _ in
             if activeToolSheet != nil { activeToolSheet = nil }
+        }
+        // [Satchel browser] "Open in Browser", from an artifact or a preview.
+        .onReceive(NotificationCenter.default.publisher(for: .satchelOpenInBrowser)) { note in
+            guard let url = note.object as? URL else { return }
+            activeToolSheet = nil
+            SatchelBrowserStore.shared.restoreIfNeeded(into: browserPool)
+            browserPool.openURL(url)
+            openSatchelTool(.browser)
+        }
+        // [Satchel browser] "Ask about this page": the message and its
+        // attachments are staged for the chosen chat (or a new one), which is
+        // then opened with them in its composer, ready to send.
+        .onReceive(NotificationCenter.default.publisher(for: .satchelAskInChat)) { note in
+            guard let request = note.object as? SatchelAskRequest else { return }
+            let target = request.sessionId ?? Self.makeNewSessionId()
+            activeToolSheet = nil
+            ViewModelCache.pendingTransfer = ViewModelCache.PendingTransfer(
+                targetId: target, inputText: request.text, attachments: request.attachments)
+            switchToSession(target)
         }
         .sheet(item: $sessionToDelete) { session in
             DeleteConfirmSheet(info: $singleDeleteInfo, isLoading: false) {

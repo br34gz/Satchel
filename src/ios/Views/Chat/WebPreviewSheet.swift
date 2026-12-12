@@ -315,7 +315,7 @@ struct WebPreviewMoreMenu: View {
             }
             // [Satchel] Hand the page to the browser, for its tabs, screen
             // widths and the rest.
-            if SatchelTool.opensInChatArea, SatchelBrowserLink.browsable(url) != nil {
+            if SatchelBrowserLink.browsable(url) != nil {
                 Button {
                     SatchelBrowserLink.open(url)
                 } label: {

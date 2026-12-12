@@ -132,6 +132,13 @@ final class BrowserTabPoolRegistry {
         let lastActivityAgo: TimeInterval
     }
 
+    /// [Satchel] Every browser that is alive right now: the user's own and
+    /// each chat's. The user's browser lists the chats' tabs from this.
+    func livePools() -> [BrowserTabPool] {
+        compactPools()
+        return pools.values.compactMap { $0.pool }
+    }
+
     func allTabSnapshots() -> [TabSnapshot] {
         compactPools()
         let now = Date()

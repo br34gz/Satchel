@@ -43,7 +43,7 @@ enum SatchelBrowserLink {
     /// Ask the app to show `url` in the browser. False when it cannot be shown there.
     @discardableResult
     static func open(_ url: URL) -> Bool {
-        guard SatchelTool.opensInChatArea, let target = browsable(url) else { return false }
+        guard let target = browsable(url) else { return false }
         NotificationCenter.default.post(name: .satchelOpenInBrowser, object: target)
         return true
     }
@@ -86,6 +86,9 @@ enum SatchelBrowserKeys {
     static let favourites = "satchel.browser.favourites"
     static let tabs = "satchel.browser.tabs"
     static let selectedTab = "satchel.browser.selectedTab"
+    static let autoReload = "satchel.browser.autoReload"
+    static let enabledAddons = "satchel.browser.enabledAddons"
+    static let blockTrackers = "satchel.browser.blockTrackers"
     /// How many tabs the user's browser may hold.
     static let tabLimit = 5
 }
@@ -270,13 +273,16 @@ struct SatchelBrowserView: View {
     @ObservedObject var pool: BrowserTabPool
     let onMenu: () -> Void
     let onSettings: () -> Void
+    /// True where the browser is a sheet (iPad): the leading button then
+    /// closes it instead of opening the chat list.
+    var closes: Bool = false
     @ObservedObject private var store = SatchelBrowserStore.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Group {
             if let manager = pool.activeManager {
-                SatchelBrowserTab(pool: pool, manager: manager, onMenu: onMenu, onSettings: onSettings)
+                SatchelBrowserTab(pool: pool, manager: manager, onMenu: onMenu, onSettings: onSettings, closes: closes)
                     .id(pool.selectedTabId)
             } else {
                 noTabs
@@ -304,7 +310,7 @@ struct SatchelBrowserView: View {
                 if pool.tabs.isEmpty { _ = pool.newTab() }
             }
             .buttonStyle(.borderedProminent)
-            Button("Chat List") { onMenu() }
+            Button(closes ? "Close" : "Chat List") { onMenu() }
             Spacer()
         }
         .frame(maxWidth: .infinity)
@@ -318,13 +324,22 @@ private struct SatchelBrowserTab: View {
     @ObservedObject var manager: BrowserUseManager
     let onMenu: () -> Void
     let onSettings: () -> Void
+    var closes: Bool = false
     @ObservedObject private var store = SatchelBrowserStore.shared
+    @ObservedObject private var history = BrowserHistoryStore.shared
+    @ObservedObject private var addons = SatchelAddonStore.shared
     @StateObject private var bars = SatchelBarsController()
     @State private var addressText = ""
     @State private var showTabs = false
     @State private var showMore = false
     @State private var showHistory = false
+    @State private var showAsk = false
+    @State private var showAddons = false
+    /// When the file behind this tab was last seen changed (artifact tabs).
+    @State private var fileDate: Date?
+    @AppStorage(SatchelBrowserKeys.autoReload) private var autoReload = true
     @FocusState private var addressFocused: Bool
+    private let ticker = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     private var isBlank: Bool {
         manager.currentURL.isEmpty || manager.currentURL == "about:blank"
@@ -366,11 +381,20 @@ private struct SatchelBrowserTab: View {
         .animation(.easeOut(duration: 0.2), value: barsHidden)
         .onAppear {
             bars.attach(to: manager.webView.scrollView)
+            addons.prepare(manager.webView)
         }
         .onChange(of: manager.currentURL) { _ in
             bars.show()
+            fileDate = nil
             store.saveTabs(from: pool)
         }
+        // A page has finished loading: run the add-ons that apply to it.
+        .onChange(of: manager.isLoading) { loading in
+            if !loading { addons.run(on: manager.webView, address: manager.currentURL) }
+        }
+        // An artifact tab follows its file: when a chat rewrites the file,
+        // the tab reloads by itself.
+        .onReceive(ticker) { _ in reloadIfFileChanged() }
         .onChange(of: addressFocused) { focused in
             if focused { addressText = manager.currentURL }
         }
@@ -382,13 +406,50 @@ private struct SatchelBrowserTab: View {
                 pool: pool,
                 manager: manager,
                 onHistory: { after { showHistory = true } },
+                onAddons: { after { showAddons = true } },
                 onSettings: { after { onSettings() } })
+        }
+        .sheet(isPresented: $showAsk) {
+            SatchelAskView(manager: manager)
+        }
+        .sheet(isPresented: $showAddons) {
+            SatchelAddonsView()
         }
         .sheet(isPresented: $showHistory) {
             BrowserHistoryView(historyStore: BrowserHistoryStore.shared) { address in
                 manager.loadURL(address)
             }
         }
+    }
+
+    private func reloadIfFileChanged() {
+        guard autoReload, !manager.isLoading,
+              let url = URL(string: manager.currentURL), url.scheme == "minis",
+              let file = AIChatViewModel.resolveMinisURL(url),
+              let changed = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date
+        else {
+            fileDate = nil
+            return
+        }
+        if let known = fileDate, changed > known {
+            manager.reload()
+        }
+        fileDate = changed
+    }
+
+    /// Pages visited before that match what is being typed, newest first.
+    private var suggestions: [BrowserHistoryEntry] {
+        let typed = addressText.trimmingCharacters(in: .whitespaces).lowercased()
+        guard addressFocused, !typed.isEmpty, addressText != manager.currentURL else { return [] }
+        var seen = Set<String>()
+        var found: [BrowserHistoryEntry] = []
+        for entry in history.entries {
+            guard entry.url.lowercased().contains(typed) || entry.title.lowercased().contains(typed) else { continue }
+            guard seen.insert(entry.url).inserted else { continue }
+            found.append(entry)
+            if found.count == 5 { break }
+        }
+        return found
     }
 
     /// Runs `action` once the More sheet has gone, so the next sheet can open.
@@ -429,10 +490,56 @@ private struct SatchelBrowserTab: View {
 
     private var chrome: some View {
         VStack(spacing: 2) {
+            ForEach(suggestions) { entry in
+                Button {
+                    pool.touchActivity()
+                    manager.loadURL(entry.url)
+                    addressFocused = false
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(verbatim: entry.title.isEmpty ? SatchelBrowserLink.place(entry.url) : entry.title)
+                                .font(.system(size: 14))
+                                .foregroundStyle(Color(UIColor.label))
+                                .lineLimit(1)
+                            Text(verbatim: entry.url)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Color(UIColor.secondaryLabel))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             HStack(spacing: 4) {
-                barButton("line.3.horizontal", label: "Chat list") { onMenu() }
+                barButton(closes ? "xmark" : "line.3.horizontal", label: closes ? "Close" : "Chat list") { onMenu() }
                     .frame(width: 44)
                 addressField
+                if !isBlank && !addressFocused {
+                    Button {
+                        showAsk = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 14))
+                            Text(verbatim: "Ask")
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.horizontal, 12)
+                        .frame(height: 44)
+                        .background(Capsule().fill(Color.accentColor.opacity(0.16)))
+                    }
+                    .accessibilityLabel(Text("Ask about this page"))
+                }
             }
             HStack(spacing: 0) {
                 barButton("chevron.left", label: "Back", enabled: manager.canGoBack) {
@@ -605,7 +712,7 @@ private struct SatchelBrowserStartView: View {
 
                 if !pages.isEmpty {
                     heading("Recent artifacts")
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)],
                               alignment: .leading, spacing: 16) {
                         ForEach(pages) { item in
                             artifactTile(item)
@@ -619,7 +726,7 @@ private struct SatchelBrowserStartView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 72, maximum: 96), spacing: 10)],
                               alignment: .leading, spacing: 16) {
                         ForEach(store.favourites) { favourite in
                             favouriteTile(favourite)
@@ -714,14 +821,19 @@ private struct SatchelBrowserTabsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var pictures: [Int: UIImage] = [:]
 
+    private static let columns = [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 14)]
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
-                          alignment: .leading, spacing: 18) {
-                    ForEach(pool.tabs) { tab in
-                        card(tab)
+                VStack(alignment: .leading, spacing: 18) {
+                    LazyVGrid(columns: Self.columns, alignment: .leading, spacing: 18) {
+                        ForEach(pool.tabs) { tab in
+                            card(tab)
+                        }
                     }
+                    // Tabs that chats have open, each under its chat and model.
+                    SatchelChatTabsSection(own: pool)
                 }
                 .padding(16)
             }
@@ -829,9 +941,11 @@ private struct SatchelBrowserMoreView: View {
     @ObservedObject var pool: BrowserTabPool
     @ObservedObject var manager: BrowserUseManager
     let onHistory: () -> Void
+    let onAddons: () -> Void
     let onSettings: () -> Void
     @ObservedObject private var store = SatchelBrowserStore.shared
     @AppStorage(SatchelBrowserKeys.reopenTabs) private var reopenTabs = true
+    @AppStorage(SatchelBrowserKeys.autoReload) private var autoReload = true
     @Environment(\.dismiss) private var dismiss
 
     private var address: String { manager.currentURL }
@@ -842,7 +956,8 @@ private struct SatchelBrowserMoreView: View {
             List {
                 Section {
                     Picker("Screen width", selection: $store.pageWidth) {
-                        Text("Phone").tag(0)
+                        Text("Fit").tag(0)
+                        Text("Phone").tag(390)
                         Text("Tablet").tag(820)
                         Text("Desktop").tag(1280)
                     }
@@ -850,7 +965,7 @@ private struct SatchelBrowserMoreView: View {
                 } header: {
                     Text("Screen width")
                 } footer: {
-                    Text("Lays the page out as it would be on a wider screen and shrinks it to fit. Applies to every tab until changed back.")
+                    Text("Lays the page out at that width and scales it to fit this screen. Applies to every tab until set back to Fit.")
                 }
 
                 Section {
@@ -879,6 +994,11 @@ private struct SatchelBrowserMoreView: View {
                     } label: {
                         Label("History", systemImage: "clock.arrow.circlepath")
                     }
+                    Button {
+                        onAddons()
+                    } label: {
+                        Label("Add-ons", systemImage: "puzzlepiece.extension")
+                    }
                     Button(role: .destructive) {
                         _ = pool.closeTab(id: pool.selectedTabId)
                         if pool.tabs.isEmpty { _ = pool.newTab() }
@@ -889,6 +1009,7 @@ private struct SatchelBrowserMoreView: View {
                 }
 
                 Section {
+                    Toggle("Reload When a Chat Edits the File", isOn: $autoReload)
                     Toggle("Reopen Tabs Next Time", isOn: $reopenTabs)
                     Button {
                         onSettings()
@@ -896,7 +1017,7 @@ private struct SatchelBrowserMoreView: View {
                         Label("Browser Settings", systemImage: "gearshape")
                     }
                 } footer: {
-                    Text("When on, the browser comes back with the tabs you left open.")
+                    Text("An artifact tab reloads by itself when its file changes. The browser comes back with the tabs you left open.")
                 }
             }
             .navigationTitle(Text(verbatim: hasPage ? SatchelBrowserLink.place(address) : "Browser"))

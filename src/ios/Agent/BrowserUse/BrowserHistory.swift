@@ -34,7 +34,8 @@ final class BrowserHistoryStore: ObservableObject {
     @Published private(set) var entries: [BrowserHistoryEntry] = []
 
     /// How many days of history to retain.
-    private static let retentionDays = 7
+    // [Satchel] 90, up from 7: the address bar completes from this history.
+    private static let retentionDays = 90
 
     private static var storeURL: URL {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
