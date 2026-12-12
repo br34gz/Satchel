@@ -439,6 +439,7 @@ private struct SatchelBrowserTab: View {
                 manager?.reload()
             }
             addons.prepare(manager.webView)
+            SatchelBackgroundAudio.shared.prepare(manager.webView)
         }
         .onChange(of: manager.currentURL) { _ in
             bars.show()
@@ -1087,6 +1088,7 @@ private struct SatchelBrowserMoreView: View {
     @ObservedObject private var store = SatchelBrowserStore.shared
     @AppStorage(SatchelBrowserKeys.reopenTabs) private var reopenTabs = true
     @AppStorage(SatchelBrowserKeys.autoReload) private var autoReload = true
+    @AppStorage(SatchelBackgroundAudio.key) private var backgroundAudio = true
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
 
@@ -1165,13 +1167,16 @@ private struct SatchelBrowserMoreView: View {
                     Toggle(isOn: $reopenTabs) {
                         row("Reopen Tabs Next Time", symbol: "square.on.square")
                     }
+                    Toggle(isOn: $backgroundAudio) {
+                        row("Keep Playing in the Background", symbol: "speaker.wave.2")
+                    }
                     Button {
                         onSettings()
                     } label: {
                         row("Browser Settings", symbol: "gearshape")
                     }
                 } footer: {
-                    Text("Page Width lays every tab out as a phone, tablet or desktop would see it, scaled to fit this screen.")
+                    Text("Page Width lays every tab out as a phone, tablet or desktop would see it, scaled to fit this screen. Background playing applies to pages opened after it is switched.")
                 }
 
                 Section {

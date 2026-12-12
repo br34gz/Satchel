@@ -189,6 +189,10 @@ final class BrowserUseManager: NSObject, ObservableObject {
         config.websiteDataStore = .default()
         config.defaultWebpagePreferences.allowsContentJavaScript = true
         config.setURLSchemeHandler(Self.sharedMinisSchemeHandler, forURLScheme: "minis")
+        // [Satchel] Video plays in the page instead of taking the whole
+        // screen, and may go to Picture in Picture.
+        config.allowsInlineMediaPlayback = true
+        config.allowsPictureInPictureMediaPlayback = true
 
         // Bridge JS window.print() to the native iOS print dialog. Injected on
         // every page (minis:// and external http/https) at document start so a
