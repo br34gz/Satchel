@@ -860,7 +860,12 @@ struct ToolGroupRowView: View {
                     Text(verbatim: "·")
                     Text(verbatim: durationText).monospacedDigit()
                 }
-                if failedCount > 0 {
+                // [Satchel] A failed step is not shown on this line. The model
+                // nearly always tries another way, so a red "1 failed" beside
+                // a task that then succeeds only worried the reader. The step
+                // keeps its red dot in the list, and a reply that fails as a
+                // whole says so on its own.
+                if failedCount > 0, !SatchelUI.usesPlainStepRows {
                     Text(verbatim: "·")
                     Text(failedText).foregroundStyle(.red)
                 }
