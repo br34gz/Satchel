@@ -471,6 +471,7 @@ private struct SatchelBrowserTab: View {
             SatchelBrowserMoreView(
                 pool: pool,
                 manager: manager,
+                onFind: { after { findOnPage() } },
                 onHistory: { after { showHistory = true } },
                 onAddons: { after { showAddons = true } },
                 onSettings: { after { onSettings() } })
@@ -489,6 +490,14 @@ private struct SatchelBrowserTab: View {
                 manager.loadURL(address)
             }
         }
+    }
+
+    /// The system's find bar, over the keyboard, searching this page.
+    private func findOnPage() {
+        let web = manager.webView
+        web.isFindInteractionEnabled = true
+        web.becomeFirstResponder()
+        web.findInteraction?.presentFindNavigator(showingReplace: false)
     }
 
     private func reloadIfFileChanged() {
@@ -1071,6 +1080,7 @@ private struct SatchelBrowserTabsView: View {
 private struct SatchelBrowserMoreView: View {
     @ObservedObject var pool: BrowserTabPool
     @ObservedObject var manager: BrowserUseManager
+    let onFind: () -> Void
     let onHistory: () -> Void
     let onAddons: () -> Void
     let onSettings: () -> Void
@@ -1088,7 +1098,7 @@ private struct SatchelBrowserMoreView: View {
             List {
                 // What people reach for most, as large buttons at the top.
                 Section {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         if let favourite = store.favourite(for: address) {
                             tile("Favourite", symbol: "star.fill", tint: .yellow) {
                                 SatchelHaptics.tap()
@@ -1110,6 +1120,11 @@ private struct SatchelBrowserMoreView: View {
                             tile("Share", symbol: "square.and.arrow.up") {}
                                 .disabled(true)
                         }
+                        tile("Find", symbol: "magnifyingglass") {
+                            SatchelHaptics.tap()
+                            onFind()
+                        }
+                        .disabled(!hasPage)
                         tile(copied ? "Copied" : "Copy Link", symbol: copied ? "checkmark" : "link") {
                             UIPasteboard.general.string = address
                             SatchelHaptics.tap()
