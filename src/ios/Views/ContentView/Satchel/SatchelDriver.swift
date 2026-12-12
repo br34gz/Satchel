@@ -255,10 +255,24 @@ final class SatchelDriver: ObservableObject {
         refresh()
         var text = ""
         if let chat, let last = chat.messages.dropFirst(messagesBefore).last(where: { $0.role == .assistant }) {
-            text = last.blocks.compactMap { block -> String? in
-                if case .text = block.kind { return block.content }
-                return nil
-            }.joined(separator: "\n\n")
+            // The answer is what was written after the last step. Text from
+            // before that is the model thinking aloud along the way.
+            var answer: [String] = []
+            for block in last.blocks.reversed() {
+                switch block.kind {
+                case .text:
+                    if !block.content.isEmpty { answer.insert(block.content, at: 0) }
+                case .thinking, .info:
+                    continue
+                default:
+                    break
+                }
+                if case .text = block.kind { continue }
+                if case .thinking = block.kind { continue }
+                if case .info = block.kind { continue }
+                break
+            }
+            text = answer.joined(separator: "\n\n")
         }
         resultLink = SatchelArtifactLinks.links(in: text).first
         summary = Self.plain(text)
