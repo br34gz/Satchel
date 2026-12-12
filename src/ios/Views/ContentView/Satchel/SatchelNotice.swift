@@ -40,12 +40,12 @@ final class SatchelNotice: ObservableObject {
 /// Where the notice is drawn: over the whole app, at the top.
 struct SatchelNoticeHost: View {
     /// The chat on screen. A notice about that chat is not needed.
-    let openChatId: String?
+    let openChatIds: [String]
     @ObservedObject private var notice = SatchelNotice.shared
 
     var body: some View {
         VStack {
-            if let item = notice.current, item.sessionId != openChatId {
+            if let item = notice.current, !openChatIds.contains(item.sessionId) {
                 Button {
                     notice.dismiss()
                     NotificationCenter.default.post(name: .satchelOpenChat, object: item.sessionId)

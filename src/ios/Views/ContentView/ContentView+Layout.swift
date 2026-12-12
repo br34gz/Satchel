@@ -233,7 +233,12 @@ extension ContentView {
         content
             // A background task has finished: say so on whatever is showing.
             .overlay(alignment: .top) {
-                SatchelNoticeHost(openChatId: satchelTool == nil ? selectedSessionId : nil)
+                // A chat just started is known by a stand-in id until its
+                // first message is saved, and by its real id after: both
+                // count as the chat on screen.
+                SatchelNoticeHost(openChatIds: satchelTool == nil
+                                  ? [selectedSessionId, newSessionRealId, currentStackSessionId].compactMap { $0 }
+                                  : [])
             }
             // "Open in Browser", from an artifact or a preview.
             .onReceive(NotificationCenter.default.publisher(for: .satchelOpenInBrowser)) { note in
