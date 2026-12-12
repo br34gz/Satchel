@@ -179,6 +179,7 @@ final class SatchelDriver: ObservableObject {
 
             chatsOwnPool = vm.browserTabPool
             pool.lend(tabId: tabId, to: id)
+            pool.popupOwner = id
             pool.actionGate = { [weak self] input, manager in
                 guard let self else { return nil }
                 return await self.check(input, manager: manager)
@@ -197,6 +198,7 @@ final class SatchelDriver: ObservableObject {
         lines.append("You are working in the browser tab I have open and am watching: "
                      + (title.isEmpty ? address : "\(title) (\(address))") + ".")
         lines.append("Use your browser tool in that tab. It is already your current tab, so act there rather than opening the page again.")
+        lines.append("If a page opens a link in a new tab, that tab is yours too: list your tabs and switch to it.")
         switch leash {
         case .site(let host):
             lines.append("Stay on \(host). Do not go to other sites.")
@@ -320,6 +322,7 @@ final class SatchelDriver: ObservableObject {
         if let pool {
             if let sessionId { pool.reclaim(from: sessionId) }
             pool.actionGate = nil
+            pool.popupOwner = nil
             if let chat, chat.browserTabPool === pool, let own = chatsOwnPool {
                 chat.browserTabPool = own
             }
@@ -350,6 +353,14 @@ final class SatchelDriver: ObservableObject {
     /// Returns nil to let the action run, or the reason it may not.
     private func check(_ input: BrowserActionInput, manager: BrowserUseManager?) async -> String? {
         usedBrowser = true
+        // The model has moved to another of its tabs (one a page opened, or
+        // one it opened): what the user is watching moves with it.
+        if let manager, let pool,
+           let acting = pool.tabs.first(where: { $0.manager === manager })?.id, acting != tabId {
+            tabId = acting
+            if let sessionId { chatByTab[acting] = sessionId }
+            pool.selectedTabId = acting
+        }
 
         if case .site(let host) = leash, input.action == .navigate || input.action == .newTab,
            let raw = input.url, !raw.isEmpty,

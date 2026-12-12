@@ -213,6 +213,13 @@ final class BrowserTabPool: ObservableObject {
 
     /// [Satchel] Lends one tab to an agent: it becomes that agent's tab, the
     /// only one of the user's it can see or act in.
+    /// [Satchel] While a model works in the user's browser, a tab that a page
+    /// opens by itself (a link made to open in a new tab) goes to that model
+    /// and stays behind the one being watched. Left to the user it took over
+    /// the screen, and the model, which may not touch the user's tabs, carried
+    /// on out of sight in the old one.
+    var popupOwner: String?
+
     func lend(tabId: Int, to owner: String) {
         tabOwner[tabId] = owner
         lastTabByOwner[owner] = tabId
@@ -636,7 +643,11 @@ final class BrowserTabPool: ObservableObject {
         wireManager(manager)
         let tab = Tab(id: nextId, manager: manager, inUse: false)
         tabs.append(tab)
-        selectedTabId = nextId
+        if let popupOwner {
+            tabOwner[nextId] = popupOwner
+        } else {
+            selectedTabId = nextId
+        }
         logger.info("Created popup tab \(nextId) via window.open, total: \(self.tabs.count)")
         return manager.webView
     }

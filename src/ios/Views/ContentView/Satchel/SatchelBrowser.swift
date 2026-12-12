@@ -395,7 +395,9 @@ private struct SatchelBrowserTab: View {
 
     /// A task in this tab has ended and its result is still showing.
     private var showsResult: Bool {
-        !driver.isActive && driver.phase != nil && driver.tabId == pool.selectedTabId
+        // On whichever tab is showing: a result must not be missed because
+        // the tab changed along the way.
+        !driver.isActive && driver.phase != nil
     }
 
     private var barsHidden: Bool { bars.hidden && !addressFocused && !showsStartPage && !driven }

@@ -474,8 +474,13 @@ struct SatchelDriveResult: View {
             }
             if !detail.isEmpty {
                 Text(verbatim: detail)
-                    .font(.system(size: 13))
-                    .lineLimit(5)
+                    .font(.system(size: 14))
+                    .lineLimit(8)
+            }
+            if driver.phase == .finished, driver.sessionId != nil {
+                Text("This is the start of the reply. The whole of it, and every step, is in the chat.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
             }
             if let link = driver.resultLink {
                 Button {
@@ -503,17 +508,17 @@ struct SatchelDriveResult: View {
                 .buttonStyle(.plain)
             }
             HStack(spacing: 8) {
-                Button("Follow Up") { onFollowUp() }
-                    .buttonStyle(.borderedProminent)
                 if let id = driver.sessionId {
-                    Button("Open Chat") {
+                    Button("Read Full Reply") {
                         driver.dismissResult()
                         NotificationCenter.default.post(name: .satchelOpenChat, object: id)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderedProminent)
                 }
+                Button("Follow Up") { onFollowUp() }
+                    .buttonStyle(.bordered)
             }
-            .controlSize(.small)
+            .controlSize(.regular)
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.regularMaterial))
