@@ -219,6 +219,39 @@ extension ContentView {
         }
     }
 
+    /// The browser as a sheet (iPad).
+    var satchelBrowserSheet: some View {
+        SatchelBrowserView(pool: browserPool,
+                           onMenu: { activeToolSheet = nil },
+                           onSettings: { activeToolSheet = .browserManagement },
+                           closes: true)
+            .modifier(WideSheetSizingModifier())
+    }
+
+    /// The browser's app-wide handlers, on whichever layout is showing.
+    func satchelHooked<Content: View>(_ content: Content) -> some View {
+        content
+            // "Open in Browser", from an artifact or a preview.
+            .onReceive(NotificationCenter.default.publisher(for: .satchelOpenInBrowser)) { note in
+                guard let url = note.object as? URL else { return }
+                activeToolSheet = nil
+                SatchelBrowserStore.shared.restoreIfNeeded(into: browserPool)
+                browserPool.openURL(url)
+                openSatchelTool(.browser)
+            }
+            // "Ask about this page": the message and its attachments are
+            // staged for the chosen chat (or a new one), which is then opened
+            // with them in its composer, ready to send.
+            .onReceive(NotificationCenter.default.publisher(for: .satchelAskInChat)) { note in
+                guard let request = note.object as? SatchelAskRequest else { return }
+                let target = request.sessionId ?? Self.makeNewSessionId()
+                activeToolSheet = nil
+                ViewModelCache.pendingTransfer = ViewModelCache.PendingTransfer(
+                    targetId: target, inputText: request.text, attachments: request.attachments)
+                switchToSession(target)
+            }
+    }
+
     /// Show a tool in the chat's place (iPhone), or as it always opened (iPad).
     func openSatchelTool(_ tool: SatchelTool) {
         guard SatchelTool.opensInChatArea else {
