@@ -388,6 +388,9 @@ struct SatchelAddon: Identifiable, Equatable {
     var summary: String
     /// Sites it applies to: "*" for all, otherwise names such as "example.com".
     var matches: [String]
+    /// Servers it sends requests to, as the add-on declares them. Empty when
+    /// it works entirely inside the page.
+    var contacts: [String] = []
     var script: String
     var style: String
 
@@ -430,11 +433,17 @@ final class SatchelAddonStore: ObservableObject {
     Build a Satchel browser add-on.
 
     Save it in /var/minis/shared/addons/<short-name>/ with these files:
-    - addon.json: {"name": "...", "description": "one line", "matches": ["example.com"]}. Use ["*"] for every site.
+    - addon.json: {"name": "...", "description": "one line", "matches": ["example.com"], "contacts": []}. Use ["*"] in matches for every site.
     - script.js: JavaScript run after each matching page loads (optional).
     - style.css: CSS added to each matching page (optional).
 
-    Keep it small and self-contained, with no network requests. Tell me when it is saved. I switch it on myself in the browser's Add-ons list.
+    Keep it small and self-contained. Make network requests only if the add-on cannot do its job without them, and then list every server it contacts in "contacts" (for example ["api.example.com"]); I am shown that list before I switch it on. Send nothing about me or the page beyond what the job needs.
+
+    Before you start: if this is a big job (porting an existing extension, or more than a few hundred lines), do not begin building. Reply with a short plan, say what a smaller first version would do and what it would leave out, and wait for my answer. If it is small, go straight ahead.
+
+    Do not copy another project's code wholesale. Read how it works and write the small part this add-on needs.
+
+    Tell me when it is saved. I switch it on myself in the browser's Add-ons list.
 
     What I want:
     """
@@ -465,6 +474,7 @@ final class SatchelAddonStore: ObservableObject {
                 name: (info["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? id,
                 summary: info["description"] as? String ?? "",
                 matches: info["matches"] as? [String] ?? ["*"],
+                contacts: info["contacts"] as? [String] ?? [],
                 script: script,
                 style: style))
         }
@@ -601,6 +611,15 @@ struct SatchelAddonsView: View {
                                 Text(verbatim: addon.sitesText)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+                                if !addon.contacts.isEmpty {
+                                    Label {
+                                        Text(verbatim: "Contacts " + addon.contacts.joined(separator: ", "))
+                                    } icon: {
+                                        Image(systemName: "network")
+                                    }
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                                }
                             }
                         }
                         .swipeActions {
