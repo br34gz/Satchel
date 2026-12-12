@@ -979,12 +979,26 @@ static int ISHDecodeWaitStatus(int status) {
           (unsigned long)errLen);
 
     // DO NOT set isCompleted yet — let reader threads drain remaining pipe data.
-    // Give readers 200ms to flush, then finalize.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 200 * NSEC_PER_MSEC),
+    // [Satchel] Finalize as soon as both readers have reached the end of
+    // their pipes, checking every 10ms, and after 200ms at the latest. The
+    // flat 200ms wait was paid by every command, twice for each agent step
+    // (the step runs a short preparing command first), though the readers
+    // had nearly always finished before the process exit was even seen.
+    [self finalizeWhenDrained:ctx exitCode:exitCode waitedMs:0];
+}
+
++ (void)finalizeWhenDrained:(ISHShellExecutionContext *)ctx exitCode:(int)exitCode waitedMs:(int)waitedMs {
+    if (ctx.liveReaders <= 0 || waitedMs >= 200) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self finalizeContext:ctx
+                         exitCode:exitCode
+                            error:ISHShellExecutorErrorNone];
+        });
+        return;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_MSEC),
                    dispatch_get_main_queue(), ^{
-        [self finalizeContext:ctx
-                     exitCode:exitCode
-                        error:ISHShellExecutorErrorNone];
+        [self finalizeWhenDrained:ctx exitCode:exitCode waitedMs:waitedMs + 10];
     });
 }
 
