@@ -188,6 +188,18 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/$IPA" Payload)
           ls -lh "$IPA"
           echo "Satchel $VERSION (build $BUILD)" >> "$GITHUB_STEP_SUMMARY"
+          # Shortcuts actions come from a metadata folder the build writes
+          # into the app. Say whether it is there, so a missing action list
+          # can be told apart from a signing or install problem.
+          if [ -d "$APP/Metadata.appintents" ]; then
+            ACTIONS="$(grep -o '"identifier"' "$APP/Metadata.appintents/extract.actionsdata" 2>/dev/null | wc -l | tr -d ' ')"
+            echo "Shortcuts metadata: present (${ACTIONS} identifiers)" | tee -a "$GITHUB_STEP_SUMMARY"
+            ls -la "$APP/Metadata.appintents"
+          else
+            echo "Shortcuts metadata: MISSING from the app bundle" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Bundle id: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Extensions: $(ls "$APP/PlugIns" 2>/dev/null | tr '\n' ' ')" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload .ipa
         uses: actions/upload-artifact@v4
