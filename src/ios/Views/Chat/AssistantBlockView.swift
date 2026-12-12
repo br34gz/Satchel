@@ -40,11 +40,17 @@ struct AssistantBlockView: View {
                 }
             }
         case .thinking:
-            ThinkingBlockView(
-                block: block,
-                isStreaming: isActiveMessage && message.blocks.last?.id == block.id
-            )
-            .padding(.vertical, 2)
+            // [Satchel steady-steps] Thinking in progress is named on the
+            // working line. As a bar of its own it came and went with every
+            // step and moved the reply above it each time. Once something
+            // follows it, it folds into the steps or shows above the answer.
+            if !(SatchelUI.keepsWorkingLine && isActiveMessage && message.blocks.last?.id == block.id) {
+                ThinkingBlockView(
+                    block: block,
+                    isStreaming: isActiveMessage && message.blocks.last?.id == block.id
+                )
+                .padding(.vertical, 2)
+            }
         case .shellTool:
             ToolCapsuleView(block: block, icon: "terminal", accentColor: .green,
                             commandStartTime: commandStartTime, onStop: onStop, browserPool: browserPool,

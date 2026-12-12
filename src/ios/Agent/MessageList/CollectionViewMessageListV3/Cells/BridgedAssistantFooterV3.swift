@@ -59,6 +59,9 @@ struct BridgedAssistantFooterV3: View {
     /// — see `shouldShowTypingIndicator` for the per-round semantics.
     /// [Satchel steady-steps] The step in progress, for the working line.
     private var satchelRunningStep: String? {
+        if let last = message.blocks.last, case .thinking = last.kind {
+            return "\(SatchelWorkingName.current) is thinking"
+        }
         guard let block = message.blocks.last(where: { block in
             switch block.kind {
             case .text, .thinking, .info: return false
