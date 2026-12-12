@@ -121,11 +121,23 @@ enum ToolFoldPlanner {
 
         for (i, block) in blocks.enumerated() {
             switch block {
-            case .tool(.unfinished), .barrier:
+            case .barrier:
                 if liveFolding { closeLive() } else { closeAtSoftEnd() }
                 reset()
                 leadThinking = nil
             case .tool(let outcome):
+                // [Satchel steady-steps] With live folding a step that is
+                // still running belongs to the run like any other. Left
+                // outside it sat under the summary line as a loose row (two,
+                // when calls ran side by side) and went again when it
+                // finished, and the reply above moved each time. What is
+                // running is named on the working line instead.
+                if outcome == .unfinished, !liveFolding {
+                    closeAtSoftEnd()
+                    reset()
+                    leadThinking = nil
+                    continue
+                }
                 if start == nil { start = leadThinking ?? i }
                 leadThinking = nil
                 lastMember = i

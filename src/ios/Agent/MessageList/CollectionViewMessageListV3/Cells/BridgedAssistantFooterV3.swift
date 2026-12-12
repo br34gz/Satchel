@@ -57,6 +57,21 @@ struct BridgedAssistantFooterV3: View {
 
     /// [T-ios-typing-indicator-scope] Single source of truth on `ChatMessage`
     /// — see `shouldShowTypingIndicator` for the per-round semantics.
+    /// [Satchel steady-steps] The step in progress, for the working line.
+    private var satchelRunningStep: String? {
+        guard let block = message.blocks.last(where: { block in
+            switch block.kind {
+            case .text, .thinking, .info: return false
+            default: break
+            }
+            switch block.toolStatus {
+            case .streaming, .running: return true
+            default: return false
+            }
+        }) else { return nil }
+        return block.toolSummary
+    }
+
     private var showsTypingIndicator: Bool {
         bridge.isActiveMessage && message.shouldShowTypingIndicator
     }
@@ -86,7 +101,7 @@ struct BridgedAssistantFooterV3: View {
                     if retryLog.isRetrying(key: retryLogKey) {
                         RetryMarkerButton { showRetryLog = true }
                     }
-                    TypingIndicator()
+                    TypingIndicator(step: satchelRunningStep)
                 }
             }
 

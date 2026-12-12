@@ -1419,6 +1419,9 @@ private struct ThinkingBodyHeightKey: PreferenceKey {
 // MARK: - Typing Indicator
 
 struct TypingIndicator: View {
+    /// [Satchel steady-steps] What is running right now, shown on this one
+    /// line in place of a row of its own. nil between steps.
+    var step: String? = nil
     @State private var dotOffsets: [Bool] = [false, false, false]
     /// Live Soul name so the indicator reads "<custom name> is thinking…" when
     /// the user has renamed the assistant in Soul settings. Updates via
@@ -1436,7 +1439,9 @@ struct TypingIndicator: View {
         // it's still presented from the nav-bar badge.
         HStack(spacing: 0) {
             // [Satchel] Named after the model in use, not an agent persona.
-            Text(verbatim: "\(SatchelWorkingName.current) is working")
+            Text(verbatim: (step?.isEmpty == false) ? step! : "\(SatchelWorkingName.current) is working")
+                .lineLimit(1)
+                .truncationMode(.tail)
             ForEach(0..<3, id: \.self) { i in
                 Text(".")
                     .offset(y: dotOffsets[i] ? -3 : 1)
