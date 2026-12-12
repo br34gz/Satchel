@@ -1,0 +1,912 @@
+//
+//  SatchelBrowser.swift
+//  Satchel
+//
+//  The browser opened from the chat list. It is built on the same tab pool
+//  and web views the agent's browser tool uses, with its own interface:
+//  the address bar and controls at the bottom, bars that get out of the way
+//  while reading, a grid of tabs, and a start page of recent artifacts and
+//  favourites. Tabs are remembered between visits.
+//
+
+import SwiftUI
+import UIKit
+import WebKit
+
+// MARK: - Links
+
+extension Notification.Name {
+    /// Open the URL carried as the notification's object in the browser.
+    static let satchelOpenInBrowser = Notification.Name("satchelOpenInBrowser")
+}
+
+enum SatchelBrowserLink {
+    /// The address the browser can load for `url`: web pages as they are, and
+    /// a file an agent made as `minis://session/<chat>/<area>/<path>`, which
+    /// names that one chat's copy. Nil for anything else.
+    static func browsable(_ url: URL) -> URL? {
+        switch url.scheme?.lowercased() {
+        case "http", "https", "minis":
+            return url
+        case "file":
+            let base = AIChatViewModel.minisPersistentBase.resolvingSymlinksInPath().path
+            let path = url.resolvingSymlinksInPath().path
+            guard path.hasPrefix(base + "/") else { return nil }
+            let relative = String(path.dropFirst(base.count + 1))
+            guard let encoded = relative.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) else { return nil }
+            return URL(string: "minis://session/" + encoded)
+        default:
+            return nil
+        }
+    }
+
+    /// Ask the app to show `url` in the browser. False when it cannot be shown there.
+    @discardableResult
+    static func open(_ url: URL) -> Bool {
+        guard SatchelTool.opensInChatArea, let target = browsable(url) else { return false }
+        NotificationCenter.default.post(name: .satchelOpenInBrowser, object: target)
+        return true
+    }
+
+    /// What typing `text` into the address bar should load: the address
+    /// itself when it looks like one, otherwise a web search for it.
+    static func address(from text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        if trimmed.contains("://") { return trimmed }
+        let looksLikeHost = !trimmed.contains(" ") && trimmed.contains(".")
+        if looksLikeHost || trimmed.hasPrefix("localhost") { return trimmed }
+        var query = URLComponents(string: "https://www.google.com/search")
+        query?.queryItems = [URLQueryItem(name: "q", value: trimmed)]
+        return query?.url?.absoluteString
+    }
+
+    /// The short name of where a page is: the site, or the file's name.
+    static func place(_ address: String) -> String {
+        guard let url = URL(string: address) else { return address }
+        if url.scheme == "minis" || url.isFileURL { return url.lastPathComponent }
+        let host = url.host ?? address
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+}
+
+// MARK: - Store
+
+struct SatchelFavourite: Codable, Identifiable, Equatable {
+    var id: String
+    var title: String
+    var url: String
+    var hasIcon: Bool
+}
+
+/// Constants kept outside the store, which lives on the main actor, so
+/// anything may read them.
+enum SatchelBrowserKeys {
+    static let reopenTabs = "satchel.browser.reopenTabs"
+    static let favourites = "satchel.browser.favourites"
+    static let tabs = "satchel.browser.tabs"
+    static let selectedTab = "satchel.browser.selectedTab"
+    /// How many tabs the user's browser may hold.
+    static let tabLimit = 5
+}
+
+/// What the browser remembers: favourites with their site icons, and the
+/// tabs that were open.
+@MainActor
+final class SatchelBrowserStore: ObservableObject {
+    static let shared = SatchelBrowserStore()
+
+
+    @Published private(set) var favourites: [SatchelFavourite] = []
+    /// The width pages are laid out at; 0 fits the screen.
+    @Published var pageWidth: Int = 0
+
+    private var icons: [String: UIImage] = [:]
+    private let defaults = UserDefaults.standard
+
+    private init() {
+        if let data = defaults.data(forKey: SatchelBrowserKeys.favourites),
+           let saved = try? JSONDecoder().decode([SatchelFavourite].self, from: data) {
+            favourites = saved
+        }
+    }
+
+    // MARK: Favourites
+
+    func favourite(for address: String) -> SatchelFavourite? {
+        favourites.first { $0.url == address }
+    }
+
+    func remove(_ favourite: SatchelFavourite) {
+        favourites.removeAll { $0.id == favourite.id }
+        icons[favourite.id] = nil
+        try? FileManager.default.removeItem(at: iconFile(favourite.id))
+        persistFavourites()
+    }
+
+    /// Adds the page as a favourite, then fetches its icon: the one the page
+    /// declares when there is one, the site's favicon.ico otherwise.
+    func add(title: String, address: String, webView: WKWebView?) {
+        guard favourite(for: address) == nil else { return }
+        let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entry = SatchelFavourite(id: UUID().uuidString,
+                                     title: name.isEmpty ? SatchelBrowserLink.place(address) : name,
+                                     url: address, hasIcon: false)
+        favourites.append(entry)
+        persistFavourites()
+
+        guard let page = URL(string: address), page.scheme == "http" || page.scheme == "https" else { return }
+        let fallback = URL(string: "/favicon.ico", relativeTo: page)?.absoluteURL
+        let id = entry.id
+        let script = """
+        (function(){var l=document.querySelector('link[rel="apple-touch-icon"],link[rel="apple-touch-icon-precomposed"]')\
+        ||document.querySelector('link[rel~="icon"]');return l?l.href:'';})()
+        """
+        if let webView {
+            webView.evaluateJavaScript(script) { [weak self] result, _ in
+                let declared = (result as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
+                let candidates = [declared, fallback].compactMap { $0 }
+                Task { @MainActor [weak self] in
+                    await self?.fetchIcon(for: id, from: candidates)
+                }
+            }
+        } else if let fallback {
+            Task { await fetchIcon(for: id, from: [fallback]) }
+        }
+    }
+
+    func icon(for favourite: SatchelFavourite) -> UIImage? {
+        guard favourite.hasIcon else { return nil }
+        if let cached = icons[favourite.id] { return cached }
+        guard let image = UIImage(contentsOfFile: iconFile(favourite.id).path) else { return nil }
+        icons[favourite.id] = image
+        return image
+    }
+
+    private func fetchIcon(for id: String, from candidates: [URL]) async {
+        for url in candidates where url.scheme == "http" || url.scheme == "https" {
+            guard let (data, _) = try? await URLSession.shared.data(from: url),
+                  data.count < 2_000_000,
+                  let image = UIImage(data: data), image.size.width >= 16,
+                  let png = image.pngData() else { continue }
+            try? png.write(to: iconFile(id))
+            icons[id] = image
+            if let index = favourites.firstIndex(where: { $0.id == id }) {
+                favourites[index].hasIcon = true
+                persistFavourites()
+            }
+            return
+        }
+    }
+
+    private func iconFile(_ id: String) -> URL {
+        let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("SatchelFavicons", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder.appendingPathComponent(id + ".png")
+    }
+
+    private func persistFavourites() {
+        if let data = try? JSONEncoder().encode(favourites) {
+            defaults.set(data, forKey: SatchelBrowserKeys.favourites)
+        }
+    }
+
+    // MARK: Tabs
+
+    var reopensTabs: Bool {
+        defaults.object(forKey: SatchelBrowserKeys.reopenTabs) as? Bool ?? true
+    }
+
+    /// Records which pages are open. A pool with no tabs is not recorded:
+    /// tabs can be dropped by the system under memory pressure, and that
+    /// should not wipe what was open.
+    func saveTabs(from pool: BrowserTabPool) {
+        guard !pool.tabs.isEmpty else { return }
+        let addresses = pool.tabs.map { $0.manager.currentURL }
+        let selected = pool.tabs.firstIndex { $0.id == pool.selectedTabId } ?? 0
+        defaults.set(addresses, forKey: SatchelBrowserKeys.tabs)
+        defaults.set(selected, forKey: SatchelBrowserKeys.selectedTab)
+    }
+
+    /// Sets the pool up as the user's own browser and, when it has no tabs,
+    /// brings back the ones that were open last time.
+    func restoreIfNeeded(into pool: BrowserTabPool) {
+        pool.keepsIdleTabs = true
+        pool.maxTabsOverride = SatchelBrowserKeys.tabLimit
+        guard pool.tabs.isEmpty else { return }
+        let saved = (defaults.stringArray(forKey: SatchelBrowserKeys.tabs) ?? []).prefix(SatchelBrowserKeys.tabLimit)
+        if reopensTabs, saved.contains(where: { !$0.isEmpty }) {
+            for address in saved {
+                _ = pool.newTab(url: address.isEmpty ? nil : address)
+            }
+            let selected = defaults.integer(forKey: SatchelBrowserKeys.selectedTab)
+            if selected >= 0, selected < pool.tabs.count {
+                pool.selectedTabId = pool.tabs[selected].id
+            }
+        }
+        if pool.tabs.isEmpty { pool.ensureTabForUI() }
+    }
+}
+
+// MARK: - Bars that hide while reading
+
+/// Hides the browser's bars when the page is dragged up to read on, and
+/// brings them back when it is dragged down again or reaches the top. It
+/// follows the finger (the scroll view's own pan), not the scroll position,
+/// so a page that moves by itself never hides or shows anything.
+@MainActor
+final class SatchelBarsController: NSObject, ObservableObject {
+    @Published var hidden = false
+    private weak var watched: UIScrollView?
+
+    func attach(to scrollView: UIScrollView) {
+        guard watched !== scrollView else { return }
+        watched?.panGestureRecognizer.removeTarget(self, action: #selector(panned(_:)))
+        watched = scrollView
+        scrollView.panGestureRecognizer.addTarget(self, action: #selector(panned(_:)))
+    }
+
+    func show() {
+        if hidden { hidden = false }
+    }
+
+    @objc private func panned(_ pan: UIPanGestureRecognizer) {
+        guard pan.state == .changed || pan.state == .ended,
+              let scrollView = pan.view as? UIScrollView else { return }
+        let moved = pan.translation(in: scrollView).y
+        let room = scrollView.contentSize.height - scrollView.bounds.height
+        if scrollView.contentOffset.y <= 0 || moved > 30 {
+            show()
+        } else if moved < -40, room > 160, !hidden {
+            hidden = true
+        }
+    }
+}
+
+// MARK: - Browser
+
+struct SatchelBrowserView: View {
+    @ObservedObject var pool: BrowserTabPool
+    let onMenu: () -> Void
+    let onSettings: () -> Void
+    @ObservedObject private var store = SatchelBrowserStore.shared
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        Group {
+            if let manager = pool.activeManager {
+                SatchelBrowserTab(pool: pool, manager: manager, onMenu: onMenu, onSettings: onSettings)
+                    .id(pool.selectedTabId)
+            } else {
+                noTabs
+            }
+        }
+        .background(Color(UIColor.systemBackground).ignoresSafeArea())
+        .onAppear { store.restoreIfNeeded(into: pool) }
+        .onDisappear { store.saveTabs(from: pool) }
+        .onChange(of: pool.tabs.count) { _ in store.saveTabs(from: pool) }
+        .onChange(of: pool.selectedTabId) { _ in store.saveTabs(from: pool) }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { store.saveTabs(from: pool) }
+        }
+    }
+
+    /// Only seen if the system has dropped every tab.
+    private var noTabs: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "globe")
+                .font(.system(size: 40))
+                .foregroundStyle(.secondary)
+            Button("New Tab") {
+                store.restoreIfNeeded(into: pool)
+                if pool.tabs.isEmpty { _ = pool.newTab() }
+            }
+            .buttonStyle(.borderedProminent)
+            Button("Chat List") { onMenu() }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// One tab, with the bars around it. A view of its own so it follows the
+/// tab's page state (address, title, loading, history) as it changes.
+private struct SatchelBrowserTab: View {
+    @ObservedObject var pool: BrowserTabPool
+    @ObservedObject var manager: BrowserUseManager
+    let onMenu: () -> Void
+    let onSettings: () -> Void
+    @ObservedObject private var store = SatchelBrowserStore.shared
+    @StateObject private var bars = SatchelBarsController()
+    @State private var addressText = ""
+    @State private var showTabs = false
+    @State private var showMore = false
+    @State private var showHistory = false
+    @FocusState private var addressFocused: Bool
+
+    private var isBlank: Bool {
+        manager.currentURL.isEmpty || manager.currentURL == "about:blank"
+    }
+
+    private var showsStartPage: Bool { isBlank && !manager.isLoading }
+
+    private var barsHidden: Bool { bars.hidden && !addressFocused && !showsStartPage }
+
+    private var pageTitle: String {
+        let title = manager.pageTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? SatchelBrowserLink.place(manager.currentURL) : title
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            page
+            BrowserDownloadBanner(manager: manager)
+            if !barsHidden {
+                chrome
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if barsHidden { miniBar }
+        }
+        // With no page to go back to, a swipe in from the left edge opens
+        // the chat list. Otherwise that swipe is the page's own "back".
+        .overlay(alignment: .leading) {
+            if !manager.canGoBack {
+                Color.clear
+                    .frame(width: 14)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 12).onEnded { value in
+                        if value.translation.width > 40 { onMenu() }
+                    })
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: barsHidden)
+        .onAppear {
+            bars.attach(to: manager.webView.scrollView)
+        }
+        .onChange(of: manager.currentURL) { _ in
+            bars.show()
+            store.saveTabs(from: pool)
+        }
+        .onChange(of: addressFocused) { focused in
+            if focused { addressText = manager.currentURL }
+        }
+        .sheet(isPresented: $showTabs) {
+            SatchelBrowserTabsView(pool: pool)
+        }
+        .sheet(isPresented: $showMore) {
+            SatchelBrowserMoreView(
+                pool: pool,
+                manager: manager,
+                onHistory: { after { showHistory = true } },
+                onSettings: { after { onSettings() } })
+        }
+        .sheet(isPresented: $showHistory) {
+            BrowserHistoryView(historyStore: BrowserHistoryStore.shared) { address in
+                manager.loadURL(address)
+            }
+        }
+    }
+
+    /// Runs `action` once the More sheet has gone, so the next sheet can open.
+    private func after(_ action: @escaping () -> Void) {
+        showMore = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: action)
+    }
+
+    // MARK: Page
+
+    private var page: some View {
+        ZStack(alignment: .top) {
+            if showsStartPage {
+                SatchelBrowserStartView { address in
+                    manager.loadURL(address)
+                }
+            } else {
+                GeometryReader { geo in
+                    let fit = geo.size.width
+                    let width = store.pageWidth > 0 ? CGFloat(store.pageWidth) : fit
+                    let scale = width > 0 ? fit / width : 1
+                    BrowserWebView(manager: manager)
+                        .frame(width: width, height: scale > 0 ? geo.size.height / scale : geo.size.height)
+                        .scaleEffect(scale, anchor: .topLeading)
+                        .frame(width: fit, height: geo.size.height, alignment: .topLeading)
+                }
+                BrowserLoadErrorOverlay(manager: manager)
+            }
+            if manager.isLoading {
+                SatchelLoadingLine()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+    }
+
+    // MARK: Bars
+
+    private var chrome: some View {
+        VStack(spacing: 2) {
+            HStack(spacing: 4) {
+                barButton("line.3.horizontal", label: "Chat list") { onMenu() }
+                    .frame(width: 44)
+                addressField
+            }
+            HStack(spacing: 0) {
+                barButton("chevron.left", label: "Back", enabled: manager.canGoBack) {
+                    pool.touchActivity()
+                    manager.goBack()
+                }
+                barButton("chevron.right", label: "Forward", enabled: manager.canGoForward) {
+                    pool.touchActivity()
+                    manager.goForward()
+                }
+                barButton("plus", label: "New tab", enabled: pool.tabs.count < SatchelBrowserKeys.tabLimit) {
+                    _ = pool.newTab()
+                }
+                Button {
+                    showTabs = true
+                } label: {
+                    Text(verbatim: "\(pool.tabs.count)")
+                        .font(.system(size: 12, weight: .semibold))
+                        .frame(width: 22, height: 22)
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(lineWidth: 1.6))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text(verbatim: "Tabs, \(pool.tabs.count) open"))
+                barButton("ellipsis", label: "More") { showMore = true }
+            }
+            .foregroundStyle(Color(UIColor.label))
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        .background(Color(UIColor.secondarySystemBackground).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func barButton(_ symbol: String, label: String, enabled: Bool = true,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 18))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .foregroundStyle(enabled ? Color(UIColor.label) : Color(UIColor.tertiaryLabel))
+        .disabled(!enabled)
+        .accessibilityLabel(Text(verbatim: label))
+    }
+
+    private var addressField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: manager.currentURL.hasPrefix("https://") ? "lock" : (isBlank ? "magnifyingglass" : "doc"))
+                .font(.system(size: 13))
+                .foregroundStyle(.secondary)
+            ZStack(alignment: .leading) {
+                TextField("Search or enter address", text: $addressText)
+                    .font(.system(size: 15))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.webSearch)
+                    .submitLabel(.go)
+                    .focused($addressFocused)
+                    .onSubmit {
+                        if let address = SatchelBrowserLink.address(from: addressText) {
+                            pool.touchActivity()
+                            manager.loadURL(address)
+                        }
+                        addressFocused = false
+                    }
+                    .opacity(addressFocused || isBlank ? 1 : 0)
+                if !addressFocused && !isBlank {
+                    (Text(verbatim: pageTitle).fontWeight(.semibold)
+                     + Text(verbatim: "  " + SatchelBrowserLink.place(manager.currentURL))
+                        .font(.system(size: 13))
+                        .foregroundColor(Color(UIColor.secondaryLabel)))
+                        .font(.system(size: 15))
+                        .lineLimit(1)
+                        .allowsHitTesting(false)
+                }
+            }
+            if addressFocused {
+                Button {
+                    addressText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel(Text("Clear"))
+            } else if !isBlank {
+                Button {
+                    pool.touchActivity()
+                    if manager.isLoading { manager.stopLoading() } else { manager.reload() }
+                } label: {
+                    Image(systemName: manager.isLoading ? "xmark" : "arrow.clockwise")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 36, height: 36)
+                }
+                .accessibilityLabel(Text(manager.isLoading ? "Stop" : "Reload"))
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 6)
+        .frame(height: 44)
+        .background(Capsule().fill(Color(UIColor.tertiarySystemFill)))
+        .contentShape(Capsule())
+        .onTapGesture { addressFocused = true }
+    }
+
+    /// What stays on screen while the bars are away: tap it to bring them back.
+    private var miniBar: some View {
+        Button {
+            bars.show()
+        } label: {
+            Text(verbatim: pageTitle)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color(UIColor.label))
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 44, minHeight: 32)
+                .background(Capsule().fill(.ultraThinMaterial))
+                .frame(maxWidth: 240)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text("Show toolbar"))
+        .transition(.opacity)
+    }
+}
+
+/// A thin line that runs across the top of the page while it loads.
+private struct SatchelLoadingLine: View {
+    var body: some View {
+        TimelineView(.animation) { context in
+            GeometryReader { geo in
+                let cycle = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+                let progress = CGFloat(cycle)
+                let width = geo.size.width * 0.3
+                Rectangle()
+                    .fill(Color.accentColor)
+                    .frame(width: width)
+                    .offset(x: (geo.size.width + width) * progress - width)
+            }
+        }
+        .frame(height: 2)
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Start page
+
+/// A new tab: recent artifacts to open, then favourites.
+private struct SatchelBrowserStartView: View {
+    let open: (String) -> Void
+    @ObservedObject private var store = SatchelBrowserStore.shared
+    @StateObject private var library = SatchelArtifactsModel()
+
+    private var pages: [SatchelArtifact] {
+        Array(library.artifacts.filter { $0.kind == .page }.prefix(6))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(verbatim: "Browser")
+                    .font(SatchelUI.wordmarkFont(size: 28))
+                    .padding(.top, 8)
+
+                if !pages.isEmpty {
+                    heading("Recent artifacts")
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
+                              alignment: .leading, spacing: 16) {
+                        ForEach(pages) { item in
+                            artifactTile(item)
+                        }
+                    }
+                }
+
+                heading("Favourites")
+                if store.favourites.isEmpty {
+                    Text("Open a page, then choose Add to Favourites from the menu.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4),
+                              alignment: .leading, spacing: 16) {
+                        ForEach(store.favourites) { favourite in
+                            favouriteTile(favourite)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .task { await library.load() }
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(Color(UIColor.secondaryLabel))
+            .padding(.top, 6)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func artifactTile(_ item: SatchelArtifact) -> some View {
+        Button {
+            if let link = SatchelBrowserLink.browsable(item.url) {
+                open(link.absoluteString)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                SatchelArtifactThumbnail(item: item, height: 100)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text(verbatim: item.displayTitle)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(UIColor.label))
+                    .lineLimit(1)
+                if !item.sessionTitle.isEmpty {
+                    Text(verbatim: item.sessionTitle)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color(UIColor.secondaryLabel))
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func favouriteTile(_ favourite: SatchelFavourite) -> some View {
+        Button {
+            open(favourite.url)
+        } label: {
+            VStack(spacing: 6) {
+                Group {
+                    if let icon = store.icon(for: favourite) {
+                        Image(uiImage: icon)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .padding(8)
+                    } else {
+                        Text(verbatim: String(favourite.title.prefix(1)).uppercased())
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Color(UIColor.label))
+                    }
+                }
+                .frame(width: 56, height: 56)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color(UIColor.secondarySystemBackground)))
+                Text(verbatim: favourite.title)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(UIColor.secondaryLabel))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button(role: .destructive) {
+                store.remove(favourite)
+            } label: {
+                Label("Remove", systemImage: "trash")
+            }
+        }
+    }
+}
+
+// MARK: - Tabs
+
+/// Every open tab as a picture of its page.
+private struct SatchelBrowserTabsView: View {
+    @ObservedObject var pool: BrowserTabPool
+    @Environment(\.dismiss) private var dismiss
+    @State private var pictures: [Int: UIImage] = [:]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)],
+                          alignment: .leading, spacing: 18) {
+                    ForEach(pool.tabs) { tab in
+                        card(tab)
+                    }
+                }
+                .padding(16)
+            }
+            .navigationTitle("Tabs")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button {
+                    _ = pool.newTab()
+                    dismiss()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 22, weight: .medium))
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 56, height: 56)
+                        .background(Circle().fill(Color(UIColor.secondarySystemBackground)))
+                }
+                .disabled(pool.tabs.count >= SatchelBrowserKeys.tabLimit)
+                .accessibilityLabel(Text("New tab"))
+                .padding(.bottom, 8)
+            }
+            .onAppear { takePictures() }
+        }
+    }
+
+    private func card(_ tab: BrowserTabPool.Tab) -> some View {
+        let address = tab.manager.currentURL
+        let title = tab.manager.pageTitle.isEmpty
+            ? (address.isEmpty ? "New Tab" : SatchelBrowserLink.place(address))
+            : tab.manager.pageTitle
+        let selected = tab.id == pool.selectedTabId
+        return Button {
+            pool.selectedTabId = tab.id
+            dismiss()
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                ZStack {
+                    Color(UIColor.secondarySystemBackground)
+                    if let picture = pictures[tab.id] {
+                        Image(uiImage: picture)
+                            .resizable()
+                            .aspectRatio(contentMode: .fill)
+                    } else {
+                        Image(systemName: address.isEmpty ? "plus.square.dashed" : "globe")
+                            .font(.system(size: 26))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(height: 170)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(selected ? Color.accentColor : Color(UIColor.separator), lineWidth: selected ? 2 : 1))
+                Text(verbatim: title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(UIColor.label))
+                    .lineLimit(1)
+                Text(verbatim: address.isEmpty ? "Start page" : SatchelBrowserLink.place(address))
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(UIColor.secondaryLabel))
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(.plain)
+        .overlay(alignment: .topTrailing) {
+            Button {
+                close(tab.id)
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Color.black.opacity(0.55)))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text("Close tab"))
+        }
+    }
+
+    private func close(_ id: Int) {
+        _ = pool.closeTab(id: id)
+        pictures[id] = nil
+        // Never leave the browser with nothing in it.
+        if pool.tabs.isEmpty { _ = pool.newTab() }
+    }
+
+    private func takePictures() {
+        for tab in pool.tabs where !tab.manager.currentURL.isEmpty {
+            let id = tab.id
+            tab.manager.webView.takeSnapshot(with: nil) { image, _ in
+                if let image { pictures[id] = image }
+            }
+        }
+    }
+}
+
+// MARK: - More
+
+private struct SatchelBrowserMoreView: View {
+    @ObservedObject var pool: BrowserTabPool
+    @ObservedObject var manager: BrowserUseManager
+    let onHistory: () -> Void
+    let onSettings: () -> Void
+    @ObservedObject private var store = SatchelBrowserStore.shared
+    @AppStorage(SatchelBrowserKeys.reopenTabs) private var reopenTabs = true
+    @Environment(\.dismiss) private var dismiss
+
+    private var address: String { manager.currentURL }
+    private var hasPage: Bool { !address.isEmpty && address != "about:blank" }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker("Screen width", selection: $store.pageWidth) {
+                        Text("Phone").tag(0)
+                        Text("Tablet").tag(820)
+                        Text("Desktop").tag(1280)
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Screen width")
+                } footer: {
+                    Text("Lays the page out as it would be on a wider screen and shrinks it to fit. Applies to every tab until changed back.")
+                }
+
+                Section {
+                    if hasPage {
+                        if let favourite = store.favourite(for: address) {
+                            Button {
+                                store.remove(favourite)
+                            } label: {
+                                Label("Remove from Favourites", systemImage: "star.slash")
+                            }
+                        } else {
+                            Button {
+                                store.add(title: manager.pageTitle, address: address, webView: manager.webView)
+                            } label: {
+                                Label("Add to Favourites", systemImage: "star")
+                            }
+                        }
+                        if let url = URL(string: address), url.scheme == "http" || url.scheme == "https" {
+                            ShareLink(item: url) {
+                                Label("Share", systemImage: "square.and.arrow.up")
+                            }
+                        }
+                    }
+                    Button {
+                        onHistory()
+                    } label: {
+                        Label("History", systemImage: "clock.arrow.circlepath")
+                    }
+                    Button(role: .destructive) {
+                        _ = pool.closeTab(id: pool.selectedTabId)
+                        if pool.tabs.isEmpty { _ = pool.newTab() }
+                        dismiss()
+                    } label: {
+                        Label("Close This Tab", systemImage: "xmark")
+                    }
+                }
+
+                Section {
+                    Toggle("Reopen Tabs Next Time", isOn: $reopenTabs)
+                    Button {
+                        onSettings()
+                    } label: {
+                        Label("Browser Settings", systemImage: "gearshape")
+                    }
+                } footer: {
+                    Text("When on, the browser comes back with the tabs you left open.")
+                }
+            }
+            .navigationTitle(Text(verbatim: hasPage ? SatchelBrowserLink.place(address) : "Browser"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}

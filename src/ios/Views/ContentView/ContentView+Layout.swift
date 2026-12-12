@@ -120,9 +120,12 @@ extension ContentView {
             ZStack(alignment: .leading) {
                 satchelDetailArea(isCovered: isOpen)
                 // A thin strip along the leading edge: swipe right to open.
+                // Not over the browser, where that swipe goes back a page;
+                // the browser opens the list itself when there is no page
+                // to go back to.
                 .overlay(alignment: .leading) {
                     Color.clear
-                        .frame(width: 14)
+                        .frame(width: satchelTool == .browser ? 0 : 14)
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 12).onEnded { value in
                             if value.translation.width > 40 { openSatchelDrawer() }
@@ -178,6 +181,14 @@ extension ContentView {
                 .accessibilityHidden(!isOpen)
             }
             .animation(.easeOut(duration: 0.22), value: isOpen)
+            // "Open in Browser", from an artifact or a preview.
+            .onReceive(NotificationCenter.default.publisher(for: .satchelOpenInBrowser)) { note in
+                guard let url = note.object as? URL else { return }
+                activeToolSheet = nil
+                SatchelBrowserStore.shared.restoreIfNeeded(into: browserPool)
+                browserPool.openURL(url)
+                openSatchelTool(.browser)
+            }
             .onChange(of: selectedSessionId) { newValue in
                 satchelDrawerOpen = false
                 // Opening a chat puts the tool away.
@@ -195,9 +206,9 @@ extension ContentView {
                 ISHTerminalView(onMenu: { openSatchelDrawer() }, isCovered: isCovered)
             }
         case .some(.browser):
-            BrowserSheetView(pool: browserPool,
-                             onMenu: { openSatchelDrawer() },
-                             onSettings: { activeToolSheet = .browserManagement })
+            SatchelBrowserView(pool: browserPool,
+                               onMenu: { openSatchelDrawer() },
+                               onSettings: { activeToolSheet = .browserManagement })
         case .none:
             NavigationStack {
                 detailView

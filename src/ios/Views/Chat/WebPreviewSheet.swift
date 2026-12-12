@@ -313,6 +313,15 @@ struct WebPreviewMoreMenu: View {
                     Label(AppLocalized("Exit Fullscreen"), systemImage: "arrow.down.right.and.arrow.up.left")
                 }
             }
+            // [Satchel] Hand the page to the browser, for its tabs, screen
+            // widths and the rest.
+            if SatchelTool.opensInChatArea, SatchelBrowserLink.browsable(url) != nil {
+                Button {
+                    SatchelBrowserLink.open(url)
+                } label: {
+                    Label(AppLocalized("Open in Browser"), systemImage: "globe")
+                }
+            }
             if let onAddToHomeScreen {
                 Button {
                     onAddToHomeScreen()

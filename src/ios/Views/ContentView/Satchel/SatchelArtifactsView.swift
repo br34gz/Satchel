@@ -378,6 +378,13 @@ struct SatchelArtifactsView: View {
             } label: {
                 Label("Open Chat", systemImage: "bubble.left")
             }
+            if SatchelTool.opensInChatArea, SatchelBrowserLink.browsable(item.url) != nil {
+                Button {
+                    SatchelBrowserLink.open(item.url)
+                } label: {
+                    Label("Open in Browser", systemImage: "globe")
+                }
+            }
             ShareLink(item: item.url) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
@@ -500,6 +507,13 @@ private struct SatchelArtifactRowActions: ViewModifier {
     func body(content: Content) -> some View {
         content
             .contextMenu {
+                if SatchelTool.opensInChatArea, SatchelBrowserLink.browsable(item.url) != nil {
+                    Button {
+                        SatchelBrowserLink.open(item.url)
+                    } label: {
+                        Label("Open in Browser", systemImage: "globe")
+                    }
+                }
                 ShareLink(item: item.url) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }

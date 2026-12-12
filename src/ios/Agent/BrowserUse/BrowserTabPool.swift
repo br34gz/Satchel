@@ -192,6 +192,13 @@ final class BrowserTabPoolRegistry {
 final class BrowserTabPool: ObservableObject {
     static let maxTabs = 3
 
+    /// [Satchel] The user's own browser (opened from the chat list) keeps its
+    /// tabs until they are closed, rather than dropping them after a quarter
+    /// of an hour idle, and may hold more of them than a chat's browser.
+    var keepsIdleTabs = false
+    var maxTabsOverride: Int?
+    private var tabLimit: Int { maxTabsOverride ?? Self.maxTabs }
+
     #if DEBUG
     /// Debug-only weak reference for the debug server to access the active pool.
     static weak var debugInstance: BrowserTabPool?
@@ -308,7 +315,7 @@ final class BrowserTabPool: ObservableObject {
     func effectiveMaxTabs(requestingOwner: String?) -> Int {
         var owners = agentOwners()
         if let o = requestingOwner, !isPrivileged(o) { owners.insert(o) }
-        return owners.isEmpty ? Self.maxTabs : min(Self.maxTabs + Self.agentTabQuota * owners.count, Self.maxTabsWithAgents)
+        return owners.isEmpty ? tabLimit : min(tabLimit + Self.agentTabQuota * owners.count, max(tabLimit, Self.maxTabsWithAgents))
     }
 
     /// True when `owner` (an agent) may act on `tabId`.
@@ -549,7 +556,7 @@ final class BrowserTabPool: ObservableObject {
 
     /// Open a URL in a new tab, or in the current tab if at max capacity.
     func openURL(_ url: URL) {
-        if tabs.count < Self.maxTabs {
+        if tabs.count < tabLimit {
             _ = newTab()
             activeManager?.loadURL(url.absoluteString)
         } else {
@@ -564,7 +571,7 @@ final class BrowserTabPool: ObservableObject {
     /// WebKit will automatically load the navigation into the returned WKWebView.
     @discardableResult
     func openWithConfiguration(_ configuration: WKWebViewConfiguration, url: URL?) -> WKWebView? {
-        guard tabs.count < Self.maxTabs else {
+        guard tabs.count < tabLimit else {
             // At capacity — load in current tab instead
             if let url {
                 activeManager?.loadURL(url.absoluteString)
@@ -1406,6 +1413,7 @@ final class BrowserTabPool: ObservableObject {
     /// Remove tabs that have been idle (not in use) for longer than `idleTimeout`.
     /// Saves their URLs so they can be restored on next use.
     private func evictIdleTabs() {
+        guard !keepsIdleTabs else { return }
         let now = Date()
         var evicted = 0
         tabs.removeAll { tab in

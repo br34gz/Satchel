@@ -475,6 +475,22 @@ extension AIChatViewModel {
         let subPaths = MinisURLPathDecoding.subPathCandidates(for: url)
         let fm = FileManager.default
 
+        // [Satchel] minis://session/<chat id>/<area>/<path> names a file in
+        // one particular chat. The user's browser uses this form: three chats
+        // can each hold a workspace/index.html, and the shorter form below
+        // would pick whichever it found first. Links inside the page stay
+        // under the same prefix, so its own files resolve in the same chat.
+        if host == "session" {
+            for subPath in subPaths where !subPath.contains("..") {
+                let candidate = minisPersistentBase.appendingPathComponent(subPath)
+                var isDirectory: ObjCBool = false
+                if fm.fileExists(atPath: candidate.path, isDirectory: &isDirectory), !isDirectory.boolValue {
+                    return candidate
+                }
+            }
+            return nil
+        }
+
         // Primary: resolve via the owning session (explicit), else frontmost
         if let sid = sessionId ?? activeSessionId {
             for subPath in subPaths {
