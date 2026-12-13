@@ -386,10 +386,8 @@ struct SatchelAppScreen: View {
 
     private func running(_ app: SatchelApp) -> some View {
         ZStack(alignment: .bottomTrailing) {
-            if let url = app.url {
-                SatchelAppWebView(url: url, reloadCount: reloadCount)
-                    .ignoresSafeArea(edges: .bottom)
-            }
+            SatchelAppWebView(app: app, reloadCount: reloadCount)
+                .ignoresSafeArea(edges: .bottom)
             Button {
                 SatchelHaptics.tap()
                 showMenu = true
@@ -727,30 +725,33 @@ struct SatchelAppOutputView: View {
     }
 }
 
-/// The app's own page, with nothing around it.
+/// The app's own page, with nothing around it. The page belongs to the
+/// store, not to this view, so it outlives the screen.
 struct SatchelAppWebView: UIViewRepresentable {
-    let url: URL
+    let app: SatchelApp
     let reloadCount: Int
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> WKWebView {
-        let configuration = WKWebViewConfiguration()
-        configuration.allowsInlineMediaPlayback = true
-        let view = WKWebView(frame: .zero, configuration: configuration)
-        view.allowsBackForwardNavigationGestures = true
-        view.load(URLRequest(url: url))
+    func makeUIView(context: Context) -> UIView {
+        let holder = UIView()
+        let page = SatchelAppStore.shared.page(for: app)
+        page.removeFromSuperview()
+        page.frame = holder.bounds
+        page.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        holder.addSubview(page)
         context.coordinator.reloadCount = reloadCount
-        return view
+        return holder
     }
 
-    func updateUIView(_ view: WKWebView, context: Context) {
+    func updateUIView(_ holder: UIView, context: Context) {
         guard context.coordinator.reloadCount != reloadCount else { return }
         context.coordinator.reloadCount = reloadCount
-        if view.url == nil {
-            view.load(URLRequest(url: url))
+        let page = SatchelAppStore.shared.page(for: app)
+        if page.url == nil, let url = app.url {
+            page.load(URLRequest(url: url))
         } else {
-            view.reload()
+            page.reload()
         }
     }
 

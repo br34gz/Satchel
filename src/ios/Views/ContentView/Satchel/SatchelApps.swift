@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 
 /// A small app that runs in the Linux system on this device: a command that
 /// starts it, and the address its interface appears at.
@@ -61,6 +62,23 @@ final class SatchelAppStore: ObservableObject {
     var onScreen: String?
     /// An app to open as soon as the Apps screen is showing.
     @Published var pendingOpen: String?
+    /// Each running app's page, kept while the app runs. Closing an app's
+    /// screen does not throw its page away, so music it is playing carries
+    /// on and it comes back where it was left.
+    private var pages: [String: WKWebView] = [:]
+
+    func page(for app: SatchelApp) -> WKWebView {
+        if let page = pages[app.id] { return page }
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        let page = WKWebView(frame: .zero, configuration: configuration)
+        page.allowsBackForwardNavigationGestures = true
+        SatchelBackgroundAudio.shared.prepare(page)
+        if let url = app.url { page.load(URLRequest(url: url)) }
+        pages[app.id] = page
+        return page
+    }
 
     private static let approvedKey = "satchel.apps.approved"
 
@@ -187,6 +205,10 @@ final class SatchelAppStore: ObservableObject {
     }
 
     func stop(_ app: SatchelApp) {
+        if let page = pages.removeValue(forKey: app.id) {
+            page.stopLoading()
+            page.loadHTMLString("", baseURL: nil)
+        }
         guard let run = runs[app.id] else { return }
         runs[app.id] = nil
         let pid = run.pid
