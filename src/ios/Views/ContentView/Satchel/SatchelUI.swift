@@ -39,6 +39,9 @@ enum SatchelUI {
     static let showsChatRowPreview = false
     /// Corner radius of the chat list panel's trailing edge.
     static let panelCornerRadius: CGFloat = 38
+    /// Choose models from a pinned list in the user's order, and start new
+    /// chats on the last model used, instead of working through model groups.
+    static let usesPinnedModels = true
     /// Keep the "<Model> is working" line under a reply for as long as the
     /// reply is in progress, so the text above it holds still.
     static let keepsWorkingLine = true

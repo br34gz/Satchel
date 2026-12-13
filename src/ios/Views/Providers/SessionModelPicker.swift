@@ -45,6 +45,16 @@ struct SessionModelPicker: View {
     }
 
     var body: some View {
+        // [Satchel models] Pinned models first, then the rest. The picker
+        // built around model groups stays below for anyone who turns this off.
+        if SatchelUI.usesPinnedModels {
+            SatchelModelPicker(sessionId: sessionId, ensureSessionId: ensureSessionId)
+        } else {
+            groupsPicker
+        }
+    }
+
+    private var groupsPicker: some View {
         UnifiedModelPicker(config: .init(
             title: "Choose Model",
             mode: .single,
@@ -208,7 +218,11 @@ struct SessionModelDisplay {
                 return entry.model.displayName
             }
             return entryId
-        case .group(let groupId, _):
+        case .group(let groupId, let resolvedEntryId):
+            // [Satchel models] The pinned group is plumbing: show the model.
+            if groupId == SatchelModels.groupId, let entry = store.entry(for: resolvedEntryId) {
+                return entry.model.displayName
+            }
             return store.group(for: groupId)?.name ?? "Group"
         }
     }
@@ -234,6 +248,12 @@ struct SessionModelDisplay {
     }
 
     private func defaultResolvedDetail() -> (providerLabel: String, modelName: String)? {
+        // [Satchel models] A chat not yet started shows the model it will
+        // begin on: the last one used, or the top pinned one.
+        if SatchelUI.usesPinnedModels, let entry = SatchelModels.shared.startEntry(),
+           let instance = store.instance(for: entry.providerInstanceId) {
+            return (instance.label, entry.model.displayName)
+        }
         guard let groupId = store.defaultPrimaryGroupId else { return nil }
         return resolvedDetail(forGroupId: groupId)
     }
@@ -306,6 +326,9 @@ struct SessionModelDisplay {
     }
 
     private func defaultDisplayName() -> String {
+        if SatchelUI.usesPinnedModels, let entry = SatchelModels.shared.startEntry() {
+            return entry.model.displayName
+        }
         if let groupId = store.defaultPrimaryGroupId,
            let group = store.group(for: groupId) {
             return group.name

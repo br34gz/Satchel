@@ -1365,6 +1365,37 @@ extension AIChatViewModel {
 
         // Tier 0 — explicit group from long-press FAB.
         let overrideGroupId = initialGroupId
+        // [Satchel models] A new chat starts on the model last used, or the
+        // top pinned one, as set in Settings, at the default thinking level.
+        // With neither to go on it falls through to the tiers below.
+        if overrideGroupId == nil, SatchelUI.usesPinnedModels {
+            let models = SatchelModels.shared
+            var picked: ModelEntry? = models.startEntry()
+            if picked == nil {
+                picked = await Self.resolveLastUsedEntry(excludingSessionId: sessionId, store: store)
+            }
+            if let entry = picked {
+                models.noteUsed(entry)
+                var satchelSub: SessionModelSource? = nil
+                if let subGroupId = store.defaultSubGroupId,
+                   let subGroup = store.group(for: subGroupId),
+                   let subEntryId = ModelGroupRouter.resolve(group: subGroup, sessionId: sessionId, store: store) {
+                    satchelSub = .group(groupId: subGroupId, resolvedEntryId: subEntryId)
+                }
+                store.setBinding(SessionModelBinding(sessionId: sessionId,
+                                                     primarySource: models.source(for: entry),
+                                                     subModelSource: satchelSub),
+                                 for: sessionId)
+                if !preserveThinkingLevel {
+                    var cfg = store.inferenceConfig(for: sessionId) ?? SessionInferenceConfig()
+                    cfg.thinkingLevel = SatchelModels.nearest(models.defaultThinking, for: entry)
+                    store.setInferenceConfig(cfg, for: sessionId)
+                }
+                Task { await ChatStore.shared.updateSessionModelId(sessionId, modelId: entry.model.id) }
+                logger.info("[NewSessionDefault] satchel start=\(models.startOn.rawValue) sid=\(sessionId.prefix(8)) modelId=\(entry.model.id)")
+                return
+            }
+        }
         // Tier 1 — default group (current behaviour).
         if let groupId = overrideGroupId ?? store.defaultPrimaryGroupId,
            let group = store.group(for: groupId),

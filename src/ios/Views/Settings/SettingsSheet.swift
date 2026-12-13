@@ -73,9 +73,9 @@ struct SettingsSheet: View {
                     }
 
                     NavigationLink {
-                        ModelGroupsView()
+                        SatchelModelsSettingsView()
                     } label: {
-                        Label("Model Groups", systemImage: "gearshape.2")
+                        Label("Models", systemImage: "pin")
                             .listItemTint(Color(UIColor.label))
                     }
 

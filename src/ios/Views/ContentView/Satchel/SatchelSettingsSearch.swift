@@ -23,7 +23,7 @@ enum SatchelSettingsPage: String, Hashable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .providers: return "Manage Providers"
-        case .modelGroups: return "Model Groups"
+        case .modelGroups: return "Models"
         case .tokenUsage: return "Token Usage"
         case .appearance: return "Appearance"
         case .chat: return "Chat"
@@ -51,7 +51,7 @@ enum SatchelSettingsPage: String, Hashable, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .providers: return "key"
-        case .modelGroups: return "gearshape.2"
+        case .modelGroups: return "pin"
         case .tokenUsage: return "chart.line.uptrend.xyaxis"
         case .appearance: return "paintbrush"
         case .chat: return "bubble.left"
@@ -80,7 +80,7 @@ enum SatchelSettingsPage: String, Hashable, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .providers: return "api key oauth opencode openai anthropic model provider login account"
-        case .modelGroups: return "fallback load balancing default model"
+        case .modelGroups: return "pinned models default model thinking fallback groups order"
         case .tokenUsage: return "tokens cost spend statistics"
         case .appearance: return "theme dark light font size text size language reading font serif"
         case .chat: return "return key send newline keep screen awake screen saver auto-focus keyboard "
@@ -135,7 +135,7 @@ struct SatchelSettingsPageView: View {
     var body: some View {
         switch page {
         case .providers: ProviderInstancesView()
-        case .modelGroups: ModelGroupsView()
+        case .modelGroups: SatchelModelsSettingsView()
         case .tokenUsage: UsageStatsView()
         case .appearance: AppearanceSettingsView()
         case .chat: AppearanceSettingsView(page: .chat)

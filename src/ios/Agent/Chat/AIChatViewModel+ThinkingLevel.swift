@@ -38,6 +38,8 @@ extension AIChatViewModel {
     /// is one, else the default primary group - so the level shown before sending
     /// is the one the session starts with. [T-newchat-thinking-off-kept]
     private var defaultGroupThinkingLevel: ThinkingLevel {
+        // [Satchel models] One default for every new chat, set in Settings.
+        if SatchelUI.usesPinnedModels, initialGroupId == nil { return SatchelModels.shared.defaultThinking }
         let store = ProviderConfigStore.shared
         guard let groupId = initialGroupId ?? store.defaultPrimaryGroupId,
               let group = store.group(for: groupId) else { return .off }
