@@ -9,118 +9,92 @@ struct SatchelModelPicker: View {
     @ObservedObject private var store = ProviderConfigStore.shared
     @ObservedObject private var models = SatchelModels.shared
     @Environment(\.dismiss) private var dismiss
-    @State private var query = ""
     /// The chat's id once it exists. A chat not yet started gets one the
     /// first time something is chosen here.
     @State private var madeSessionId: String?
     @State private var thinkingShown: ThinkingLevel?
-    @State private var showsAllPinned = false
 
     private var liveSessionId: String? { sessionId ?? madeSessionId }
     private var current: ModelEntry? {
         SatchelModels.currentEntry(for: liveSessionId) ?? (liveSessionId == nil ? models.startEntry() : nil)
     }
 
-    /// Shown inside the navigation stack its presenter provides.
+    /// Shown inside the navigation stack its presenter provides. Three
+    /// things, top to bottom: the pinned models, thinking, everything else.
     var body: some View {
-        Group {
-            List {
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    pinnedSection
-                    thinkingSection
-                } else {
-                    resultsSection
+        List {
+            pinnedSection
+            thinkingSection
+            Section {
+                NavigationLink {
+                    SatchelAllModelsView(currentId: current?.id, title: "More Models") { entry in pick(entry) }
+                } label: {
+                    HStack {
+                        Text("More Models")
+                        Spacer()
+                        Text(verbatim: allSummary)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
-            // Rows a little shorter than a list's usual, so the pinned
-            // models and the thinking row are all on screen at once.
-            .environment(\.defaultMinListRowHeight, 38)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: Text("Search models"))
-            .navigationTitle("Model")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Close") { dismiss() }
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    NavigationLink("Edit") { SatchelModelsSettingsView() }
-                }
+        }
+        .navigationTitle("Model")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button("Close") { dismiss() }
             }
         }
     }
 
     // MARK: Sections
 
-    /// How many pinned models show before "Show more", so the rows below
-    /// them are on screen without scrolling.
-    private static let pinnedShown = 4
+    /// The most pinned models shown here, so thinking and More Models stay
+    /// on screen. Any beyond this are at the top of More Models.
+    private static let pinnedShown = 6
 
     @ViewBuilder
     private var pinnedSection: some View {
         let pinned = models.pinnedEntries()
-        // The chat's own model is always in view, even if it is further down.
         let head = Array(pinned.prefix(Self.pinnedShown))
-        let lead: [ModelEntry] = showsAllPinned ? pinned
-            : head + pinned.dropFirst(Self.pinnedShown).filter { $0.id == current?.id }
+        // The chat's own model is always in view, pinned or not.
+        let extra: [ModelEntry] = current.map { now in head.contains { $0.id == now.id } ? [] : [now] } ?? []
+        let rows = head + extra
         Section {
-            if pinned.isEmpty {
-                Text("Nothing pinned yet. Open All models and tap the pin on the ones you use.")
+            if rows.isEmpty {
+                Text("Nothing pinned yet. Open More Models and tap the pin on the ones you use.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(lead) { entry in
-                    SatchelModelRow(entry: entry, isCurrent: entry.id == current?.id,
-                                    showsTags: false, showsProvider: false, compact: true) { pick(entry) }
-                }
-                if !showsAllPinned, pinned.count > lead.count {
+                ForEach(rows) { entry in
                     Button {
-                        withAnimation { showsAllPinned = true }
+                        pick(entry)
                     } label: {
-                        Label {
-                            Text(verbatim: "Show \(pinned.count - lead.count) More")
-                        } icon: {
-                            Image(systemName: "chevron.down")
+                        HStack(spacing: 10) {
+                            Text(verbatim: entry.model.displayName)
+                                .foregroundStyle(Color(UIColor.label))
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            if entry.id == current?.id {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color.accentColor)
+                            }
                         }
-                        .font(.subheadline)
+                        .frame(minHeight: 34)
+                        .contentShape(Rectangle())
                     }
-                }
-            }
-            NavigationLink {
-                SatchelAllModelsView(currentId: current?.id) { entry in pick(entry) }
-            } label: {
-                HStack {
-                    Text("All Models")
-                    Spacer()
-                    Text(verbatim: allSummary)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(entry.id == current?.id ? .isSelected : [])
                 }
             }
         } header: {
-            Text("Pinned")
-        }
-    }
-
-    private var resultsSection: some View {
-        let needle = query.trimmingCharacters(in: .whitespaces)
-        let found = models.sections().flatMap(\.entries).filter {
-            $0.model.displayName.localizedCaseInsensitiveContains(needle)
-                || $0.model.id.localizedCaseInsensitiveContains(needle)
-        }
-        return Section {
-            if found.isEmpty {
-                Text("No model matches.")
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(Array(found.prefix(60))) { entry in
-                    SatchelModelRow(entry: entry, isCurrent: entry.id == current?.id,
-                                    showsTags: false, showsProvider: store.instances.count > 1,
-                                    compact: store.instances.count <= 1) { pick(entry) }
-                }
+            Text("Pinned Models")
+        } footer: {
+            if pinned.count > head.count {
+                Text(verbatim: "\(pinned.count - head.count) more pinned in More Models.")
             }
-        } header: {
-            Text(verbatim: found.count == 1 ? "1 match" : "\(found.count) matches")
         }
     }
 
@@ -166,7 +140,7 @@ struct SatchelModelPicker: View {
                 .pickerStyle(.menu)
             }
         } footer: {
-            Text(verbatim: "For this chat. New chats start on \(models.defaultThinking == .off ? "Off" : models.defaultThinking.displayName), set in Edit.")
+            Text(verbatim: "For this chat. New chats start on \(models.defaultThinking == .off ? "Off" : models.defaultThinking.displayName), set in Settings.")
         }
     }
 
@@ -281,6 +255,7 @@ struct SatchelModelTags: View {
 struct SatchelAllModelsView: View {
     var currentId: String?
     /// nil when opened from Settings: pins can be set, nothing is chosen.
+    var title: String = "All Models"
     var onPick: ((ModelEntry) -> Void)?
     @ObservedObject private var store = ProviderConfigStore.shared
     @ObservedObject private var models = SatchelModels.shared
@@ -289,6 +264,17 @@ struct SatchelAllModelsView: View {
     var body: some View {
         let needle = query.trimmingCharacters(in: .whitespaces)
         List {
+            if onPick != nil, needle.isEmpty {
+                Section {
+                    NavigationLink {
+                        SatchelModelsSettingsView()
+                    } label: {
+                        Label("Manage Pinned Models", systemImage: "pin")
+                    }
+                } footer: {
+                    Text("Tap a model to use it in this chat. Tap its pin to keep it in the short list. Manage Pinned Models sets their order and what a new chat starts with.")
+                }
+            }
             ForEach(models.sections(), id: \.provider.id) { section in
                 let shown = needle.isEmpty ? section.entries : section.entries.filter {
                     $0.model.displayName.localizedCaseInsensitiveContains(needle)
@@ -309,7 +295,7 @@ struct SatchelAllModelsView: View {
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text("Search models"))
-        .navigationTitle("All Models")
+        .navigationTitle(Text(verbatim: title))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
