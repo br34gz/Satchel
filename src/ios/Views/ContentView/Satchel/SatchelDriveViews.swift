@@ -19,6 +19,8 @@ struct SatchelAskComposer: View {
     @ObservedObject var pool: BrowserTabPool
     @ObservedObject var manager: BrowserUseManager
     let tabId: Int
+    /// Opened by Follow Up: start on the chat this tab's last task was in.
+    var continuing: Bool = false
     @ObservedObject private var providers = ProviderConfigStore.shared
     @ObservedObject private var driver = SatchelDriver.shared
     @Environment(\.dismiss) private var dismiss
@@ -27,6 +29,11 @@ struct SatchelAskComposer: View {
     @State private var task = ""
     /// The chat the task goes to; nil is a new chat.
     @State private var targetId: String?
+    /// A chat made here only so a model could be chosen for it. It is still
+    /// "New chat" as far as the reader is concerned.
+    @State private var madeChatId: String?
+    @State private var chats: [ChatSession] = []
+    @State private var showChatList = false
     @State private var showModelPicker = false
     @State private var confirming = false
     @FocusState private var taskFocused: Bool
@@ -51,13 +58,12 @@ struct SatchelAskComposer: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 10) {
+                    VStack(spacing: 8) {
                         modeCard(title: "In the browser", detail: "It works in this tab while you watch",
                                  symbol: "cursorarrow.rays", selected: inBrowser) { inBrowser = true }
                         modeCard(title: "From chat", detail: "It works in the background and tells you when it has finished",
                                  symbol: "bubble.left.and.text.bubble.right", selected: !inBrowser) { inBrowser = false }
                     }
-                    .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 6) {
                         caption("What should it do?")
@@ -82,33 +88,60 @@ struct SatchelAskComposer: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        caption("Model")
-                        Button {
-                            showModelPicker = true
-                        } label: {
-                            HStack(spacing: 6) {
-                                Text(verbatim: modelName)
-                                    .font(.system(size: 15, weight: .medium))
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 11, weight: .semibold))
-                                Spacer(minLength: 0)
+                        caption("Chat and model")
+                        VStack(spacing: 0) {
+                            Menu {
+                                Button {
+                                    targetId = madeChatId
+                                } label: {
+                                    Label("New Chat", systemImage: isNewChat ? "checkmark" : "plus.bubble")
+                                }
+                                if !suggestedChats.isEmpty {
+                                    Section("Recent") {
+                                        ForEach(suggestedChats) { chat in
+                                            Button {
+                                                targetId = chat.id
+                                            } label: {
+                                                if chat.id == targetId {
+                                                    Label(Self.title(of: chat), systemImage: "checkmark")
+                                                } else {
+                                                    Text(verbatim: Self.title(of: chat))
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Section {
+                                    Button {
+                                        showChatList = true
+                                    } label: {
+                                        Label("Choose a Chat", systemImage: "list.bullet")
+                                    }
+                                }
+                            } label: {
+                                settingRow("Chat", value: chatName, symbol: "chevron.up.chevron.down")
                             }
-                            .foregroundStyle(Color(UIColor.label))
-                            .padding(.horizontal, 14)
-                            .frame(height: 44)
-                            .overlay(Capsule().stroke(Color(UIColor.separator), lineWidth: 1))
-                            .contentShape(Capsule())
+                            .accessibilityLabel(Text("Chat"))
+                            .accessibilityValue(Text(verbatim: chatName))
+                            Divider().padding(.leading, 14)
+                            Button {
+                                showModelPicker = true
+                            } label: {
+                                settingRow("Model", value: modelName, symbol: "chevron.right")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Model"))
+                            .accessibilityValue(Text(verbatim: modelName))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Model"))
-                        .accessibilityValue(Text(verbatim: modelName))
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Color(UIColor.secondarySystemBackground)))
                     }
 
                     Text(inBrowser
                          ? "It stops and asks before paying, booking or sending anything. The screen stays on while it works, and Satchel needs to stay open."
-                         : "It gets a picture of this page and works in a tab of its own. Read the result in the chat.")
+                         : (isNewChat
+                            ? "It gets a picture of this page and works in a tab of its own. Read the result in the chat."
+                            : "It gets a picture of this page and carries on in that chat, with what was said there before."))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -127,8 +160,18 @@ struct SatchelAskComposer: View {
                 }
             }
             .onAppear {
-                if targetId == nil { targetId = driver.chatId(forTab: tabId) ?? owningChatId }
+                // A new chat unless this is a follow-up to the task just done.
+                if targetId == nil, continuing { targetId = driver.chatId(forTab: tabId) ?? owningChatId }
                 taskFocused = true
+            }
+            .task {
+                let all = await ChatStore.shared.listSessions(limit: 60)
+                chats = all.filter { !$0.isChild }
+            }
+            .sheet(isPresented: $showChatList) {
+                SatchelChatChooser(chats: chats.filter { $0.id != madeChatId }, selectedId: isNewChat ? nil : targetId) { id in
+                    targetId = id
+                }
             }
             .sheet(isPresented: $showModelPicker) {
                 NavigationStack {
@@ -154,8 +197,51 @@ struct SatchelAskComposer: View {
         let draft = ViewModelCache.shared.createDraft()
         let id = await draft.ensureSessionReturningId()
         ViewModelCache.shared.cacheDraft(draft, sessionId: id)
+        madeChatId = id
         targetId = id
         return id
+    }
+
+    private var isNewChat: Bool { targetId == nil || targetId == madeChatId }
+
+    private var chatName: String {
+        guard !isNewChat, let id = targetId else { return "New chat" }
+        if let chat = chats.first(where: { $0.id == id }) { return Self.title(of: chat) }
+        return "Earlier chat"
+    }
+
+    /// The chat this tab's last task was in and the chat that made this page
+    /// come first, then the most recent.
+    private var suggestedChats: [ChatSession] {
+        let usable = chats.filter { $0.id != madeChatId }
+        let first = [driver.chatId(forTab: tabId), owningChatId].compactMap { $0 }
+        let lead = first.compactMap { id in usable.first(where: { $0.id == id }) }
+        let rest = usable.filter { chat in !lead.contains(where: { $0.id == chat.id }) }
+        return Array((lead + rest).prefix(6))
+    }
+
+    static func title(of chat: ChatSession) -> String {
+        let title = (chat.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? "Untitled chat" : title
+    }
+
+    private func settingRow(_ label: String, value: String, symbol: String) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: label)
+                .foregroundStyle(Color(UIColor.label))
+            Spacer(minLength: 8)
+            Text(verbatim: value)
+                .foregroundStyle(Color(UIColor.secondaryLabel))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Color(UIColor.tertiaryLabel))
+        }
+        .font(.system(size: 15))
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
     }
 
     private func caption(_ text: String) -> some View {
@@ -167,35 +253,33 @@ struct SatchelAskComposer: View {
     private func modeCard(title: String, detail: String, symbol: String, selected: Bool,
                           action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top) {
-                    Image(systemName: symbol)
-                        .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(selected ? Color.white : Color(UIColor.label))
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(selected ? Color.accentColor : Color(UIColor.tertiarySystemFill)))
-                    Spacer(minLength: 0)
-                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 20))
-                        .foregroundStyle(selected ? Color.accentColor : Color(UIColor.tertiaryLabel))
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(selected ? Color.white : Color(UIColor.label))
+                    .frame(width: 40, height: 40)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(selected ? Color.accentColor : Color(UIColor.tertiarySystemFill)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color(UIColor.label))
+                    Text(verbatim: detail)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color(UIColor.secondaryLabel))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(verbatim: title)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color(UIColor.label))
-                Text(verbatim: detail)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color(UIColor.secondaryLabel))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(selected ? Color.accentColor : Color(UIColor.tertiaryLabel))
             }
             .padding(12)
-            // Fills the row's height, so both cards are as tall as the one
-            // with the longer description.
-            .frame(maxWidth: .infinity, minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(selected ? Color.accentColor.opacity(0.14) : Color(UIColor.secondarySystemBackground)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(selected ? Color.accentColor : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
@@ -574,5 +658,61 @@ struct SatchelSentNotice: View {
         .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
+    }
+}
+
+
+/// Every chat, to send a task to one of them.
+struct SatchelChatChooser: View {
+    let chats: [ChatSession]
+    let selectedId: String?
+    let onChoose: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let shown = needle.isEmpty ? chats : chats.filter {
+            SatchelAskComposer.title(of: $0).localizedCaseInsensitiveContains(needle)
+        }
+        NavigationStack {
+            List {
+                if shown.isEmpty {
+                    Text(needle.isEmpty ? "No chats yet." : "No chat matches.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(shown) { chat in
+                    Button {
+                        onChoose(chat.id)
+                        dismiss()
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: SatchelAskComposer.title(of: chat))
+                                    .foregroundStyle(Color(UIColor.label))
+                                    .lineLimit(1)
+                                Text(chat.updatedAt, style: .relative)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            if chat.id == selectedId {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                    }
+                }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: Text("Search chats"))
+            .navigationTitle("Send to a Chat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
     }
 }

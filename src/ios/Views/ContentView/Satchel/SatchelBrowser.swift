@@ -374,6 +374,8 @@ private struct SatchelBrowserTab: View {
     @State private var showMore = false
     @State private var showHistory = false
     @State private var showAsk = false
+    /// The Ask sheet was opened by Follow Up, to carry on the same chat.
+    @State private var askContinues = false
     @State private var showAddons = false
     @State private var addonsMark = 0
     /// When the file behind this tab was last seen changed (artifact tabs).
@@ -489,7 +491,7 @@ private struct SatchelBrowserTab: View {
                 onSettings: { after { onSettings() } })
         }
         .sheet(isPresented: $showAsk) {
-            SatchelAskComposer(pool: pool, manager: manager, tabId: pool.selectedTabId)
+            SatchelAskComposer(pool: pool, manager: manager, tabId: pool.selectedTabId, continuing: askContinues)
         }
         .sheet(item: $driver.approval) { approval in
             SatchelApprovalView(approval: approval, driver: driver)
@@ -613,6 +615,7 @@ private struct SatchelBrowserTab: View {
                     },
                     onFollowUp: {
                         driver.dismissResult()
+                        askContinues = true
                         showAsk = true
                     })
             }
@@ -687,6 +690,7 @@ private struct SatchelBrowserTab: View {
                     .accessibilityLabel(Text("Stop the model"))
                 } else if !isBlank && !addressFocused {
                     Button {
+                        askContinues = false
                         showAsk = true
                     } label: {
                         HStack(spacing: 5) {
