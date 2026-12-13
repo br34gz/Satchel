@@ -524,6 +524,13 @@ final class ShortcutNotificationDelegate: NSObject, UNUserNotificationCenterDele
     }
 
     private static func openSession(from userInfo: [AnyHashable: Any]) {
+        // [Satchel] A notice about an app: show the app.
+        if let appId = userInfo["satchelAppId"] as? String, !appId.isEmpty {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .satchelOpenApp, object: appId)
+            }
+            return
+        }
         if let sessionId = userInfo["sessionId"] as? String, !sessionId.isEmpty {
             DispatchQueue.main.async {
                 // Buffer first (cold-launch consumer), then post (warm-path

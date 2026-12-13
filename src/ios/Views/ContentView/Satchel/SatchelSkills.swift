@@ -30,11 +30,11 @@ enum SatchelSkills {
 
     // MARK: app-builder
 
-    static let appBuilderVersion = "1.0.0"
+    static let appBuilderVersion = "1.1.0"
     static let appBuilder = #"""
 ---
 name: app-builder
-version: 1.0.0
+version: 1.1.0
 description: Build, change or repair a Satchel app, a small web app that runs in the Linux system on the user's device and opens full screen from the Apps screen. Use when the user asks to build, make, change or fix a Satchel app, or mentions /var/minis/shared/apps.
 ---
 
@@ -60,6 +60,7 @@ It must contain `app.json`:
   "command": "cd /var/minis/shared/apps/habits && python3 server.py",
   "address": "localhost:8091",
   "needs": ["python3"],
+  "icon": "icon.png",
   "builtBy": "<your model name>"
 }
 ```
@@ -68,6 +69,7 @@ It must contain `app.json`:
 - `command`: one shell line that starts the app and KEEPS RUNNING. It runs from `/`, so `cd` into the app's folder first. For several steps, write a `start.sh` in the folder and make the command `sh /var/minis/shared/apps/<short-name>/start.sh`.
 - `address`: where the app answers, as `localhost:<port>`. Pick a port from 8090 to 8999 that no other app in `/var/minis/shared/apps/*/app.json` uses.
 - `needs`: every package the app relies on or installs. The user is shown this list before the first run, so it must be complete and true.
+- `icon`: optional. What the user sees on the Apps screen. See "The icon" below.
 - `builtBy`: your model name.
 
 Keep the app's data inside its own folder (a JSON file or an SQLite database), so it survives restarts.
@@ -94,6 +96,20 @@ exec python3 server.py
 ```
 
 Print a line when the server is listening. The user sees the app's output while it starts.
+
+## The icon
+
+Give the app an icon if you can do it in a step or two. In order of preference:
+
+1. A picture. If you have a tool that makes images, make a square PNG, 512 by 512, save it in the app's folder as `icon.png`, and set `"icon": "icon.png"`. Keep it simple and bold: one clear shape on a plain coloured background, no words, filling the square to its edges (Satchel rounds the corners). It is shown about 60 points wide, so fine detail is lost.
+2. One emoji that fits the app: `"icon": "🎵"`. Use this when you cannot make images.
+3. Nothing. Leave `icon` out and Satchel shows the first letter of the name on a coloured tile.
+
+Do not install anything, download anything, or spend more than two steps to make an icon. Never put text or a letter in a picture: option 3 already does that.
+
+## Running in the background
+
+A started app normally keeps running after the user leaves Satchel, but the user can turn that off, and iOS can stop Satchel at any time. So: save data as it changes, not on exit; do not rely on timers firing on time; and start cleanly after being killed without warning.
 
 ## Network
 

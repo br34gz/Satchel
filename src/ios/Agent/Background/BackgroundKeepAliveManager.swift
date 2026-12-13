@@ -364,6 +364,33 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
         logger.info("[BKA][Lifecycle] → \(transition) | isActive=\(self.isActive) bg=\(self.appIsInBackground) sessions=\(sessions) shellRunning=\(shellRunning) bgTask=\(bgTask) bgTaskRemaining=\(remainingStr) silentAudioPlaying=\(self.silentAudioIsPlaying) suspendCount=\(self.silentAudioSuspendCount) bgSpeak=\(self.backgroundSpeakEnabled) stopDebounceTimer=\(self.debounceTimerDescription())")
     }
 
+    // MARK: - [Satchel] Running apps
+    //
+    // An app the user started (Apps screen) and has chosen to keep running
+    // holds the silent-audio leg, and only that leg: no location, no Live
+    // Activity, no continued task. `isActive` keeps its meaning (chat work
+    // with Enhanced Background on); apps are a second reason for the audio.
+
+    /// Ids of the apps holding the app awake in the background.
+    private(set) var appHolds: Set<String> = []
+
+    func setAppHolds(_ ids: Set<String>) {
+        guard ids != appHolds else { return }
+        logger.info("[BKA][Apps] holds \(self.appHolds.count) → \(ids.count)")
+        appHolds = ids
+        evaluateSilentAudio(caller: "appHolds")
+    }
+
+    /// Chat work that may use background audio, or a running app.
+    private var audioKeepAliveWanted: Bool {
+        (isActive && backgroundSpeakEnabled) || !appHolds.isEmpty
+    }
+
+    /// Busy conversations plus running apps: "is anything still going".
+    private var keptWorkCount: Int {
+        SessionActivityTracker.shared.busySessions.count + appHolds.count
+    }
+
     /// When > 0, silent audio is suspended so media playback gets full volume.
     /// Multiple callers can nest suspend/resume via this counter. Readable
     /// from outside for diagnostic logging at suspend/resume call sites.
@@ -742,8 +769,8 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
     /// the background time ran from 27 s to 0, and the app was killed.
     @discardableResult
     func reviveSilentAudioIfDead(source: String) -> Bool {
-        let sessionCount = SessionActivityTracker.shared.busySessions.count
-        let wantsKeepAlive = isActive && backgroundSpeakEnabled
+        let sessionCount = keptWorkCount
+        let wantsKeepAlive = audioKeepAliveWanted
             && appIsInBackground && silentAudioSuspendCount == 0 && sessionCount > 0
         switch SilentAudioWatchdog.decide(wantsKeepAlive: wantsKeepAlive, markedActive: silentAudioActive,
                                           engineRunning: audioEngine?.isRunning ?? false) {
@@ -777,7 +804,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
     /// believe `silentAudioActive == true`, which prevents `evaluateSilentAudio`
     /// from restarting it.
     private func handleAudioInterruptionEnded() {
-        let sessionCount = SessionActivityTracker.shared.busySessions.count
+        let sessionCount = keptWorkCount
         logger.info("[BackgroundKeepAlive] Audio session interruption ended — bg=\(self.appIsInBackground) sessions=\(sessionCount) playing=\(self.silentAudioActive)")
         // The engine may have been stopped silently by iOS while we still
         // believe `silentAudioActive == true`, which would block
@@ -1546,17 +1573,16 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
         // skip the resume call. If keepalive should be active and silent
         // audio is NOT running yet the count is stuck > 2, treat it as leaked
         // and reset so we can re-engage keepalive.
-        if isActive && appIsInBackground && backgroundSpeakEnabled
+        if audioKeepAliveWanted && appIsInBackground
             && !silentAudioActive && silentAudioSuspendCount > 2 {
             logger.warning("[BackgroundKeepAlive] silentAudioSuspendCount=\(self.silentAudioSuspendCount) looks leaked — resetting to 0")
             silentAudioSuspendCount = 0
         }
 
-        let shouldPlay = isActive && backgroundSpeakEnabled && appIsInBackground && silentAudioSuspendCount == 0
+        let shouldPlay = audioKeepAliveWanted && appIsInBackground && silentAudioSuspendCount == 0
         let sessions = SessionActivityTracker.shared.busySessions.count
         let reason: String = {
-            if !isActive { return "isActive=false" }
-            if !backgroundSpeakEnabled { return "bgSpeak=false" }
+            if !audioKeepAliveWanted { return isActive ? "bgSpeak=false" : "isActive=false" }
             if !appIsInBackground { return "bg=false" }
             if silentAudioSuspendCount > 0 { return "suspended=\(silentAudioSuspendCount)" }
             return "ok"
@@ -1694,7 +1720,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
     /// suspend, Background Speak turned off) is a genuine intent to stop, so we
     /// stop immediately.
     private func requestStopSilentAudio(transientForeground: Bool) {
-        let sessionCount = SessionActivityTracker.shared.busySessions.count
+        let sessionCount = keptWorkCount
         let shouldDebounce = transientForeground && sessionCount > 0
         guard shouldDebounce else {
             cancelPendingSilentAudioStop(reason: "immediate stop")
@@ -1720,7 +1746,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
             // Re-check the world at fire time: if we went back to background (or
             // any other reason now keeps it playing), do NOT stop.
             let stillForeground = !self.appIsInBackground
-            let stillActive = self.isActive && self.backgroundSpeakEnabled
+            let stillActive = self.audioKeepAliveWanted
                 && self.silentAudioSuspendCount == 0
             if stillForeground || !stillActive {
                 logger.info("[BKA][Debounce] fired — proceeding to stop (sessions=\(nowSessions), foreground=\(stillForeground))")
@@ -1823,7 +1849,7 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
         let attempt = silentAudioActivationRetries
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.activationRetryDelay) { [weak self] in
             guard let self else { return }
-            let stillWanted = self.isActive && self.backgroundSpeakEnabled
+            let stillWanted = self.audioKeepAliveWanted
                 && self.appIsInBackground && self.silentAudioSuspendCount == 0
                 && !self.silentAudioActive
             guard stillWanted else {

@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 import WebKit
 
 /// A small app that runs in the Linux system on this device: a command that
@@ -14,6 +15,27 @@ struct SatchelApp: Identifiable, Equatable {
     var needs: [String] = []
     /// The model that made it, if one did.
     var builtBy: String = ""
+    /// A picture in the app's folder ("icon.png"), or one emoji. Empty
+    /// shows the first letter of the name.
+    var icon: String = ""
+
+    /// The picture named by `icon`, if it names one that exists.
+    var iconFile: URL? {
+        let name = icon.trimmingCharacters(in: .whitespaces)
+        guard name.contains("."), !name.contains("/"), !name.contains("..") else { return nil }
+        let kinds = ["png", "jpg", "jpeg", "heic", "gif", "webp"]
+        guard kinds.contains((name as NSString).pathExtension.lowercased()) else { return nil }
+        let file = SatchelAppStore.folder.appendingPathComponent(id, isDirectory: true).appendingPathComponent(name)
+        return FileManager.default.fileExists(atPath: file.path) ? file : nil
+    }
+
+    /// The emoji named by `icon`, if it is one.
+    var emoji: String? {
+        let text = icon.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty, text.count <= 2, !text.contains("."),
+              text.unicodeScalars.contains(where: { $0.value > 0x2000 }) else { return nil }
+        return text
+    }
 
     var url: URL? {
         let trimmed = address.trimmingCharacters(in: .whitespaces)
@@ -56,7 +78,25 @@ final class SatchelAppStore: ObservableObject {
     }
 
     @Published private(set) var apps: [SatchelApp] = []
-    @Published private(set) var runs: [String: Run] = [:]
+    @Published private(set) var runs: [String: Run] = [:] {
+        didSet { syncHold() }
+    }
+    /// Started apps carry on after the user leaves Satchel.
+    @Published var keepsRunning: Bool {
+        didSet {
+            UserDefaults.standard.set(keepsRunning, forKey: Self.keepKey)
+            syncHold()
+        }
+    }
+    /// The user has read how apps run.
+    @Published var seenIntro: Bool {
+        didSet { UserDefaults.standard.set(seenIntro, forKey: Self.introKey) }
+    }
+    /// How many apps may be starting or running at once. Each is a server
+    /// in the Linux system plus a page held in memory.
+    static let limit = 3
+    private static let keepKey = "satchel.apps.keepRunning"
+    private static let introKey = "satchel.apps.seenIntro"
     @Published private(set) var approved: Set<String>
     /// The app whose screen is up, so no notice is sent about it.
     var onScreen: String?
@@ -83,16 +123,39 @@ final class SatchelAppStore: ObservableObject {
     private static let approvedKey = "satchel.apps.approved"
 
     /// Where apps live. To a model this is /var/minis/shared/apps.
-    static var folder: URL {
+    nonisolated static var folder: URL {
         AIChatViewModel.minisSharedPersistentDir.appendingPathComponent("apps", isDirectory: true)
     }
 
     private init() {
         approved = Set(UserDefaults.standard.stringArray(forKey: Self.approvedKey) ?? [])
+        keepsRunning = (UserDefaults.standard.object(forKey: Self.keepKey) as? Bool) ?? true
+        seenIntro = UserDefaults.standard.bool(forKey: Self.introKey)
         reload()
     }
 
     var runningCount: Int { runs.values.filter { $0.phase == .running }.count }
+
+    /// Apps that are starting or running.
+    var activeIds: Set<String> {
+        Set(runs.filter { $0.value.phase == .starting || $0.value.phase == .running }.keys)
+    }
+
+    var activeApps: [SatchelApp] {
+        let ids = activeIds
+        return apps.filter { ids.contains($0.id) }
+    }
+
+    /// Starting `app` would go over the limit.
+    func atLimit(starting app: SatchelApp) -> Bool {
+        let ids = activeIds
+        return !ids.contains(app.id) && ids.count >= Self.limit
+    }
+
+    /// Tells the background keep-alive which apps to stay awake for.
+    private func syncHold() {
+        BackgroundKeepAliveManager.shared.setAppHolds(keepsRunning ? activeIds : [])
+    }
 
     // MARK: The list
 
@@ -112,7 +175,8 @@ final class SatchelAppStore: ObservableObject {
                 command: command,
                 address: address,
                 needs: info["needs"] as? [String] ?? [],
-                builtBy: info["builtBy"] as? String ?? ""))
+                builtBy: info["builtBy"] as? String ?? "",
+                icon: info["icon"] as? String ?? ""))
         }
         apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -121,7 +185,8 @@ final class SatchelAppStore: ObservableObject {
 
     /// Saves an app the user wrote by hand. It is theirs, so it is approved.
     @discardableResult
-    func save(name: String, command: String, address: String, replacing existing: SatchelApp? = nil) -> SatchelApp? {
+    func save(name: String, command: String, address: String, icon: String = "",
+              replacing existing: SatchelApp? = nil) -> SatchelApp? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let command = command.trimmingCharacters(in: .whitespacesAndNewlines)
         let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -140,6 +205,8 @@ final class SatchelAppStore: ObservableObject {
         let folder = Self.folder.appendingPathComponent(id, isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         var info: [String: Any] = ["name": name, "command": command, "address": address]
+        let icon = icon.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !icon.isEmpty { info["icon"] = icon }
         if let existing {
             info["needs"] = existing.needs
             info["builtBy"] = existing.builtBy
@@ -175,6 +242,12 @@ final class SatchelAppStore: ObservableObject {
     func start(_ app: SatchelApp) {
         guard isApproved(app) else { return }
         if let run = runs[app.id], run.phase == .starting || run.phase == .running { return }
+        if atLimit(starting: app) {
+            var held = Run()
+            held.phase = .failed("\(Self.limit) apps are already running. Stop one, then start this again.")
+            runs[app.id] = held
+            return
+        }
         var run = Run()
         run.lines = ["$ " + app.command]
         let token = run.token
@@ -219,6 +292,17 @@ final class SatchelAppStore: ObservableObject {
         }
     }
 
+    /// A system notification, for when the user is away from Satchel.
+    private static func notify(_ app: SatchelApp, title: String, body: String) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = ["satchelAppId": app.id]
+        let request = UNNotificationRequest(identifier: "satchel-app-" + app.id, content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request, withCompletionHandler: nil)
+    }
+
     private static func bootLinux() async -> Bool {
         if ISHKernel.shared.isBooted { return true }
         do {
@@ -256,6 +340,9 @@ final class SatchelAppStore: ObservableObject {
         run.phase = .failed(reason)
         runs[id] = run
         SatchelHaptics.failed()
+        if UIApplication.shared.applicationState == .background, let app = app(id) {
+            Self.notify(app, title: app.name + " did not start", body: reason)
+        }
     }
 
     /// The start command has ended. Before the app answered, that is a
@@ -290,7 +377,9 @@ final class SatchelAppStore: ObservableObject {
                     ready.readyAt = Date()
                     runs[app.id] = ready
                     SatchelHaptics.done()
-                    if onScreen != app.id {
+                    if UIApplication.shared.applicationState == .background {
+                        Self.notify(app, title: app.name + " is ready", body: "Running at " + app.address)
+                    } else if onScreen != app.id {
                         SatchelNotice.shared.show(title: "Ready", detail: app.name, footnote: app.address,
                                                   sessionId: "", appId: app.id)
                     }
@@ -299,6 +388,22 @@ final class SatchelAppStore: ObservableObject {
             }
             fail(app.id, token, "Nothing answered at \(app.address) after 20 minutes.")
         }
+    }
+}
+
+/// App pictures, read once and kept small.
+enum SatchelAppIconCache {
+    private static let cache = NSCache<NSString, UIImage>()
+
+    static func image(for app: SatchelApp) -> UIImage? {
+        guard let file = app.iconFile else { return nil }
+        let changed = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        let key = (file.path + "|" + String(changed?.timeIntervalSince1970 ?? 0)) as NSString
+        if let hit = cache.object(forKey: key) { return hit }
+        guard let full = UIImage(contentsOfFile: file.path) else { return nil }
+        let small = full.preparingThumbnail(of: CGSize(width: 256, height: 256)) ?? full
+        cache.setObject(small, forKey: key)
+        return small
     }
 }
 

@@ -11,6 +11,13 @@ struct SatchelAppsView: View {
     @State private var reviewing: SatchelApp?
     @State private var editing: SatchelApp?
     @State private var adding = false
+    @State private var showInfo = false
+    @State private var showIntro = false
+    /// The app to carry on with once a sheet has gone.
+    @State private var afterIntro: SatchelApp?
+    @State private var afterReview: SatchelApp?
+    /// The app that could not start because the limit is reached.
+    @State private var limited: SatchelApp?
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
 
@@ -75,7 +82,9 @@ struct SatchelAppsView: View {
                             .background(Capsule().fill(Color.accentColor.opacity(0.18)))
                     }
                     .buttonStyle(.plain)
-                    Text("Opens a new chat. Say what you want and the chat's model builds it. Apps run only while Satchel is open.")
+                    Text(store.keepsRunning
+                         ? "Opens a new chat. Say what you want and the chat's model builds it. Started apps keep running after you leave Satchel."
+                         : "Opens a new chat. Say what you want and the chat's model builds it. Apps pause when you leave Satchel.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -90,7 +99,13 @@ struct SatchelAppsView: View {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Close") { dismiss() }
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    Button {
+                        showInfo = true
+                    } label: {
+                        Image(systemName: "info.circle")
+                    }
+                    .accessibilityLabel(Text("How Apps Run"))
                     Button {
                         adding = true
                     } label: {
@@ -104,12 +119,48 @@ struct SatchelAppsView: View {
                 openPending()
             }
             .onChange(of: store.pendingOpen) { _ in openPending() }
-            .sheet(item: $reviewing) { app in
+            .sheet(item: $reviewing, onDismiss: {
+                // Carry on only once the sheet has gone, so the next screen
+                // is not lost to the one leaving.
+                if let next = afterReview {
+                    afterReview = nil
+                    launch(next)
+                }
+            }) { app in
                 SatchelAppReviewView(app: app) {
                     store.approve(app)
-                    store.start(app)
-                    opened = app
+                    afterReview = app
                 }
+            }
+            .sheet(isPresented: $showIntro, onDismiss: {
+                if let next = afterIntro {
+                    afterIntro = nil
+                    if store.seenIntro { open(next) }
+                }
+            }) {
+                SatchelAppsInfoView(firstRun: true)
+            }
+            .sheet(isPresented: $showInfo) {
+                SatchelAppsInfoView(firstRun: false)
+            }
+            .confirmationDialog(
+                Text(verbatim: "\(SatchelAppStore.limit) apps are already running"),
+                isPresented: Binding(get: { limited != nil }, set: { if !$0 { limited = nil } }),
+                titleVisibility: .visible
+            ) {
+                ForEach(store.activeApps) { running in
+                    Button {
+                        let next = limited
+                        limited = nil
+                        store.stop(running)
+                        if let next { launch(next) }
+                    } label: {
+                        Text(verbatim: "Stop " + running.name)
+                    }
+                }
+                Button("Cancel", role: .cancel) { limited = nil }
+            } message: {
+                Text(verbatim: "Stop one to start " + (limited?.name ?? "this app") + ".")
             }
             .sheet(isPresented: $adding) {
                 SatchelAppEditView(app: nil)
@@ -131,12 +182,100 @@ struct SatchelAppsView: View {
 
     private func open(_ app: SatchelApp) {
         SatchelHaptics.tap()
+        // The first app ever: say how apps run before anything starts.
+        guard store.seenIntro else {
+            afterIntro = app
+            showIntro = true
+            return
+        }
         guard store.isApproved(app) else {
             reviewing = app
             return
         }
+        launch(app)
+    }
+
+    private func launch(_ app: SatchelApp) {
+        if store.atLimit(starting: app) {
+            limited = app
+            return
+        }
         store.start(app)
         opened = app
+    }
+}
+
+// MARK: - How apps run
+
+/// What an app is and how it runs. Shown before the first app is started,
+/// and from the info button after that.
+struct SatchelAppsInfoView: View {
+    let firstRun: Bool
+    @ObservedObject private var store = SatchelAppStore.shared
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    point("iphone", "They run on this device",
+                          "An app is a small program in Satchel's Linux system, with its screen shown here. Nothing runs on a server somewhere else.")
+                    point("hourglass", "The first start can be slow",
+                          "Anything the app needs is installed the first time, which can take minutes. Later starts are quick.")
+                    point("checkmark.shield", "You approve each one",
+                          "An app made by a model does not run until you have read its start command and allowed it.")
+                }
+                Section {
+                    Toggle(isOn: $store.keepsRunning) {
+                        Text("Keep Apps Running in the Background")
+                    }
+                } footer: {
+                    Text(store.keepsRunning
+                         ? "A started app carries on after you close its screen or leave Satchel, so music keeps playing and a long job can finish. Satchel stays awake by playing silence, the same way it keeps long chat tasks going."
+                         : "Apps pause about half a minute after you leave Satchel and usually carry on when you come back. An app that is playing sound keeps going while it plays.")
+                }
+                Section {
+                    point("battery.50", "Running apps use battery",
+                          "While an app runs in the background the phone cannot rest. Stop the ones you are not using: hold an app and choose Stop, or use the app's own menu.")
+                    point("square.stack.3d.up", "Up to \(SatchelAppStore.limit) at once",
+                          "Each running app takes memory and processor time. Starting another asks you to stop one first.")
+                    point("exclamationmark.triangle", "iOS has the last word",
+                          "iOS can still close Satchel when memory runs short, and work in the background is slowed to stay within its limits. Apps stop if you swipe Satchel away in the app switcher.")
+                }
+                if firstRun {
+                    Section {
+                        Button {
+                            store.seenIntro = true
+                            dismiss()
+                        } label: {
+                            Text("Continue").fontWeight(.semibold).frame(maxWidth: .infinity)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("How Apps Run")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button(firstRun ? "Cancel" : "Done") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func point(_ symbol: String, _ title: String, _ detail: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.body)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 26)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: title).font(.subheadline.weight(.semibold))
+                Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 3)
     }
 }
 
@@ -188,12 +327,27 @@ struct SatchelAppIcon: View {
     var size: CGFloat = 60
 
     var body: some View {
-        Text(verbatim: app.letter.isEmpty ? "A" : app.letter)
-            .font(.system(size: size * 0.44, weight: .bold))
-            .foregroundStyle(Color.white)
-            .frame(width: size, height: size)
-            .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(app.tint))
-            .accessibilityHidden(true)
+        Group {
+            if let image = SatchelAppIconCache.image(for: app) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: size, height: size)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            } else if let emoji = app.emoji {
+                Text(verbatim: emoji)
+                    .font(.system(size: size * 0.5))
+                    .frame(width: size, height: size)
+                    .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(app.tint.opacity(0.22)))
+            } else {
+                Text(verbatim: app.letter.isEmpty ? "A" : app.letter)
+                    .font(.system(size: size * 0.44, weight: .bold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: size, height: size)
+                    .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(app.tint))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -279,6 +433,7 @@ struct SatchelAppEditView: View {
     @State private var name = ""
     @State private var command = ""
     @State private var address = "localhost:8080"
+    @State private var icon = ""
 
     var body: some View {
         NavigationStack {
@@ -287,6 +442,15 @@ struct SatchelAppEditView: View {
                     TextField("Name", text: $name)
                 } footer: {
                     Text("Shown under the app's icon.")
+                }
+                Section {
+                    TextField("Optional", text: $icon)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Icon")
+                } footer: {
+                    Text("One emoji, or the name of a picture in the app's folder, such as icon.png. Leave it empty to show the first letter of the name.")
                 }
                 Section {
                     TextField("python3 server.py", text: $command, axis: .vertical)
@@ -320,7 +484,7 @@ struct SatchelAppEditView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         if let app { store.stop(app) }
-                        store.save(name: name, command: command, address: address, replacing: app)
+                        store.save(name: name, command: command, address: address, icon: icon, replacing: app)
                         dismiss()
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty
@@ -333,6 +497,7 @@ struct SatchelAppEditView: View {
                 name = app.name
                 command = app.command
                 address = app.address
+                icon = app.icon
             }
         }
     }
