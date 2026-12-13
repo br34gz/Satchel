@@ -99,3 +99,63 @@ final class SatchelBackgroundAudio {
     })();
     """#
 }
+
+/// Stops a page zooming in when a text box is tapped.
+///
+/// iOS zooms the page whenever a field with small text takes the keyboard,
+/// and leaves it zoomed, so a phone layout ends up wider than the screen.
+/// While a field has the keyboard the page is told not to scale past 1; the
+/// page's own setting is put back afterwards, so pinch to zoom still works.
+@MainActor
+enum SatchelSteadyZoom {
+    private static let prepared = NSHashTable<WKUserContentController>.weakObjects()
+
+    static func prepare(_ webView: WKWebView) {
+        let controller = webView.configuration.userContentController
+        guard !prepared.contains(controller) else { return }
+        prepared.add(controller)
+        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd,
+                                              forMainFrameOnly: true))
+        webView.evaluateJavaScript(script, completionHandler: nil)
+    }
+
+    private static let script = #"""
+    (function () {
+      if (window.__satchelSteadyZoom) { return; }
+      window.__satchelSteadyZoom = true;
+      var meta = null, original = null, timer = null;
+      function isField(t) {
+        if (!t || !t.tagName) { return false; }
+        var tag = t.tagName;
+        return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable === true;
+      }
+      function lock() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (original !== null) { return; }
+        meta = document.querySelector('meta[name="viewport"]');
+        if (!meta) {
+          meta = document.createElement('meta');
+          meta.name = 'viewport';
+          meta.content = 'width=device-width, initial-scale=1';
+          (document.head || document.documentElement).appendChild(meta);
+        }
+        original = meta.content;
+        var kept = original.replace(/,?\s*maximum-scale\s*=\s*[\d.]+/i, '').replace(/,?\s*user-scalable\s*=\s*\w+/i, '');
+        meta.content = kept + ', maximum-scale=1';
+      }
+      function unlock() {
+        if (timer) { clearTimeout(timer); }
+        timer = setTimeout(function () {
+          timer = null;
+          if (isField(document.activeElement)) { return; }
+          if (meta && original !== null) { meta.content = original; }
+          original = null;
+        }, 400);
+      }
+      // The tap comes before the keyboard, which is when the zoom is decided.
+      document.addEventListener('touchstart', function (e) { if (isField(e.target)) { lock(); } }, true);
+      document.addEventListener('focusin', function (e) { if (isField(e.target)) { lock(); } }, true);
+      document.addEventListener('focusout', unlock, true);
+    })();
+    """#
+}

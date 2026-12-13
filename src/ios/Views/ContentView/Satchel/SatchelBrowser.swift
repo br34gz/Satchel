@@ -441,6 +441,7 @@ private struct SatchelBrowserTab: View {
             }
             addons.prepare(manager.webView)
             SatchelBackgroundAudio.shared.prepare(manager.webView)
+            SatchelSteadyZoom.prepare(manager.webView)
             // A tab that loaded while it was not on screen has had no
             // add-ons yet. Each runs once per page, so this is safe to repeat.
             if !manager.isLoading {
