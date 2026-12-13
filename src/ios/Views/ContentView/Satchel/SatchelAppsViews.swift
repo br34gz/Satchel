@@ -1,0 +1,760 @@
+import SwiftUI
+import WebKit
+
+// MARK: - The grid
+
+/// Apps on this device. A tap starts one and opens it.
+struct SatchelAppsView: View {
+    @ObservedObject private var store = SatchelAppStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var opened: SatchelApp?
+    @State private var reviewing: SatchelApp?
+    @State private var editing: SatchelApp?
+    @State private var adding = false
+
+    private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Small apps that run on this device. Tap one to start it and open it.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    if store.apps.isEmpty {
+                        Text("No apps yet. Ask a model to build one, or add one of your own with the plus button.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 24)
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 18) {
+                            ForEach(store.apps) { app in
+                                Button {
+                                    open(app)
+                                } label: {
+                                    SatchelAppCell(app: app, run: store.run(for: app), approved: store.isApproved(app))
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button {
+                                        editing = app
+                                    } label: {
+                                        Label("Edit", systemImage: "pencil")
+                                    }
+                                    if store.run(for: app) != nil {
+                                        Button {
+                                            store.stop(app)
+                                        } label: {
+                                            Label("Stop", systemImage: "stop.circle")
+                                        }
+                                    }
+                                    Button(role: .destructive) {
+                                        store.delete(app)
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                    Button {
+                        SatchelHaptics.tap()
+                        NotificationCenter.default.post(
+                            name: .satchelAskInChat,
+                            object: SatchelAskRequest(sessionId: nil, text: SatchelSkills.buildAppPrompt, attachments: []))
+                        dismiss()
+                    } label: {
+                        Label("Build an App", systemImage: "sparkles")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                    }
+                    .buttonStyle(.plain)
+                    Text("Opens a new chat. Say what you want and the chat's model builds it. Apps run only while Satchel is open.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.bar)
+            }
+            .navigationTitle("Apps")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Close") { dismiss() }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        adding = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(Text("Add an App"))
+                }
+            }
+            .onAppear {
+                store.reload()
+                openPending()
+            }
+            .onChange(of: store.pendingOpen) { _ in openPending() }
+            .sheet(item: $reviewing) { app in
+                SatchelAppReviewView(app: app) {
+                    store.approve(app)
+                    store.start(app)
+                    opened = app
+                }
+            }
+            .sheet(isPresented: $adding) {
+                SatchelAppEditView(app: nil)
+            }
+            .sheet(item: $editing) { app in
+                SatchelAppEditView(app: app)
+            }
+            .fullScreenCover(item: $opened) { app in
+                SatchelAppScreen(appId: app.id)
+            }
+        }
+    }
+
+    private func openPending() {
+        guard let id = store.pendingOpen else { return }
+        store.pendingOpen = nil
+        if let app = store.app(id), store.isApproved(app) { opened = app }
+    }
+
+    private func open(_ app: SatchelApp) {
+        SatchelHaptics.tap()
+        guard store.isApproved(app) else {
+            reviewing = app
+            return
+        }
+        store.start(app)
+        opened = app
+    }
+}
+
+/// An app's icon, name and state.
+struct SatchelAppCell: View {
+    let app: SatchelApp
+    let run: SatchelAppStore.Run?
+    let approved: Bool
+
+    var body: some View {
+        VStack(spacing: 7) {
+            SatchelAppIcon(app: app, size: 60)
+            Text(verbatim: app.name)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(UIColor.label))
+                .lineLimit(1)
+            state
+                .font(.caption)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var state: some View {
+        if !approved {
+            Text("Needs your OK").foregroundStyle(.orange)
+        } else if let run {
+            switch run.phase {
+            case .starting:
+                Text("Starting").foregroundStyle(Color.accentColor)
+            case .running:
+                HStack(spacing: 4) {
+                    Circle().fill(Color.green).frame(width: 7, height: 7)
+                    Text("Running").foregroundStyle(.green)
+                }
+            case .failed:
+                Text("Did not start").foregroundStyle(.red)
+            }
+        } else {
+            Text("Not running").foregroundStyle(.secondary)
+        }
+    }
+}
+
+struct SatchelAppIcon: View {
+    let app: SatchelApp
+    var size: CGFloat = 60
+
+    var body: some View {
+        Text(verbatim: app.letter.isEmpty ? "A" : app.letter)
+            .font(.system(size: size * 0.44, weight: .bold))
+            .foregroundStyle(Color.white)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(app.tint))
+            .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Approving
+
+/// Shown before an app's command is run for the first time, and again if
+/// the command changes.
+struct SatchelAppReviewView: View {
+    let app: SatchelApp
+    let onAllow: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 14) {
+                        SatchelAppIcon(app: app, size: 56)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: app.name).font(.title3.weight(.bold))
+                            if !app.builtBy.isEmpty {
+                                Text(verbatim: "Built by " + app.builtBy)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                }
+                Section {
+                    labelled("Start command", app.command, mono: true)
+                    labelled("Opens at", app.address, mono: true)
+                    if !app.needs.isEmpty {
+                        labelled("Needs", app.needs.joined(separator: ", ") + " (installed the first time)", mono: false)
+                    }
+                } header: {
+                    Text("What it will run")
+                } footer: {
+                    Label {
+                        Text("This command runs in the Linux system on this device with full access to it. Allow it only if you asked for this app.")
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .foregroundStyle(.orange)
+                    .padding(.top, 6)
+                }
+                Section {
+                    Button {
+                        dismiss()
+                        onAllow()
+                    } label: {
+                        Text("Allow and Start").fontWeight(.semibold).frame(maxWidth: .infinity)
+                    }
+                    Button(role: .cancel) {
+                        dismiss()
+                    } label: {
+                        Text("Not Now").frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .navigationTitle("New App")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+    }
+
+    private func labelled(_ label: String, _ value: String, mono: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: label).font(.caption).foregroundStyle(.secondary)
+            Text(verbatim: value)
+                .font(mono ? .system(.footnote, design: .monospaced) : .subheadline)
+                .textSelection(.enabled)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+// MARK: - Adding and editing
+
+struct SatchelAppEditView: View {
+    let app: SatchelApp?
+    @ObservedObject private var store = SatchelAppStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var command = ""
+    @State private var address = "localhost:8080"
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Name", text: $name)
+                } footer: {
+                    Text("Shown under the app's icon.")
+                }
+                Section {
+                    TextField("python3 server.py", text: $command, axis: .vertical)
+                        .font(.system(.callout, design: .monospaced))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .lineLimit(2...6)
+                } header: {
+                    Text("Start command")
+                } footer: {
+                    Text("Run in the Linux system each time the app is started. It should keep running. For several steps, put them in a script and run that.")
+                }
+                Section {
+                    TextField("localhost:8080", text: $address)
+                        .font(.system(.callout, design: .monospaced))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                } header: {
+                    Text("Opens at")
+                } footer: {
+                    Text("The address the app answers at once it has started.")
+                }
+            }
+            .navigationTitle(app == nil ? "Add an App" : "Edit App")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        if let app { store.stop(app) }
+                        store.save(name: name, command: command, address: address, replacing: app)
+                        dismiss()
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty
+                              || command.trimmingCharacters(in: .whitespaces).isEmpty
+                              || address.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear {
+                guard let app else { return }
+                name = app.name
+                command = app.command
+                address = app.address
+            }
+        }
+    }
+}
+
+// MARK: - An app on screen
+
+/// One app, full screen: what it is doing while it starts, the app itself
+/// once it answers, or why it did not start.
+struct SatchelAppScreen: View {
+    let appId: String
+    @ObservedObject private var store = SatchelAppStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var showOutput = false
+    @State private var showMenu = false
+    @State private var reloadCount = 0
+    @State private var buttonOffset = CGSize.zero
+    @State private var dragStart = CGSize.zero
+
+    private var app: SatchelApp? { store.app(appId) }
+    private var run: SatchelAppStore.Run? { app.flatMap { store.run(for: $0) } }
+
+    var body: some View {
+        Group {
+            if let app {
+                if let run {
+                    switch run.phase {
+                    case .starting:
+                        SatchelAppStartingView(app: app, run: run, onShowAll: { showOutput = true }, onLeave: { dismiss() }) {
+                            store.stop(app)
+                            dismiss()
+                        }
+                    case .running:
+                        running(app)
+                    case .failed(let reason):
+                        SatchelAppFailedView(app: app, run: run, reason: reason, onClose: { dismiss() })
+                    }
+                } else {
+                    stopped(app)
+                }
+            } else {
+                stoppedMessage("This app is no longer here.")
+            }
+        }
+        .sheet(isPresented: $showOutput) {
+            SatchelAppOutputView(appId: appId)
+        }
+        .onAppear { store.onScreen = appId }
+        .onDisappear { if store.onScreen == appId { store.onScreen = nil } }
+    }
+
+    private func running(_ app: SatchelApp) -> some View {
+        ZStack(alignment: .bottomTrailing) {
+            if let url = app.url {
+                SatchelAppWebView(url: url, reloadCount: reloadCount)
+                    .ignoresSafeArea(edges: .bottom)
+            }
+            Button {
+                SatchelHaptics.tap()
+                showMenu = true
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 52, height: 52)
+                    .background(Circle().fill(Color.black.opacity(0.78)))
+                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+            }
+            .accessibilityLabel(Text("App Menu"))
+            .offset(buttonOffset)
+            .padding(.trailing, 14)
+            .padding(.bottom, 24)
+            // Hold and drag to move it off whatever it covers.
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.3).sequenced(before: DragGesture())
+                    .onChanged { value in
+                        if case .second(true, let drag?) = value {
+                            buttonOffset = CGSize(width: dragStart.width + drag.translation.width,
+                                                  height: dragStart.height + drag.translation.height)
+                        }
+                    }
+                    .onEnded { _ in dragStart = buttonOffset }
+            )
+            .confirmationDialog(Text(verbatim: app.name), isPresented: $showMenu, titleVisibility: .visible) {
+                Button("Reload") { reloadCount += 1 }
+                Button("Show Output") { showOutput = true }
+                Button("Open in Browser") {
+                    if let url = app.url {
+                        NotificationCenter.default.post(name: .satchelOpenInBrowser, object: url)
+                    }
+                    dismiss()
+                }
+                Button("Ask a Model to Change It") {
+                    NotificationCenter.default.post(
+                        name: .satchelAskInChat,
+                        object: SatchelAskRequest(sessionId: nil, text: SatchelSkills.changeAppPrompt(app), attachments: []))
+                    dismiss()
+                }
+                Button("Stop App", role: .destructive) {
+                    store.stop(app)
+                    dismiss()
+                }
+                Button("Close, Keep It Running") { dismiss() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(verbatim: "Running at " + app.address)
+            }
+        }
+    }
+
+    private func stopped(_ app: SatchelApp) -> some View {
+        VStack(spacing: 14) {
+            SatchelAppIcon(app: app, size: 84)
+            Text(verbatim: app.name + " has stopped").font(.title3.weight(.bold))
+            Button("Start Again") { store.start(app) }
+                .buttonStyle(.borderedProminent)
+            Button("Close") { dismiss() }
+        }
+        .padding(24)
+    }
+
+    private func stoppedMessage(_ text: String) -> some View {
+        VStack(spacing: 14) {
+            Text(verbatim: text).foregroundStyle(.secondary)
+            Button("Close") { dismiss() }
+        }
+        .padding(24)
+    }
+}
+
+/// What is happening while an app starts, so a slow first start is never a
+/// blank wait.
+struct SatchelAppStartingView: View {
+    let app: SatchelApp
+    let run: SatchelAppStore.Run
+    let onShowAll: () -> Void
+    let onLeave: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button {
+                    onCancel()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Cancel and Stop"))
+                Spacer()
+            }
+            .padding(.horizontal, 8)
+
+            ScrollView {
+                VStack(spacing: 18) {
+                    VStack(spacing: 10) {
+                        SatchelAppIcon(app: app, size: 84)
+                        Text(verbatim: "Starting " + app.name)
+                            .font(.title2.weight(.bold))
+                            .multilineTextAlignment(.center)
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Label {
+                                Text(verbatim: Self.elapsed(context.date.timeIntervalSince(run.startedAt)) + " so far")
+                                    .monospacedDigit()
+                            } icon: {
+                                Image(systemName: "clock")
+                            }
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        step(.done, "Ran the start command")
+                        if run.installing {
+                            step(.now, "Installing what it needs",
+                                 "First time only. This can take a few minutes on a phone. Next time it starts in seconds.")
+                            step(.waiting, "Waiting for it to answer at " + app.address)
+                        } else {
+                            step(.now, "Waiting for it to answer at " + app.address,
+                                 "If this is its first start it may be installing what it needs, which can take a few minutes on a phone.")
+                        }
+                        step(.waiting, "Opening the app")
+                    }
+                    .padding(.vertical, 4)
+                    .overlay(alignment: .top) { Divider() }
+                    .overlay(alignment: .bottom) { Divider() }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("What it is saying")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Show All") { onShowAll() }
+                                .font(.footnote)
+                        }
+                        Text(verbatim: run.lines.suffix(6).joined(separator: "\n"))
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(Color(UIColor.secondaryLabel))
+                            .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color(UIColor.secondarySystemBackground)))
+                    }
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 12)
+            }
+
+            VStack(spacing: 8) {
+                Button {
+                    onLeave()
+                } label: {
+                    Text("Keep Starting in the Background")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .overlay(Capsule().stroke(Color(UIColor.separator), lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                Text("You will get a notice when it is ready. Keep Satchel open.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private enum Mark { case done, now, waiting }
+
+    private func step(_ mark: Mark, _ title: String, _ detail: String? = nil) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Group {
+                switch mark {
+                case .done:
+                    Image(systemName: "checkmark").foregroundStyle(.green)
+                case .now:
+                    SatchelWorkingMark(size: 18, color: .accentColor)
+                case .waiting:
+                    Image(systemName: "circle").foregroundStyle(Color(UIColor.tertiaryLabel))
+                }
+            }
+            .font(.system(size: 16, weight: .semibold))
+            .frame(width: 22, height: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                    .fontWeight(mark == .now ? .semibold : .regular)
+                    .foregroundStyle(mark == .waiting ? Color(UIColor.secondaryLabel) : Color(UIColor.label))
+                if let detail {
+                    Text(verbatim: detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 9)
+    }
+
+    static func elapsed(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(seconds))
+        return total < 60 ? "\(total) s" : "\(total / 60) min \(total % 60) s"
+    }
+}
+
+/// Why an app did not start, and what to do about it.
+struct SatchelAppFailedView: View {
+    let app: SatchelApp
+    let run: SatchelAppStore.Run
+    let reason: String
+    let onClose: () -> Void
+    @ObservedObject private var store = SatchelAppStore.shared
+    @State private var editing = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Button {
+                    store.stop(app)
+                    onClose()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(Text("Close"))
+                Spacer()
+            }
+            .padding(.horizontal, 8)
+            ScrollView {
+                VStack(spacing: 16) {
+                    SatchelAppIcon(app: app, size: 84)
+                    Text(verbatim: app.name + " did not start")
+                        .font(.title2.weight(.bold))
+                        .multilineTextAlignment(.center)
+                    Text(verbatim: reason)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("The last thing it said")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        Text(verbatim: run.lines.suffix(10).joined(separator: "\n"))
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(Color(UIColor.secondaryLabel))
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(Color(UIColor.secondarySystemBackground)))
+                    }
+                }
+                .padding(.horizontal, 24)
+            }
+            VStack(spacing: 10) {
+                Button {
+                    NotificationCenter.default.post(
+                        name: .satchelAskInChat,
+                        object: SatchelAskRequest(sessionId: nil,
+                                                  text: SatchelSkills.fixAppPrompt(app, reason: reason, output: run.lines.suffix(40).joined(separator: "\n")),
+                                                  attachments: []))
+                    store.stop(app)
+                    onClose()
+                } label: {
+                    Label("Ask a Model to Fix It", systemImage: "sparkles")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent)
+                HStack(spacing: 10) {
+                    Button {
+                        store.stop(app)
+                        store.start(app)
+                    } label: {
+                        Text("Try Again").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    Button {
+                        editing = true
+                    } label: {
+                        Text("Edit App").frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+        }
+        .sheet(isPresented: $editing) {
+            SatchelAppEditView(app: app)
+        }
+    }
+}
+
+/// Everything an app has printed.
+struct SatchelAppOutputView: View {
+    let appId: String
+    @ObservedObject private var store = SatchelAppStore.shared
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let lines = store.app(appId).flatMap { store.run(for: $0) }?.lines ?? []
+        NavigationStack {
+            ScrollView {
+                Text(verbatim: lines.isEmpty ? "Nothing yet." : lines.joined(separator: "\n"))
+                    .font(.system(size: 12, design: .monospaced))
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .padding(14)
+            }
+            .navigationTitle("Output")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Close") { dismiss() }
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        UIPasteboard.general.string = lines.joined(separator: "\n")
+                        SatchelHaptics.tap()
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .accessibilityLabel(Text("Copy"))
+                }
+            }
+        }
+    }
+}
+
+/// The app's own page, with nothing around it.
+struct SatchelAppWebView: UIViewRepresentable {
+    let url: URL
+    let reloadCount: Int
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let configuration = WKWebViewConfiguration()
+        configuration.allowsInlineMediaPlayback = true
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.allowsBackForwardNavigationGestures = true
+        view.load(URLRequest(url: url))
+        context.coordinator.reloadCount = reloadCount
+        return view
+    }
+
+    func updateUIView(_ view: WKWebView, context: Context) {
+        guard context.coordinator.reloadCount != reloadCount else { return }
+        context.coordinator.reloadCount = reloadCount
+        if view.url == nil {
+            view.load(URLRequest(url: url))
+        } else {
+            view.reload()
+        }
+    }
+
+    final class Coordinator {
+        var reloadCount = 0
+    }
+}

@@ -14,6 +14,7 @@ struct SatchelModelPicker: View {
     /// first time something is chosen here.
     @State private var madeSessionId: String?
     @State private var thinkingShown: ThinkingLevel?
+    @State private var showsAllPinned = false
 
     private var liveSessionId: String? { sessionId ?? madeSessionId }
     private var current: ModelEntry? {
@@ -26,23 +27,14 @@ struct SatchelModelPicker: View {
             List {
                 if query.trimmingCharacters(in: .whitespaces).isEmpty {
                     pinnedSection
-                    Section {
-                        NavigationLink {
-                            SatchelAllModelsView(currentId: current?.id) { entry in pick(entry) }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("All models").fontWeight(.semibold)
-                                Text(verbatim: allSummary)
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
                     thinkingSection
                 } else {
                     resultsSection
                 }
             }
+            // Rows a little shorter than a list's usual, so the pinned
+            // models and the thinking row are all on screen at once.
+            .environment(\.defaultMinListRowHeight, 38)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: Text("Search models"))
             .navigationTitle("Model")
@@ -60,18 +52,49 @@ struct SatchelModelPicker: View {
 
     // MARK: Sections
 
+    /// How many pinned models show before "Show more", so the rows below
+    /// them are on screen without scrolling.
+    private static let pinnedShown = 4
+
     @ViewBuilder
     private var pinnedSection: some View {
         let pinned = models.pinnedEntries()
+        // The chat's own model is always in view, even if it is further down.
+        let head = Array(pinned.prefix(Self.pinnedShown))
+        let lead: [ModelEntry] = showsAllPinned ? pinned
+            : head + pinned.dropFirst(Self.pinnedShown).filter { $0.id == current?.id }
         Section {
             if pinned.isEmpty {
                 Text("Nothing pinned yet. Open All models and tap the pin on the ones you use.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(pinned) { entry in
+                ForEach(lead) { entry in
                     SatchelModelRow(entry: entry, isCurrent: entry.id == current?.id,
-                                    showsTags: false, showsProvider: false) { pick(entry) }
+                                    showsTags: false, showsProvider: false, compact: true) { pick(entry) }
+                }
+                if !showsAllPinned, pinned.count > lead.count {
+                    Button {
+                        withAnimation { showsAllPinned = true }
+                    } label: {
+                        Label {
+                            Text(verbatim: "Show \(pinned.count - lead.count) More")
+                        } icon: {
+                            Image(systemName: "chevron.down")
+                        }
+                        .font(.subheadline)
+                    }
+                }
+            }
+            NavigationLink {
+                SatchelAllModelsView(currentId: current?.id) { entry in pick(entry) }
+            } label: {
+                HStack {
+                    Text("All Models")
+                    Spacer()
+                    Text(verbatim: allSummary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
         } header: {
@@ -92,7 +115,8 @@ struct SatchelModelPicker: View {
             } else {
                 ForEach(Array(found.prefix(60))) { entry in
                     SatchelModelRow(entry: entry, isCurrent: entry.id == current?.id,
-                                    showsTags: false, showsProvider: store.instances.count > 1) { pick(entry) }
+                                    showsTags: false, showsProvider: store.instances.count > 1,
+                                    compact: store.instances.count <= 1) { pick(entry) }
                 }
             }
         } header: {
@@ -120,48 +144,29 @@ struct SatchelModelPicker: View {
         return liveSessionId == nil ? models.defaultThinking : .off
     }
 
+    /// One plain row with a menu, the same control Settings uses.
     private var thinkingSection: some View {
         let levels = thinkingLevels
-        let tint = Color.accentColor
+        let choice = Binding<ThinkingLevel>(get: { thinkingNow }, set: { setThinking($0) })
         return Section {
-            VStack(alignment: .leading, spacing: 10) {
-                Label {
-                    Text("Thinking in this chat").fontWeight(.semibold)
-                } icon: {
-                    Image(systemName: "lightbulb")
+            if levels.count < 2 {
+                HStack {
+                    Label("Thinking", systemImage: "lightbulb")
+                    Spacer()
+                    Text("Not on this model").foregroundStyle(.secondary)
                 }
-                .foregroundStyle(tint)
-                if levels.count < 2 {
-                    Text("This model has no thinking setting.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach(levels, id: \.self) { level in
-                                let on = level == thinkingNow
-                                Button {
-                                    setThinking(level)
-                                } label: {
-                                    Text(verbatim: level == .off ? "Off" : level.displayName)
-                                        .font(.subheadline.weight(on ? .bold : .regular))
-                                        .foregroundStyle(on ? Color.white : Color(UIColor.label))
-                                        .padding(.horizontal, 14)
-                                        .frame(minWidth: 64, minHeight: 44)
-                                        .background(Capsule().fill(on ? tint : Color(UIColor.tertiarySystemFill)))
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(on ? .isSelected : [])
-                            }
-                        }
+            } else {
+                Picker(selection: choice) {
+                    ForEach(levels, id: \.self) { level in
+                        Text(verbatim: level == .off ? "Off" : level.displayName).tag(level)
                     }
-                    Text(verbatim: "New chats start on \(models.defaultThinking == .off ? "Off" : models.defaultThinking.displayName). Change that in Edit.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                } label: {
+                    Label("Thinking", systemImage: thinkingNow == .off ? "lightbulb" : "lightbulb.fill")
                 }
+                .pickerStyle(.menu)
             }
-            .padding(.vertical, 4)
-            .listRowBackground(tint.opacity(0.12))
+        } footer: {
+            Text(verbatim: "For this chat. New chats start on \(models.defaultThinking == .off ? "Off" : models.defaultThinking.displayName), set in Edit.")
         }
     }
 
@@ -199,6 +204,8 @@ struct SatchelModelRow: View {
     let isCurrent: Bool
     let showsTags: Bool
     let showsProvider: Bool
+    /// Less space above and below, for the short list in a chat's picker.
+    var compact: Bool = false
     /// nil where there is nothing to choose, only pins to set.
     let onPick: (() -> Void)?
     @ObservedObject private var models = SatchelModels.shared
@@ -229,7 +236,7 @@ struct SatchelModelRow: View {
                     }
                     if showsTags { SatchelModelTags(model: entry.model) }
                 }
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                .frame(maxWidth: .infinity, minHeight: compact ? 30 : 36, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -242,12 +249,13 @@ struct SatchelModelRow: View {
                 let pinned = models.isPinned(entry)
                 Image(systemName: pinned ? "pin.fill" : "pin")
                     .foregroundStyle(pinned ? Color.accentColor : Color(UIColor.tertiaryLabel))
-                    .frame(width: 44, height: 44)
+                    .frame(width: 44, height: compact ? 34 : 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityLabel(Text(verbatim: (models.isPinned(entry) ? "Unpin " : "Pin ") + entry.model.displayName))
         }
+        .listRowInsets(compact ? EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8) : nil)
     }
 }
 

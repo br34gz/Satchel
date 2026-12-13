@@ -53,11 +53,14 @@ struct SatchelMenuRow: View {
 struct SatchelMenuSection: View {
     let channel: FABActionChannel
     @ObservedObject private var usage = SatchelUsageSummary.shared
+    @ObservedObject private var apps = SatchelAppStore.shared
 
     var body: some View {
         Section {
             SatchelMenuRow(title: "Projects", systemImage: "folder", action: .openProjects, channel: channel)
             SatchelMenuRow(title: "Artifacts", systemImage: "square.grid.2x2", action: .openArtifacts, channel: channel)
+            SatchelMenuRow(title: "Apps", systemImage: "app.badge", action: .openApps, channel: channel,
+                           detail: apps.runningCount > 0 ? "\(apps.runningCount) running" : nil)
             SatchelMenuRow(title: "Usage", systemImage: "gauge.with.dots.needle.33percent", action: .openUsage, channel: channel,
                            detail: usage.highestPercent.map { "\($0)%" })
                 .onAppear { usage.refreshIfStale() }

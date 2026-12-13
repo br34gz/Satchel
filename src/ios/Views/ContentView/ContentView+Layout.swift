@@ -259,6 +259,12 @@ extension ContentView {
                     targetId: target, inputText: request.text, attachments: request.attachments)
                 switchToSession(target)
             }
+            // A notice about an app was tapped: show it.
+            .onReceive(NotificationCenter.default.publisher(for: .satchelOpenApp)) { note in
+                guard let id = note.object as? String else { return }
+                SatchelAppStore.shared.pendingOpen = id
+                activeToolSheet = .apps
+            }
             // "Open chat", from the browser.
             .onReceive(NotificationCenter.default.publisher(for: .satchelOpenChat)) { note in
                 guard let id = note.object as? String else { return }

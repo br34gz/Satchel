@@ -395,12 +395,23 @@ Do not create extraneous files: README.md, INSTALLATION_GUIDE.md, CHANGELOG.md, 
 """
 
     private func installBundledSkills() {
+        installSatchelSkills()
         let bundledId = "skill-creator"
         if let existing = skills.first(where: { $0.id == bundledId }) {
             // Upgrade if the bundled version is newer
             guard existing.version < Self.skillCreatorVersion else { return }
         }
         _ = try? importSkill(content: Self.skillCreatorContent, source: .bundled)
+    }
+
+    /// [Satchel] The skills for building apps and browser add-ons, installed
+    /// and upgraded the same way.
+    private func installSatchelSkills() {
+        for skill in SatchelSkills.bundled {
+            if let existing = skills.first(where: { $0.id == skill.id }),
+               existing.version >= skill.version { continue }
+            _ = try? importSkill(content: skill.content, source: .bundled)
+        }
     }
 
     // MARK: - One-time Migration: re-sync skills with bundled files

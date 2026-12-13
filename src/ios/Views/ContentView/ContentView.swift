@@ -83,6 +83,8 @@ enum ToolSheet: String, Identifiable {
     case usage
     /// [Satchel] Projects: chats grouped, with their own instructions.
     case projects
+    /// [Satchel] Small apps that run on this device.
+    case apps
     var id: String { rawValue }
 }
 
@@ -842,6 +844,8 @@ struct ContentView: View {
                 SatchelUsageView()
             case .projects:
                 SatchelProjectsView(menuActions: menuActions, fabActions: fabActions)
+            case .apps:
+                SatchelAppsView()
             }
         }
         // Something else is taking over the screen (an incoming share, a

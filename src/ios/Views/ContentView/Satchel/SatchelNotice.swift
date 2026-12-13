@@ -16,14 +16,16 @@ final class SatchelNotice: ObservableObject {
         let failed: Bool
         /// The model has stopped and is waiting for the user.
         let waiting: Bool
+        /// Set when the notice is about an app, not a chat.
+        var appId: String? = nil
     }
 
     @Published private(set) var current: Item?
 
     func show(title: String, detail: String, footnote: String = "", sessionId: String,
-              failed: Bool = false, waiting: Bool = false) {
+              failed: Bool = false, waiting: Bool = false, appId: String? = nil) {
         let item = Item(title: title, detail: detail, footnote: footnote, sessionId: sessionId,
-                        failed: failed, waiting: waiting)
+                        failed: failed, waiting: waiting, appId: appId)
         current = item
         if waiting { SatchelHaptics.attention() } else if failed { SatchelHaptics.failed() } else { SatchelHaptics.done() }
         // A question stays up longer: the work is stuck until it is answered.
@@ -48,7 +50,11 @@ struct SatchelNoticeHost: View {
             if let item = notice.current, !openChatIds.contains(item.sessionId) {
                 Button {
                     notice.dismiss()
-                    NotificationCenter.default.post(name: .satchelOpenChat, object: item.sessionId)
+                    if let appId = item.appId {
+                        NotificationCenter.default.post(name: .satchelOpenApp, object: appId)
+                    } else {
+                        NotificationCenter.default.post(name: .satchelOpenChat, object: item.sessionId)
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: item.waiting ? "questionmark.bubble"

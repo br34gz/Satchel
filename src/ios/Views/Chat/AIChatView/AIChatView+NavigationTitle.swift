@@ -524,6 +524,13 @@ extension AIChatView {
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.middle)
+                    // [Satchel models] A lit bulb when this chat is thinking.
+                    if vm.currentThinkingLevel.isEnabled {
+                        Image(systemName: "lightbulb.fill")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
+                    }
                     Image(systemName: "chevron.down")
                         .font(.system(size: 9, weight: .semibold))
                 }
@@ -535,7 +542,8 @@ extension AIChatView {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Model"))
-            .accessibilityValue(Text(verbatim: name))
+            .accessibilityValue(Text(verbatim: vm.currentThinkingLevel.isEnabled
+                                     ? name + ", thinking " + vm.currentThinkingLevel.displayName : name))
             .accessibilityHint(Text("Opens the model picker"))
             // [Satchel] No thinking pill here: the level is set from the
             // slash commands.
