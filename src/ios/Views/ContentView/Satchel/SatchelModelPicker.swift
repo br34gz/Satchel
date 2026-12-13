@@ -225,7 +225,6 @@ struct SatchelModelRow: View {
             } label: {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(verbatim: entry.model.displayName)
-                        .fontWeight(.semibold)
                         .foregroundStyle(Color(UIColor.label))
                         .lineLimit(1)
                     if showsProvider, let provider = ProviderConfigStore.shared.instance(for: entry.providerInstanceId) {
@@ -334,7 +333,6 @@ struct SatchelModelsSettingsView: View {
                 ForEach(pinned) { entry in
                     VStack(alignment: .leading, spacing: 5) {
                         Text(verbatim: entry.model.displayName)
-                            .fontWeight(.semibold)
                             .lineLimit(1)
                         SatchelModelTags(model: entry.model)
                     }
