@@ -30,11 +30,11 @@ enum SatchelSkills {
 
     // MARK: app-builder
 
-    static let appBuilderVersion = "1.1.0"
+    static let appBuilderVersion = "1.2.0"
     static let appBuilder = #"""
 ---
 name: app-builder
-version: 1.1.0
+version: 1.2.0
 description: Build, change or repair a Satchel app, a small web app that runs in the Linux system on the user's device and opens full screen from the Apps screen. Use when the user asks to build, make, change or fix a Satchel app, or mentions /var/minis/shared/apps.
 ---
 
@@ -73,6 +73,24 @@ It must contain `app.json`:
 - `builtBy`: your model name.
 
 Keep the app's data inside its own folder (a JSON file or an SQLite database), so it survives restarts.
+
+## Mark it as being built
+
+The app shows on the user's Apps screen as soon as `app.json` exists, and they may tap it. So before you write anything else:
+
+```sh
+mkdir -p /var/minis/shared/apps/<short-name> && touch /var/minis/shared/apps/<short-name>/.building
+```
+
+While `.building` is there, Satchel shows the app as "Being built" and warns the user off opening it. Do the same before changing or repairing an existing app.
+
+Remove it as your very last step, after the test has passed and your test copy is stopped:
+
+```sh
+rm -f /var/minis/shared/apps/<short-name>/.building
+```
+
+If you give up, say so, and leave `.building` in place unless what is there runs.
 
 ## What works on this device
 
@@ -121,6 +139,7 @@ Make no network requests unless the app cannot do its job without them. If it mu
 2. Wait, then check it answers: `wget -q -O - http://localhost:<port>/ | head -c 300`
 3. If it does not answer, read `/tmp/app-test.log`, fix the cause, and try again. Stop after three failed attempts and tell the user what is wrong.
 4. Stop your test copy when done: find its process with `ps` and `kill` it. Do not leave it running: the user starts it from the Apps screen.
+5. Remove the `.building` mark (see "Mark it as being built"). Only now is the app ready.
 
 ## Finishing
 

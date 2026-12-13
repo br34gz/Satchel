@@ -110,20 +110,25 @@ final class SatchelBackgroundAudio {
 enum SatchelSteadyZoom {
     private static let prepared = NSHashTable<WKUserContentController>.weakObjects()
 
-    static func prepare(_ webView: WKWebView) {
+    /// `always` holds the page at its own width the whole time, for an
+    /// app's page, which is made for this screen and never needs zooming.
+    /// Otherwise the hold is only while a field is being typed in, so a web
+    /// page can still be pinched larger.
+    static func prepare(_ webView: WKWebView, always: Bool = false) {
         let controller = webView.configuration.userContentController
         guard !prepared.contains(controller) else { return }
         prepared.add(controller)
-        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd,
+        let source = (always ? "window.__satchelZoomAlways = true;\n" : "") + script
+        controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentEnd,
                                               forMainFrameOnly: true))
-        webView.evaluateJavaScript(script, completionHandler: nil)
+        webView.evaluateJavaScript(source, completionHandler: nil)
     }
 
     private static let script = #"""
     (function () {
       if (window.__satchelSteadyZoom) { return; }
       window.__satchelSteadyZoom = true;
-      var meta = null, original = null, timer = null;
+      var meta = null, original = null, timer = null, watched = null;
       function isField(t) {
         if (!t || !t.tagName) { return false; }
         var tag = t.tagName;
@@ -140,10 +145,12 @@ enum SatchelSteadyZoom {
           (document.head || document.documentElement).appendChild(meta);
         }
         original = meta.content;
+        watched = meta;
         var kept = original.replace(/,?\s*maximum-scale\s*=\s*[\d.]+/i, '').replace(/,?\s*user-scalable\s*=\s*\w+/i, '');
         meta.content = kept + ', maximum-scale=1';
       }
       function unlock() {
+        if (window.__satchelZoomAlways) { return; }
         if (timer) { clearTimeout(timer); }
         timer = setTimeout(function () {
           timer = null;
@@ -156,6 +163,14 @@ enum SatchelSteadyZoom {
       document.addEventListener('touchstart', function (e) { if (isField(e.target)) { lock(); } }, true);
       document.addEventListener('focusin', function (e) { if (isField(e.target)) { lock(); } }, true);
       document.addEventListener('focusout', unlock, true);
+      if (window.__satchelZoomAlways) {
+        lock();
+        // A page that swaps its own viewport tag is held again.
+        setInterval(function () {
+          var now = document.querySelector('meta[name="viewport"]');
+          if (!now || now !== watched || now.content.indexOf('maximum-scale=1') < 0) { original = null; lock(); }
+        }, 1500);
+      }
     })();
     """#
 }

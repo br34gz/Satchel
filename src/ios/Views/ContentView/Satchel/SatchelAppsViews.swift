@@ -18,6 +18,8 @@ struct SatchelAppsView: View {
     @State private var afterReview: SatchelApp?
     /// The app that could not start because the limit is reached.
     @State private var limited: SatchelApp?
+    /// The app the user tapped while a chat is still building it.
+    @State private var unfinished: SatchelApp?
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
 
@@ -143,6 +145,29 @@ struct SatchelAppsView: View {
             .sheet(isPresented: $showInfo) {
                 SatchelAppsInfoView(firstRun: false)
             }
+            .alert(
+                Text(verbatim: (unfinished?.name ?? "This app") + " is still being built"),
+                isPresented: Binding(get: { unfinished != nil }, set: { if !$0 { unfinished = nil } })
+            ) {
+                Button("Wait", role: .cancel) { unfinished = nil }
+                Button("Open Anyway") {
+                    let app = unfinished
+                    unfinished = nil
+                    if let app {
+                        store.clearBuilding(app)
+                        approveThenLaunch(app)
+                    }
+                }
+            } message: {
+                Text("A chat is still working on it, or stopped before it finished. It may not start, or may be missing parts. The chat says when it is ready.")
+            }
+            // A chat may finish while this screen is up.
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    if store.apps.contains(where: { $0.building }) { store.reload() }
+                }
+            }
             .confirmationDialog(
                 Text(verbatim: "\(SatchelAppStore.limit) apps are already running"),
                 isPresented: Binding(get: { limited != nil }, set: { if !$0 { limited = nil } }),
@@ -188,6 +213,14 @@ struct SatchelAppsView: View {
             showIntro = true
             return
         }
+        if app.building, store.run(for: app) == nil {
+            unfinished = app
+            return
+        }
+        approveThenLaunch(app)
+    }
+
+    private func approveThenLaunch(_ app: SatchelApp) {
         guard store.isApproved(app) else {
             reviewing = app
             return
@@ -302,7 +335,9 @@ struct SatchelAppCell: View {
 
     @ViewBuilder
     private var state: some View {
-        if !approved {
+        if app.building, run == nil {
+            Text("Being built").foregroundStyle(Color.accentColor)
+        } else if !approved {
             Text("Needs your OK").foregroundStyle(.orange)
         } else if let run {
             switch run.phase {
@@ -516,6 +551,7 @@ struct SatchelAppScreen: View {
     @State private var reloadCount = 0
     @State private var buttonOffset = CGSize.zero
     @State private var dragStart = CGSize.zero
+    @State private var draggingButton = false
 
     private var app: SatchelApp? { store.app(appId) }
     private var run: SatchelAppStore.Run? { app.flatMap { store.run(for: $0) } }
@@ -553,33 +589,43 @@ struct SatchelAppScreen: View {
         ZStack(alignment: .bottomTrailing) {
             SatchelAppWebView(app: app, reloadCount: reloadCount)
                 .ignoresSafeArea(edges: .bottom)
-            Button {
-                SatchelHaptics.tap()
-                showMenu = true
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                    .frame(width: 52, height: 52)
-                    .background(Circle().fill(Color.black.opacity(0.78)))
-                    .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-            }
-            .accessibilityLabel(Text("App Menu"))
-            .offset(buttonOffset)
-            .padding(.trailing, 14)
-            .padding(.bottom, 24)
-            // Hold and drag to move it off whatever it covers.
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: 0.3).sequenced(before: DragGesture())
-                    .onChanged { value in
-                        if case .second(true, let drag?) = value {
-                            buttonOffset = CGSize(width: dragStart.width + drag.translation.width,
-                                                  height: dragStart.height + drag.translation.height)
+            Image(systemName: "ellipsis")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Color.white)
+                .frame(width: 52, height: 52)
+                .background(Circle().fill(Color.black.opacity(0.78)))
+                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                .contentShape(Circle())
+                .accessibilityLabel(Text("App Menu"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { showMenu = true }
+                .offset(buttonOffset)
+                .padding(.trailing, 14)
+                .padding(.bottom, 24)
+                // One gesture decides: a touch that moves is a drag and only
+                // moves the button; a touch that stays put opens the menu.
+                .gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                        .onChanged { value in
+                            if abs(value.translation.width) > 8 || abs(value.translation.height) > 8 {
+                                draggingButton = true
+                            }
+                            if draggingButton {
+                                buttonOffset = CGSize(width: dragStart.width + value.translation.width,
+                                                      height: dragStart.height + value.translation.height)
+                            }
                         }
-                    }
-                    .onEnded { _ in dragStart = buttonOffset }
-            )
+                        .onEnded { _ in
+                            if draggingButton {
+                                dragStart = buttonOffset
+                            } else {
+                                SatchelHaptics.tap()
+                                showMenu = true
+                            }
+                            draggingButton = false
+                        }
+                )
             .confirmationDialog(Text(verbatim: app.name), isPresented: $showMenu, titleVisibility: .visible) {
                 Button("Reload") { reloadCount += 1 }
                 Button("Show Output") { showOutput = true }

@@ -19,6 +19,9 @@ struct SatchelApp: Identifiable, Equatable {
     /// shows the first letter of the name.
     var icon: String = ""
 
+    /// A chat has said it is still working on this app.
+    var building = false
+
     /// The picture named by `icon`, if it names one that exists.
     var iconFile: URL? {
         let name = icon.trimmingCharacters(in: .whitespaces)
@@ -115,6 +118,10 @@ final class SatchelAppStore: ObservableObject {
         let page = WKWebView(frame: .zero, configuration: configuration)
         page.allowsBackForwardNavigationGestures = true
         SatchelBackgroundAudio.shared.prepare(page)
+        SatchelSteadyZoom.prepare(page, always: true)
+        // Belt and braces: a page for this screen is never shown zoomed.
+        page.scrollView.maximumZoomScale = 1
+        page.scrollView.bouncesZoom = false
         if let url = app.url { page.load(URLRequest(url: url)) }
         pages[app.id] = page
         return page
@@ -176,12 +183,22 @@ final class SatchelAppStore: ObservableObject {
                 address: address,
                 needs: info["needs"] as? [String] ?? [],
                 builtBy: info["builtBy"] as? String ?? "",
-                icon: info["icon"] as? String ?? ""))
+                icon: info["icon"] as? String ?? "",
+                building: manager.fileExists(atPath: folder.appendingPathComponent(".building").path)))
         }
-        apps = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let sorted = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        if sorted != apps { apps = sorted }
     }
 
     func app(_ id: String) -> SatchelApp? { apps.first { $0.id == id } }
+
+    /// The user has chosen to open an app that still says it is being
+    /// built: take the mark off so it is not asked again.
+    func clearBuilding(_ app: SatchelApp) {
+        let mark = Self.folder.appendingPathComponent(app.id, isDirectory: true).appendingPathComponent(".building")
+        try? FileManager.default.removeItem(at: mark)
+        reload()
+    }
 
     /// Saves an app the user wrote by hand. It is theirs, so it is approved.
     @discardableResult
