@@ -35,7 +35,28 @@ struct ISHTerminalView: View {
     @State private var linkPreviewURL: URL?
     /// Track whether a sheet is presented so we can resign first responder
     /// and stop fighting with text fields inside the sheet.
-    private var isSheetPresented: Bool { showFileBrowser || showRootfsManagement }
+    /// [Satchel] Ask a model for a command, and the saved commands.
+    @State private var showAsk = false
+    @State private var showSaved = false
+    @State private var screenForAsk = ""
+    private var isSheetPresented: Bool { showFileBrowser || showRootfsManagement || showAsk || showSaved }
+
+    /// Puts text on the prompt without running it.
+    private func putOnPrompt(_ text: String) {
+        guard let data = text.data(using: .utf8) else { return }
+        viewModel.sendInput(data)
+        keyboardActive = true
+    }
+
+    private func askAboutScreen() {
+        let screen = SatchelTerminalText.screen(viewModel.emulator)
+        guard !screen.isEmpty else { return }
+        let text = "This is what my terminal is showing. Explain it, and if something went wrong say what and how to fix it.\n\n```\n" + String(screen.suffix(6000)) + "\n```"
+        NotificationCenter.default.post(name: .satchelAskInChat,
+                                        object: SatchelAskRequest(sessionId: nil, text: text, attachments: []))
+        // Opened over the chat (iPad): step aside so the chat can be seen.
+        if onMenu == nil { dismiss() }
+    }
 
     var body: some View {
         ZStack {
@@ -95,6 +116,10 @@ struct ISHTerminalView: View {
                     guard let text = UIPasteboard.general.string, !text.isEmpty,
                           let data = text.data(using: .utf8) else { return }
                     viewModel.sendInput(data)
+                },
+                onAsk: {
+                    screenForAsk = SatchelTerminalText.screen(viewModel.emulator)
+                    showAsk = true
                 }
             )
         }
@@ -117,12 +142,46 @@ struct ISHTerminalView: View {
                     }
                 }
             }
+            // [Satchel] One menu in place of a lone clear button.
             ToolbarItem(placement: .navigationBarTrailing) {
-                Button {
-                    viewModel.clearScreen()
+                Menu {
+                    Section {
+                        Button {
+                            screenForAsk = SatchelTerminalText.screen(viewModel.emulator)
+                            showAsk = true
+                        } label: {
+                            Label("Ask for a Command", systemImage: "sparkles")
+                        }
+                        Button {
+                            askAboutScreen()
+                        } label: {
+                            Label("Ask About the Screen", systemImage: "bubble.left.and.text.bubble.right")
+                        }
+                    }
+                    Section {
+                        Button {
+                            showSaved = true
+                        } label: {
+                            Label("Saved Commands", systemImage: "bookmark")
+                        }
+                        Button {
+                            UIPasteboard.general.string = SatchelTerminalText.screen(viewModel.emulator)
+                            SatchelHaptics.tap()
+                        } label: {
+                            Label("Copy Screen", systemImage: "doc.on.doc")
+                        }
+                    }
+                    Section {
+                        Button {
+                            viewModel.clearScreen()
+                        } label: {
+                            Label("Clear", systemImage: "paintbrush")
+                        }
+                    }
                 } label: {
-                    Image(systemName: "paintbrush")
+                    Image(systemName: "ellipsis")
                 }
+                .accessibilityLabel(Text("Terminal Menu"))
             }
         }
         .onAppear {
@@ -165,6 +224,12 @@ struct ISHTerminalView: View {
             NavigationStack {
                 FileBrowserView()
             }
+        }
+        .sheet(isPresented: $showAsk) {
+            SatchelTerminalAskView(screen: screenForAsk) { putOnPrompt($0) }
+        }
+        .sheet(isPresented: $showSaved) {
+            SatchelSavedCommandsView { putOnPrompt($0) }
         }
         .sheet(isPresented: $showRootfsManagement) {
             NavigationStack {

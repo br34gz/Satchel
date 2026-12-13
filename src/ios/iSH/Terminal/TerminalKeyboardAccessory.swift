@@ -32,9 +32,16 @@ struct TerminalKeyboardAccessory: View {
     /// (clears selection before feeding bytes to the emulator).
     var onPaste: () -> Void = {}
 
+    /// [Satchel] Ask a model for a command. nil hides the button.
+    var onAsk: (() -> Void)? = nil
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
+                // [Satchel] First in the row, where it is seen.
+                if let onAsk {
+                    QuickCommandButton(label: AppLocalized("Ask"), icon: "sparkles", action: onAsk)
+                }
                 // Keyboard toggle — shows/hides the software keyboard.
                 // The label reflects actual software keyboard visibility.
                 // When keyboard is hidden but input view is first responder
@@ -104,6 +111,12 @@ struct TerminalKeyboardAccessory: View {
                     sendArrow(.right)
                 }
 
+                // [Satchel] Symbols that are several taps away on the phone
+                // keyboard and in nearly every command.
+                ForEach(["|", "/", "-", "~", "*", "&", ">"], id: \.self) { symbol in
+                    SatchelSymbolKey(symbol: symbol) { onInput(Data(symbol.utf8)) }
+                }
+
                 // Common control keys
                 QuickCommandButton(label: "C-c", icon: "xmark.circle") {
                     onInput(Data([0x03])) // Ctrl+C
@@ -141,5 +154,25 @@ struct TerminalKeyboardAccessory: View {
         case .left:  code = 0x44
         }
         onInput(Data([0x1B, 0x5B, code]))
+    }
+}
+
+/// [Satchel] A key that types one symbol.
+struct SatchelSymbolKey: View {
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: symbol)
+                .font(.system(.callout, design: .monospaced).weight(.semibold))
+                .frame(minWidth: 22)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(Color(white: 0.25))
+                .foregroundColor(.green)
+                .cornerRadius(6)
+        }
+        .accessibilityLabel(Text(verbatim: symbol))
     }
 }
