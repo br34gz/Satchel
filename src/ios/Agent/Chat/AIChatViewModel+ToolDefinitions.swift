@@ -274,6 +274,27 @@ extension AIChatViewModel {
     /// the maximum), with a defensive prefix(200) here in case a definition
     /// reached storage through some path that skipped the clamp.
     @MainActor
+    /// [Satchel] What `model_choice` stands for on this device right now, read
+    /// from the user's settings each turn, and when handing work off pays.
+    private static func satchelHandOffLines(_ store: ProviderConfigStore) -> [String] {
+        func name(_ groupId: String?) -> String? {
+            guard let groupId, let group = store.group(for: groupId) else { return nil }
+            return group.memberEntryIds.lazy.compactMap { store.entry(for: $0) }.first?.model.displayName
+        }
+        var lines = ["Models for handed-off work (model_choice), as the user has set them:"]
+        lines.append("- same_as_me: the model you are running on now.")
+        if let strong = name(store.defaultPrimaryGroupId) {
+            lines.append("- default_model: \(strong). For work that needs more capability than you have.")
+        }
+        if let light = name(store.defaultSubGroupId) {
+            lines.append("- sub_model: \(light). The user chose this model for routine work, so for a task that is mechanical, well-bounded and easy to check (gathering files, converting formats, fixed commands, lookups, repetitive edits) use sub_model rather than same_as_me. This replaces the tool's advice to default to same_as_me for that kind of task only. Read its result before relying on it.")
+        } else {
+            lines.append("- sub_model: not set, so it behaves as same_as_me.")
+        }
+        lines.append("Hand work off when it is bulky or can run alongside other parts of the job; do small steps yourself, since each hand-off costs a full model run.")
+        return lines
+    }
+
     static func subAgentRosterSection() -> String {
         let roster = SubAgentStore.shared.subAgents
         guard !roster.isEmpty else { return "" }
@@ -285,13 +306,15 @@ extension AIChatViewModel {
             let model: String
             if let gid = def.modelGroupId, let group = store.group(for: gid) {
                 // Pinned by the user: model_choice does not apply to this one.
-                model = "fixed — \(group.name)"
+                let fixed = group.memberEntryIds.lazy.compactMap { store.entry(for: $0) }.first?.model.displayName
+                model = "fixed — \(SatchelModels.isSolo(gid) ? (fixed ?? group.name) : group.name)"
             } else {
                 model = "Auto — you choose with model_choice"
             }
             lines.append("- \(def.name) — \(desc) Model: \(model).")
         }
         lines.append("Prefer a specific sub agent when its description matches; otherwise use the general one.")
+        lines.append(contentsOf: satchelHandOffLines(store))
         return lines.joined(separator: "\n") + "\n"
     }
 }

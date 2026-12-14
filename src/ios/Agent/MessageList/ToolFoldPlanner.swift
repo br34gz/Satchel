@@ -360,6 +360,7 @@ extension ToolFoldPlanner {
     static let settingsKey = "chat.foldConsecutiveTools"
 
     static var isEnabled: Bool {
-        (UserDefaults.standard.object(forKey: settingsKey) as? Bool) ?? true
+        if SatchelUI.keepsWorkingLine { return true }
+        return (UserDefaults.standard.object(forKey: settingsKey) as? Bool) ?? true
     }
 }

@@ -137,7 +137,7 @@ struct BridgedAssistantBlockV3: View {
                     // long-press switches "Expand Thinking While Streaming".
                     // Added to this cell's menu rather than a nested one inside
                     // ThinkingBlockView, which would compete for the same press.
-                    if case .thinking = block.kind {
+                    if case .thinking = block.kind, !SatchelUI.keepsWorkingLine {
                         Divider()
                         Toggle(isOn: ThinkingAutoExpand.binding(liveBlock: { [bridge, message, block] in
                             bridge.isActiveMessage && message.blocks.last?.id == block.id ? block : nil

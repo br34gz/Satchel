@@ -1033,7 +1033,12 @@ final class ThinkingHitchMonitor {
 /// long-press menu. One owner for the key and its default.
 enum ThinkingAutoExpand {
     static let key = "chat.autoExpandThinking"
-    static var isOn: Bool { (UserDefaults.standard.object(forKey: key) as? Bool) ?? true }
+    static var isOn: Bool {
+        // [Satchel] Thinking stays closed while a model works: the working
+        // line says it is thinking, and the block can be opened by hand.
+        if SatchelUI.keepsWorkingLine { return false }
+        return (UserDefaults.standard.object(forKey: key) as? Bool) ?? true
+    }
 
     /// Menu toggle. `get` runs when the menu opens, so the checkmark is never
     /// stale and no cell has to observe the setting. `liveBlock` is asked at

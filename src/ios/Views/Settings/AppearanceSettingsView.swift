@@ -387,7 +387,9 @@ struct AppearanceSettingsView: View {
             // block opens expanded (historical behavior, default) or stays
             // collapsed. Only affects the streaming auto-expand; manual taps
             // always work either way.
-            if page == .chat {
+            // [Satchel] No longer a choice: thinking stays closed (see
+            // ThinkingAutoExpand.isOn).
+            if page == .chat, !SatchelUI.keepsWorkingLine {
             Section {
                 Toggle(AppLocalized("Expand Thinking While Streaming"), isOn: $autoExpandThinking)
             } header: {
@@ -399,7 +401,9 @@ struct AppearanceSettingsView: View {
 
             // [T-fold-consecutive-tools] Fold a run of 3+ tool calls that a
             // reply follows into one "Ran N tools" line.
-            if page == .chat {
+            // [Satchel] No longer a choice: the steady working line depends on
+            // steps being kept to one line (see ToolFoldPlanner.isEnabled).
+            if page == .chat, !SatchelUI.keepsWorkingLine {
             Section {
                 Toggle(AppLocalized("Collapse Steps"), isOn: $foldConsecutiveTools)
                     .onChange(of: foldConsecutiveTools) { _ in
