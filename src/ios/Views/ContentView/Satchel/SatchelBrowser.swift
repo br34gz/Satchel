@@ -637,6 +637,16 @@ private struct SatchelBrowserTab: View {
                 SatchelDriveStrip(driver: driver)
                     .padding(.bottom, 4)
             }
+            // Favourites within reach while the address is being edited on a
+            // page. The start page already shows them, and matches from
+            // history take their place once something is typed.
+            if addressFocused, !isBlank, !driven, suggestions.isEmpty, !store.favourites.isEmpty {
+                SatchelFavouritesStrip { address in
+                    pool.touchActivity()
+                    manager.loadURL(address)
+                    addressFocused = false
+                }
+            }
             ForEach(suggestions) { entry in
                 Button {
                     pool.touchActivity()
@@ -861,6 +871,48 @@ private struct SatchelLoadingLine: View {
 }
 
 // MARK: - Start page
+
+/// One row of favourite icons, scrolling sideways, shown above the address
+/// bar while it is being edited.
+private struct SatchelFavouritesStrip: View {
+    let open: (String) -> Void
+    @ObservedObject private var store = SatchelBrowserStore.shared
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(store.favourites) { favourite in
+                    Button {
+                        SatchelHaptics.tap()
+                        open(favourite.url)
+                    } label: {
+                        Group {
+                            if let icon = store.icon(for: favourite) {
+                                Image(uiImage: icon)
+                                    .resizable()
+                                    .interpolation(.high)
+                                    .aspectRatio(contentMode: .fit)
+                                    .padding(7)
+                            } else {
+                                Text(verbatim: String(favourite.title.prefix(1)).uppercased())
+                                    .font(.system(size: 17, weight: .bold))
+                                    .foregroundStyle(Color(UIColor.label))
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(UIColor.secondarySystemBackground)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: favourite.title))
+                }
+            }
+            .padding(.horizontal, 10)
+        }
+        .frame(height: 48)
+        .padding(.bottom, 4)
+    }
+}
 
 /// A new tab: recent artifacts to open, then favourites.
 private struct SatchelBrowserStartView: View {
