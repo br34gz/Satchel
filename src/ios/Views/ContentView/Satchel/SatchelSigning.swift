@@ -3,7 +3,8 @@ import Foundation
 /// What this copy of the app was signed to do, read from the provisioning
 /// profile a sideloading tool leaves in the bundle. An App Store or
 /// TestFlight copy has no such file; then nothing is known and nothing is
-/// ruled out.
+/// ruled out. The profile says what the signing allows, which is the most
+/// the app can have; a tool may still have signed it with less.
 enum SatchelSigning {
     /// The profile's entitlements, or nil when there is no profile to read.
     static let entitlements: [String: Any]? = {
