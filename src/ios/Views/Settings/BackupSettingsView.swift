@@ -466,7 +466,7 @@ struct BackupSettingsView: View {
                         let ok = deliveryResults.filter(\.succeeded).count
                         // The local copy is stated explicitly so a user whose
                         // NAS was offline can see the backup still exists.
-                        Text("Saved in Minis ▸ Backups, and copied to \(ok) of \(deliveryResults.count) selected folder(s).")
+                        Text("Saved in Satchel ▸ Backups, and copied to \(ok) of \(deliveryResults.count) selected folder(s).")
                     }
                 }
             }

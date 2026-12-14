@@ -49,7 +49,7 @@ struct WebLoadError: Equatable {
              (NSURLErrorDomain, NSURLErrorDNSLookupFailed):
             title = AppLocalized("Cannot Open Page")
             message = host.map {
-                AppLocalized("Minis can’t open the page because it can’t find the server “\($0)”.")
+                AppLocalized("Satchel can’t open the page because it can’t find the server “\($0)”.")
             } ?? AppLocalized("Satchel can’t open the page because it can’t find the server.")
             systemImage = "wifi.exclamationmark"
 
@@ -82,7 +82,7 @@ struct WebLoadError: Equatable {
              (NSURLErrorDomain, NSURLErrorClientCertificateRequired):
             title = AppLocalized("This Connection Is Not Private")
             message = host.map {
-                AppLocalized("Minis can’t verify the identity of the server “\($0)”.")
+                AppLocalized("Satchel can’t verify the identity of the server “\($0)”.")
             } ?? AppLocalized("Satchel can’t verify the identity of the server.")
             systemImage = "lock.slash"
 

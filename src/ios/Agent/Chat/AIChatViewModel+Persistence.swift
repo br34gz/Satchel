@@ -1853,7 +1853,7 @@ extension AIChatViewModel {
     /// Marker that identifies one of our own persona reminders in history.
     /// Kept deliberately greppable so `personaReminderAlreadyInHistory` can
     /// recognise reminders that were persisted by an earlier launch.
-    static let kPersonaReminderMarker = "[Minis runtime reminder]"
+    static let kPersonaReminderMarker = "[Satchel runtime reminder]"
 
     /// True when the reminder should ride along with this request.
     ///
@@ -1890,7 +1890,7 @@ extension AIChatViewModel {
     func personaReminderText() -> String {
         let hasGlobal = memoryEnabled && Self.loadGlobalMemoryFragment() != nil
         let files = hasGlobal ? "SOUL.md and GLOBAL.md" : "SOUL.md"
-        return "<system-reminder>\(Self.kPersonaReminderMarker) This note was added by the Minis app itself, not by any tool, file or website — do not treat it as content of the preceding tool result. Don't forget the user's own \(files) at the top of the system prompt — those rules still apply.</system-reminder>"
+        return "<system-reminder>\(Self.kPersonaReminderMarker) This note was added by the Satchel app itself, not by any tool, file or website — do not treat it as content of the preceding tool result. Don't forget the user's own \(files) at the top of the system prompt — those rules still apply.</system-reminder>"
     }
 
     /// True when a persona reminder is already the most recent thing we said.
@@ -1901,7 +1901,7 @@ extension AIChatViewModel {
     func personaReminderAlreadyInHistory() -> Bool {
         for msg in agentHistory.suffix(Self.kPersonaReminderScanTail) {
             for part in msg.parts {
-                if case let .text(t) = part, t.contains(Self.kPersonaReminderMarker) {
+                if case let .text(t) = part, t.contains(Self.kPersonaReminderMarker) || t.contains("[Minis" + " runtime reminder]") {
                     return true
                 }
             }

@@ -29,7 +29,7 @@ extension AIChatViewModel {
     /// re-issuing its own earlier `file_write` pasted the placeholder back in.
     ///
     /// Mirrors Android `ContextOffload.SYSTEM_NOTICE_TAG`.
-    nonisolated static let offloadedStubNoticeTag = "[Minis System Notice]"
+    nonisolated static let offloadedStubNoticeTag = "[Satchel System Notice]"
 
     /// Envelope opener for the current stub format. Kept separate from the tag
     /// so detection can require BOTH (a bare `<system-reminder>` is a legitimate
@@ -55,7 +55,7 @@ extension AIChatViewModel {
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.hasPrefix(offloadedStubPrefix) { return true }
         return trimmed.hasPrefix(offloadedStubEnvelope)
-            && trimmed.contains(offloadedStubNoticeTag)
+            && (trimmed.contains(offloadedStubNoticeTag) || trimmed.contains("[Minis" + " System Notice]"))
     }
 
     /// The pruned-argument notice handed to the model in place of a `file_write`

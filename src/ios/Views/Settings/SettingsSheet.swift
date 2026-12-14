@@ -86,9 +86,9 @@ struct SettingsSheet: View {
                             .listItemTint(Color(UIColor.label))
                     }
                 } header: {
-                    Text("LLM Providers")
+                    Text("Models and Providers")
                 } footer: {
-                    Text("Configure which models the agent uses, manage API keys & OAuth for each provider, and create model groups for fallback or load balancing.")
+                    Text("Add providers and sign in to them, pin the models you use and choose the ones for handed-off work, and see what you have used.")
                 }
 
                 // [Satchel] How the app looks, and how a chat behaves.

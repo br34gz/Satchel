@@ -80,7 +80,7 @@ enum SatchelSettingsPage: String, Hashable, CaseIterable, Identifiable {
     var keywords: String {
         switch self {
         case .providers: return "api key oauth opencode openai anthropic model provider login account"
-        case .modelGroups: return "pinned models default model thinking fallback groups order"
+        case .modelGroups: return "pinned models default model thinking fallback groups order sub agent light work hard work handed off delegate cheap strong planning"
         case .tokenUsage: return "tokens cost spend statistics"
         case .appearance: return "theme dark light font size text size language reading font serif"
         case .chat: return "return key send newline keep screen awake screen saver auto-focus keyboard "
