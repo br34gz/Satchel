@@ -108,6 +108,43 @@ final class SatchelModels: ObservableObject {
         }
     }
 
+    // MARK: One model where the app wants a group
+    //
+    // Sub agents, delegated work, titles and voice tidying are all built on
+    // groups. To let one exact model be chosen for them, each such model gets
+    // a group of its own, holding only it. These are kept out of the Model
+    // Groups screen: the user chose a model, not a group.
+
+    static let soloPrefix = "satchel-model-"
+
+    static func isSolo(_ groupId: String) -> Bool { groupId.hasPrefix(soloPrefix) }
+
+    /// The one-model group for `entry`, made if it is not there yet.
+    func soloGroupId(for entry: ModelEntry) -> String {
+        let id = Self.soloPrefix + entry.id
+        let store = ProviderConfigStore.shared
+        if store.group(for: id) == nil {
+            store.addGroup(ModelGroup(id: id, name: entry.model.displayName,
+                                      memberEntryIds: [entry.id], strategy: .fallback))
+        }
+        return id
+    }
+
+    /// The model a group id stands for, when it is a one-model group.
+    func soloEntry(for groupId: String?) -> ModelEntry? {
+        guard let groupId, Self.isSolo(groupId),
+              let member = ProviderConfigStore.shared.group(for: groupId)?.memberEntryIds.first else { return nil }
+        return ProviderConfigStore.shared.entry(for: member)
+    }
+
+    /// What to call a group choice in a settings row.
+    func label(forGroup groupId: String?, none: String) -> String {
+        guard let groupId else { return none }
+        if let entry = soloEntry(for: groupId) { return entry.model.displayName }
+        if groupId == Self.groupId { return "Top Pinned Model" }
+        return ProviderConfigStore.shared.group(for: groupId)?.name ?? none
+    }
+
     func move(from source: IndexSet, to destination: Int) {
         var shown = pinnedEntries().map(\.id)
         shown.move(fromOffsets: source, toOffset: destination)

@@ -359,6 +359,38 @@ struct SatchelModelsSettingsView: View {
 
             Section {
                 NavigationLink {
+                    SatchelModelChooser(title: "Light Work", noneTitle: "Same as the Chat",
+                                        noneDetail: "No separate model. Light work runs on the chat's own model.",
+                                        noneGroupId: nil,
+                                        groupId: Binding(get: { store.defaultSubGroupId },
+                                                         set: { store.defaultSubGroupId = $0 }))
+                } label: {
+                    LabeledContent("Light Work") {
+                        Text(verbatim: models.label(forGroup: store.defaultSubGroupId, none: "Same as the Chat"))
+                    }
+                }
+                NavigationLink {
+                    SatchelModelChooser(title: "Hard Work", noneTitle: "Top Pinned Model",
+                                        noneDetail: "Follows the first model in your pinned list.",
+                                        noneGroupId: SatchelModels.groupId,
+                                        groupId: Binding(get: { store.defaultPrimaryGroupId },
+                                                         set: { newValue in
+                                                             if newValue == SatchelModels.groupId { models.adoptAsDefault() }
+                                                             store.defaultPrimaryGroupId = newValue
+                                                         }))
+                } label: {
+                    LabeledContent("Hard Work") {
+                        Text(verbatim: models.label(forGroup: store.defaultPrimaryGroupId, none: "Top Pinned Model"))
+                    }
+                }
+            } header: {
+                Text("Handed-Off Work")
+            } footer: {
+                Text("When a model hands part of a job to a sub agent, it can ask for a lighter model for simple, checkable work, or a stronger one for hard reasoning. These are the models it gets. Otherwise the sub agent runs on the chat's own model. Light Work is also used to name chats and tidy voice input. A sub agent you have given its own model, in Settings under Sub Agents, always uses that.")
+            }
+
+            Section {
+                NavigationLink {
                     ModelGroupsView()
                 } label: {
                     Label("Model Groups", systemImage: "square.stack.3d.up")
@@ -371,5 +403,105 @@ struct SatchelModelsSettingsView: View {
         }
         .navigationTitle("Models")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+// MARK: - Choosing one model for a job
+
+/// Picks one exact model where the app underneath wants a group: pinned
+/// models first, then every other model by provider. The choice is stored as
+/// that model's own one-model group.
+struct SatchelModelChooser: View {
+    let title: String
+    /// The choice that names no model, such as "Auto" or "Same as the Chat".
+    let noneTitle: String
+    let noneDetail: String
+    /// What the no-model choice stores.
+    let noneGroupId: String?
+    @Binding var groupId: String?
+    @ObservedObject private var store = ProviderConfigStore.shared
+    @ObservedObject private var models = SatchelModels.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let chosen = models.soloEntry(for: groupId)
+        let pinned = models.pinnedEntries()
+        List {
+            if needle.isEmpty {
+                Section {
+                    row(title: noneTitle, detail: noneDetail, selected: groupId == noneGroupId) {
+                        groupId = noneGroupId
+                    }
+                    // A group set up the old way stays chosen until changed.
+                    if let groupId, groupId != noneGroupId, !SatchelModels.isSolo(groupId),
+                       let group = store.group(for: groupId) {
+                        row(title: group.name, detail: "A model group", selected: true) {}
+                    }
+                }
+                if !pinned.isEmpty {
+                    Section {
+                        ForEach(pinned) { entry in
+                            row(title: entry.model.displayName, detail: nil, selected: entry.id == chosen?.id) {
+                                groupId = models.soloGroupId(for: entry)
+                            }
+                        }
+                    } header: {
+                        Text("Pinned Models")
+                    }
+                }
+            }
+            ForEach(models.sections(), id: \.provider.id) { section in
+                let entries = section.entries.filter { entry in
+                    (needle.isEmpty && !pinned.contains { $0.id == entry.id })
+                        || (!needle.isEmpty && entry.model.displayName.localizedCaseInsensitiveContains(needle))
+                }
+                if !entries.isEmpty {
+                    Section {
+                        ForEach(entries) { entry in
+                            row(title: entry.model.displayName, detail: nil, selected: entry.id == chosen?.id) {
+                                groupId = models.soloGroupId(for: entry)
+                            }
+                        }
+                    } header: {
+                        Text(verbatim: section.provider.label)
+                    }
+                }
+            }
+        }
+        .searchable(text: $query, prompt: "Search models")
+        .navigationTitle(Text(verbatim: title))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(title: String, detail: String?, selected: Bool, pick: @escaping () -> Void) -> some View {
+        Button {
+            SatchelHaptics.tap()
+            pick()
+            dismiss()
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .foregroundStyle(Color(UIColor.label))
+                        .lineLimit(1)
+                    if let detail {
+                        Text(verbatim: detail)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                if selected {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

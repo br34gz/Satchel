@@ -127,7 +127,9 @@ struct HelperSettingsView: View {
     }
 
     private func modelLabel(_ def: SubAgentDefinition) -> String {
-        if let gid = def.modelGroupId, let g = ProviderConfigStore.shared.group(for: gid) { return g.name }
+        if let gid = def.modelGroupId, ProviderConfigStore.shared.group(for: gid) != nil {
+            return SatchelModels.shared.label(forGroup: gid, none: AppLocalized("Auto"))
+        }
         return AppLocalized("Auto")
     }
 
@@ -246,10 +248,15 @@ struct SubAgentEditorView: View {
                 }
 
                 Section {
-                    Picker(AppLocalized("Model"), selection: $modelGroupId) {
-                        Text(AppLocalized("Auto")).tag(String?.none)
-                        ForEach(providerStore.config.modelGroups) { group in
-                            Text(group.name).tag(String?.some(group.id))
+                    // [Satchel] One exact model, chosen like anywhere else,
+                    // in place of a list of groups.
+                    NavigationLink {
+                        SatchelModelChooser(title: "Model", noneTitle: "Auto",
+                                            noneDetail: "Chosen for each task: the chat's model, or your Light Work or Hard Work model.",
+                                            noneGroupId: nil, groupId: $modelGroupId)
+                    } label: {
+                        LabeledContent(AppLocalized("Model")) {
+                            Text(verbatim: SatchelModels.shared.label(forGroup: modelGroupId, none: AppLocalized("Auto")))
                         }
                     }
                 } header: {

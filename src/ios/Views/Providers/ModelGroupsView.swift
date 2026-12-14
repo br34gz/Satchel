@@ -38,7 +38,9 @@ struct ModelGroupsView: View {
 
             if !store.modelGroups.isEmpty {
                 Section {
-                    ForEach(store.modelGroups) { group in
+                    // [Satchel] One-model groups stand for a model the user
+                    // chose somewhere; they are not groups to manage here.
+                    ForEach(store.modelGroups.filter { !SatchelModels.isSolo($0.id) }) { group in
                         NavigationLink {
                             ModelGroupDetailView(groupId: group.id)
                         } label: {
