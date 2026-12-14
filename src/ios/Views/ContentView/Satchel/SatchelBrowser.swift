@@ -590,6 +590,17 @@ private struct SatchelBrowserTab: View {
                 }
                 BrowserLoadErrorOverlay(manager: manager)
             }
+            // Editing the address on a page: the page is covered and the
+            // favourites are laid out to pick from. The start page already
+            // shows them.
+            if addressFocused, !isBlank, !driven {
+                SatchelFavouritesCover(showsFavourites: suggestions.isEmpty, open: { address in
+                    pool.touchActivity()
+                    manager.loadURL(address)
+                    addressFocused = false
+                }, onDismiss: { addressFocused = false })
+                .transition(.opacity)
+            }
             if manager.isLoading {
                 SatchelLoadingLine()
             }
@@ -636,16 +647,6 @@ private struct SatchelBrowserTab: View {
             if driven {
                 SatchelDriveStrip(driver: driver)
                     .padding(.bottom, 4)
-            }
-            // Favourites within reach while the address is being edited on a
-            // page. The start page already shows them, and matches from
-            // history take their place once something is typed.
-            if addressFocused, !isBlank, !driven, suggestions.isEmpty, !store.favourites.isEmpty {
-                SatchelFavouritesStrip { address in
-                    pool.touchActivity()
-                    manager.loadURL(address)
-                    addressFocused = false
-                }
             }
             ForEach(suggestions) { entry in
                 Button {
@@ -872,45 +873,88 @@ private struct SatchelLoadingLine: View {
 
 // MARK: - Start page
 
-/// One row of favourite icons, scrolling sideways, shown above the address
-/// bar while it is being edited.
-private struct SatchelFavouritesStrip: View {
+/// Covers the page while its address is being edited, with the favourites
+/// to pick from: an icon and a short name each, so two from one site can be
+/// told apart.
+private struct SatchelFavouritesCover: View {
+    /// False once something is typed: matches from history take over.
+    let showsFavourites: Bool
     let open: (String) -> Void
+    let onDismiss: () -> Void
     @ObservedObject private var store = SatchelBrowserStore.shared
 
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6, alignment: .top), count: 5)
+
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(store.favourites) { favourite in
-                    Button {
-                        SatchelHaptics.tap()
-                        open(favourite.url)
-                    } label: {
-                        Group {
-                            if let icon = store.icon(for: favourite) {
-                                Image(uiImage: icon)
-                                    .resizable()
-                                    .interpolation(.high)
-                                    .aspectRatio(contentMode: .fit)
-                                    .padding(7)
-                            } else {
-                                Text(verbatim: String(favourite.title.prefix(1)).uppercased())
-                                    .font(.system(size: 17, weight: .bold))
-                                    .foregroundStyle(Color(UIColor.label))
+        ZStack(alignment: .top) {
+            Color(UIColor.systemBackground)
+                .contentShape(Rectangle())
+                .onTapGesture { onDismiss() }
+            if showsFavourites, !store.favourites.isEmpty {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Favourites")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(Color(UIColor.label))
+                            .padding(.horizontal, 12)
+                        LazyVGrid(columns: columns, spacing: 16) {
+                            ForEach(store.favourites) { favourite in
+                                tile(favourite)
                             }
                         }
-                        .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
                             .fill(Color(UIColor.secondarySystemBackground)))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: favourite.title))
+                    .padding(.horizontal, 14)
+                    .padding(.top, 22)
+                    .padding(.bottom, 20)
                 }
+            } else if showsFavourites {
+                Text("No favourites yet. Open a page, then choose Favourite from the menu.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(32)
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, 10)
         }
-        .frame(height: 48)
-        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func tile(_ favourite: SatchelFavourite) -> some View {
+        Button {
+            SatchelHaptics.tap()
+            open(favourite.url)
+        } label: {
+            VStack(spacing: 6) {
+                Group {
+                    if let icon = store.icon(for: favourite) {
+                        Image(uiImage: icon)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .padding(8)
+                    } else {
+                        Text(verbatim: String(favourite.title.prefix(1)).uppercased())
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundStyle(Color(UIColor.label))
+                    }
+                }
+                .frame(width: 54, height: 54)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color(UIColor.tertiarySystemBackground)))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(Color(UIColor.separator).opacity(0.5), lineWidth: 0.5))
+                Text(verbatim: favourite.title)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color(UIColor.secondaryLabel))
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: favourite.title))
     }
 }
 
