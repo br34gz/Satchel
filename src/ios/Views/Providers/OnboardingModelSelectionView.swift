@@ -98,6 +98,10 @@ struct OnboardingModelSelectionView: View {
                             }
                         } header: {
                             Text(instance.label)
+                        } footer: {
+                            if SatchelUI.usesPinnedModels, instanceId == instanceIds.last {
+                                Text("The models you tick are pinned: they are the short list shown whenever you choose a model, in the order you tick them. Every other model stays available under More Models. You can change this later in Settings, under Models.")
+                            }
                         }
                     }
                 }
@@ -105,14 +109,14 @@ struct OnboardingModelSelectionView: View {
             }
         }
         .searchable(text: $searchText, prompt: "Filter models")
-        .navigationTitle("Select Models")
+        .navigationTitle(SatchelUI.usesPinnedModels ? "Pin Your Models" : "Select Models")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Skip") { dismiss() }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Next") { createGroupAndDismiss() }
+                Button(SatchelUI.usesPinnedModels ? "Done" : "Next") { createGroupAndDismiss() }
                     .disabled(selectedModelEntryIds.isEmpty)
             }
         }
@@ -231,6 +235,14 @@ struct OnboardingModelSelectionView: View {
     }
 
     private func createGroupAndDismiss() {
+        // [Satchel] The models chosen here are the pinned models: the short
+        // list every model picker shows first, in the order they were tapped.
+        if SatchelUI.usesPinnedModels {
+            SatchelModels.shared.pin(selectedModelEntryIds)
+            SatchelModels.shared.adoptAsDefault()
+            dismiss()
+            return
+        }
         let group = ModelGroup(
             name: "Default Models",
             memberEntryIds: selectedModelEntryIds,

@@ -85,6 +85,29 @@ final class SatchelModels: ObservableObject {
         save()
     }
 
+    /// Pins several models at once, in the order given, after any already
+    /// pinned. Used when models are chosen while setting the app up.
+    func pin(_ ids: [String]) {
+        let fresh = ids.filter { !pinned.contains($0) }
+        guard !fresh.isEmpty else { return }
+        pinned.append(contentsOf: fresh)
+        save()
+    }
+
+    /// Makes sure the group that mirrors the pinned list exists, and that the
+    /// parts of the app still built on groups (sub agents, scheduled tasks,
+    /// "is the app set up yet") use it when they have nothing else.
+    func adoptAsDefault() {
+        let store = ProviderConfigStore.shared
+        if store.group(for: Self.groupId) == nil {
+            store.addGroup(ModelGroup(id: Self.groupId, name: "Pinned",
+                                      memberEntryIds: pinnedEntries().map(\.id), strategy: .fallback))
+        }
+        if store.defaultPrimaryGroupId == nil {
+            store.defaultPrimaryGroupId = Self.groupId
+        }
+    }
+
     func move(from source: IndexSet, to destination: Int) {
         var shown = pinnedEntries().map(\.id)
         shown.move(fromOffsets: source, toOffset: destination)

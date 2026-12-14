@@ -40,7 +40,14 @@ struct CloudSyncSettingsV2View: View {
                 )) {
                     Text("Enable iCloud Sync")
                 }
-                if !statusText.isEmpty {
+                // [Satchel] A copy signed without iCloud can never sync;
+                // say so instead of showing "Starting" for ever.
+                .disabled(!SatchelSigning.allowsCloudSync && !v2Enabled)
+                if !SatchelSigning.allowsCloudSync {
+                    LabeledContent("Status") {
+                        Text("Not Available").foregroundStyle(.secondary)
+                    }
+                } else if !statusText.isEmpty {
                     NavigationLink {
                         SyncMigrationDetailView()
                     } label: {
@@ -50,8 +57,13 @@ struct CloudSyncSettingsV2View: View {
                     }
                 }
             } footer: {
-                Text("Toggle takes effect on next app launch.")
-                    .font(.caption)
+                if SatchelSigning.allowsCloudSync {
+                    Text("Toggle takes effect on next app launch.")
+                        .font(.caption)
+                } else {
+                    Text("This copy of Satchel was signed without iCloud, so it cannot sync chats and settings between devices. Folders you mount from iCloud Drive are not affected. To use sync, sign the app with a profile that includes iCloud and the container iCloud.com.br34gz.satchel.")
+                        .font(.caption)
+                }
             }
 
             if v2Enabled {
