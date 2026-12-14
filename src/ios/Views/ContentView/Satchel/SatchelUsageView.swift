@@ -2,9 +2,10 @@
 //  SatchelUsageView.swift
 //  Satchel
 //
-//  The Usage screen: how much of each OpenCode Go limit is used, straight
-//  from OpenCode's usage endpoint, plus a way into the app's own token
-//  statistics.
+//  The Usage screen: what each provider reports of its own limits (OpenCode
+//  Go's three meters from its usage endpoint, any other provider through the
+//  app's quota adapters), then tokens per model from the app's own record
+//  of every request it sent.
 //
 //  Endpoint (opencode.ai/docs/go): GET https://opencode.ai/inference/go/v1/usage
 //  with the Go API key as a Bearer token. The reply holds three meters,
