@@ -110,6 +110,14 @@ final class SatchelAppStore: ObservableObject {
     /// on and it comes back where it was left.
     private var pages: [String: WKWebView] = [:]
 
+    func appId(showing webView: WKWebView) -> String? {
+        pages.first { $0.value === webView }?.key
+    }
+
+    func pauseSound(_ app: SatchelApp) {
+        if let page = pages[app.id] { SatchelBackgroundAudio.shared.quiet(page) }
+    }
+
     func page(for app: SatchelApp) -> WKWebView {
         if let page = pages[app.id] { return page }
         let configuration = WKWebViewConfiguration()

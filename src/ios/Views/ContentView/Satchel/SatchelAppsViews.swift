@@ -22,6 +22,7 @@ struct SatchelAppsView: View {
     @State private var unfinished: SatchelApp?
     /// The app the user has asked to delete, until they confirm.
     @State private var deleting: SatchelApp?
+    @ObservedObject private var sound = SatchelSound.shared
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
 
@@ -51,6 +52,13 @@ struct SatchelAppsView: View {
                                         editing = app
                                     } label: {
                                         Label("Edit", systemImage: "pencil")
+                                    }
+                                    if sound.apps.contains(app.id) {
+                                        Button {
+                                            store.pauseSound(app)
+                                        } label: {
+                                            Label("Pause Sound", systemImage: "pause.circle")
+                                        }
                                     }
                                     if store.run(for: app) != nil {
                                         Button {
@@ -331,10 +339,21 @@ struct SatchelAppCell: View {
     let app: SatchelApp
     let run: SatchelAppStore.Run?
     let approved: Bool
+    @ObservedObject private var sound = SatchelSound.shared
 
     var body: some View {
         VStack(spacing: 7) {
             SatchelAppIcon(app: app, size: 60)
+                .overlay(alignment: .topTrailing) {
+                    if sound.apps.contains(app.id) {
+                        SatchelSoundBars(height: 11)
+                            .padding(.horizontal, 6)
+                            .frame(height: 22)
+                            .background(Capsule().fill(Color(UIColor.systemBackground)))
+                            .overlay(Capsule().stroke(Color.accentColor.opacity(0.5), lineWidth: 1))
+                            .offset(x: 8, y: -7)
+                    }
+                }
             Text(verbatim: app.name)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color(UIColor.label))
