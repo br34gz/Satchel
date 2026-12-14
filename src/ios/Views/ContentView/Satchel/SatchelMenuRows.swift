@@ -90,21 +90,52 @@ struct SatchelMenuSection: View {
     @ObservedObject private var apps = SatchelAppStore.shared
     @ObservedObject private var sound = SatchelSound.shared
 
+    /// The rows used less often sit under "More". The choice is kept.
+    @AppStorage("satchel.menu.showsMore") private var showsMore = false
+
     var body: some View {
         Section {
-            SatchelMenuRow(title: "Projects", systemImage: "folder", action: .openProjects, channel: channel)
-            SatchelMenuRow(title: "Artifacts", systemImage: "square.grid.2x2", action: .openArtifacts, channel: channel)
+            // The three on top carry what is live: running apps and sound.
             SatchelMenuRow(title: "Apps", systemImage: "app.badge", action: .openApps, channel: channel,
                            detail: apps.runningCount > 0 ? "\(apps.runningCount) running" : nil,
                            sound: !sound.apps.isEmpty,
                            onQuiet: { SatchelBackgroundAudio.shared.quiet(apps: true) })
-            SatchelMenuRow(title: "Usage", systemImage: "gauge.with.dots.needle.33percent", action: .openUsage, channel: channel,
-                           detail: usage.highestPercent.map { "\($0)%" })
-                .onAppear { usage.refreshIfStale() }
-            SatchelMenuRow(title: "Terminal", systemImage: "terminal", action: .openTerminal, channel: channel)
             SatchelMenuRow(title: "Browser", systemImage: "globe", action: .openBrowser, channel: channel,
                            sound: sound.browser,
                            onQuiet: { SatchelBackgroundAudio.shared.quiet(apps: false) })
+            SatchelMenuRow(title: "Projects", systemImage: "folder", action: .openProjects, channel: channel)
+            if showsMore {
+                SatchelMenuRow(title: "Artifacts", systemImage: "square.grid.2x2", action: .openArtifacts, channel: channel)
+                SatchelMenuRow(title: "Terminal", systemImage: "terminal", action: .openTerminal, channel: channel)
+                SatchelMenuRow(title: "Usage", systemImage: "gauge.with.dots.needle.33percent", action: .openUsage, channel: channel,
+                               detail: usage.highestPercent.map { "\($0)%" })
+                    .onAppear { usage.refreshIfStale() }
+            }
+            Button {
+                SatchelHaptics.tap()
+                withAnimation(.easeInOut(duration: 0.2)) { showsMore.toggle() }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 17))
+                        .foregroundStyle(Color(UIColor.secondaryLabel))
+                        .frame(width: 26)
+                    Text(showsMore ? "Less" : "More")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Color(UIColor.secondaryLabel))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color(UIColor.tertiaryLabel))
+                        .rotationEffect(.degrees(showsMore ? 180 : 0))
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowSeparator(.hidden)
+            .accessibilityHint(Text(showsMore ? "Hides Artifacts, Terminal and Usage" : "Shows Artifacts, Terminal and Usage"))
         }
     }
 }
