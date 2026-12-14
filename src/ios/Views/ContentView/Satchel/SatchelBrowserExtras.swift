@@ -393,6 +393,12 @@ struct SatchelAddon: Identifiable, Equatable {
     var contacts: [String] = []
     var script: String
     var style: String
+    /// The script runs before the page's own scripts ("start") instead of
+    /// once the page's structure exists. Needed to change what the page's
+    /// code sees; the page has no body yet at that point.
+    var runsAtStart = false
+    /// Also applied inside frames within the page, such as embedded players.
+    var allFrames = false
 
     var sitesText: String {
         matches.contains("*") || matches.isEmpty ? "All sites" : matches.joined(separator: ", ")
@@ -459,7 +465,9 @@ final class SatchelAddonStore: ObservableObject {
                 matches: info["matches"] as? [String] ?? ["*"],
                 contacts: info["contacts"] as? [String] ?? [],
                 script: script,
-                style: style))
+                style: style,
+                runsAtStart: (info["runAt"] as? String)?.lowercased() == "start",
+                allFrames: info["allFrames"] as? Bool ?? false))
         }
         addons = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
@@ -475,6 +483,8 @@ final class SatchelAddonStore: ObservableObject {
             hasher.combine(addon.script)
             hasher.combine(addon.style)
             hasher.combine(addon.matches)
+            hasher.combine(addon.runsAtStart)
+            hasher.combine(addon.allFrames)
         }
         return hasher.finalize()
     }
@@ -482,6 +492,7 @@ final class SatchelAddonStore: ObservableObject {
     func setEnabled(_ addon: SatchelAddon, _ on: Bool) {
         if on { enabled.insert(addon.id) } else { enabled.remove(addon.id) }
         UserDefaults.standard.set(Array(enabled), forKey: SatchelBrowserKeys.enabledAddons)
+        installEverywhere()
     }
 
     func delete(_ addon: SatchelAddon) {
@@ -490,25 +501,108 @@ final class SatchelAddonStore: ObservableObject {
         reload()
     }
 
-    /// Runs the switched-on add-ons that apply to the page now in `webView`.
-    /// Each runs once per page: a second call on the same page does nothing.
-    func run(on webView: WKWebView, address: String) {
+    // MARK: Applying add-ons
+    //
+    // Add-ons are installed into each tab as user scripts, which WebKit
+    // itself runs for every page the tab loads, before the page's own
+    // scripts and whether or not the tab is on screen. Running them from the
+    // app after a page had appeared (the first design) was a race: the same
+    // add-on could land before a page's code one time and after it the next.
+
+    /// Marks a user script as one of ours, so the set can be replaced
+    /// without touching the scripts other parts of the app installed.
+    private static let scriptTag = "/*satchel-addon*/"
+    private let installed = NSMapTable<WKUserContentController, NSNumber>.weakToStrongObjects()
+    private let controllers = NSHashTable<WKUserContentController>.weakObjects()
+
+    /// Makes `controller` carry exactly the switched-on add-ons as they are
+    /// now. Cheap to call often: it does nothing when nothing has changed.
+    func install(on controller: WKUserContentController) {
+        controllers.add(controller)
         if Date().timeIntervalSince(lastScan) > 2 { reload() }
+        let now = NSNumber(value: mark)
+        if installed.object(forKey: controller) == now { return }
+        let others = controller.userScripts.filter { !$0.source.hasPrefix(Self.scriptTag) }
+        let had = others.count != controller.userScripts.count
+        let wanted = addons.filter { enabled.contains($0.id) }
+        if had {
+            // There is no way to take one user script out, so the rest are
+            // put back in the order they were in.
+            controller.removeAllUserScripts()
+            for script in others { controller.addUserScript(script) }
+        }
+        for addon in wanted {
+            for source in Self.sources(for: addon) {
+                controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart,
+                                                      forMainFrameOnly: !addon.allFrames))
+            }
+        }
+        installed.setObject(now, forKey: controller)
+    }
+
+    /// Brings every tab's add-ons up to date after a switch or an edit.
+    func installEverywhere() {
+        for controller in controllers.allObjects { install(on: controller) }
+    }
+
+    /// Runs the switched-on add-ons on the page now in `webView`, for a page
+    /// that was already there before an add-on was switched on. Each add-on
+    /// runs once per page however it gets there.
+    func run(on webView: WKWebView, address: String) {
+        install(on: webView.configuration.userContentController)
         for addon in addons where enabled.contains(addon.id) && addon.applies(to: address) {
-            let key = Self.literal(addon.id)
-            var source = "(function(){window.__satchelAddons=window.__satchelAddons||{};"
-            source += "if(window.__satchelAddons[\(key)]){return;}window.__satchelAddons[\(key)]=true;"
-            if !addon.style.isEmpty {
-                source += "var s=document.createElement('style');s.textContent=\(Self.literal(addon.style));"
-                source += "(document.head||document.documentElement).appendChild(s);"
+            for source in Self.sources(for: addon) {
+                webView.evaluateJavaScript(source, completionHandler: nil)
+            }
+        }
+    }
+
+    /// One add-on as scripts that decide for themselves whether this page is
+    /// one of its sites. Styles and code are separate scripts, so a mistake
+    /// in an add-on's code cannot stop its styles from applying.
+    private static func sources(for addon: SatchelAddon) -> [String] {
+        let sites = literal(addon.matches.map { $0.lowercased().replacingOccurrences(of: "*.", with: "") }.joined(separator: "\n"))
+        func opening(_ part: String) -> String {
+            let key = literal(addon.id + part)
+            var head = scriptTag + "\n(function(){"
+            head += "if(location.protocol!=='http:'&&location.protocol!=='https:'){return;}"
+            head += "var sites=\(sites).split('\\n').filter(Boolean),host=location.hostname.toLowerCase();"
+            head += "var ok=!sites.length||sites.indexOf('*')>=0||sites.some(function(s){return host===s||host.slice(-s.length-1)==='.'+s;});"
+            head += "if(!ok){return;}"
+            head += "window.__satchelAddons=window.__satchelAddons||{};"
+            head += "if(window.__satchelAddons[\(key)]){return;}window.__satchelAddons[\(key)]='ran';"
+            return head
+        }
+        var all: [String] = []
+        if !addon.style.isEmpty {
+            // A constructed style sheet first: a page's own rules against
+            // inline styles cannot refuse it. A style element is the fallback,
+            // added as soon as the page has anything to hold it.
+            var source = opening(":style")
+            source += "var css=\(literal(addon.style));"
+            source += "function styled(){try{var sheet=new CSSStyleSheet();sheet.replaceSync(css);"
+            source += "var list=[],now=document.adoptedStyleSheets||[];for(var i=0;i<now.length;i++){list.push(now[i]);}"
+            source += "list.push(sheet);document.adoptedStyleSheets=list;return;}catch(e){}"
+            source += "var el=document.createElement('style');el.textContent=css;"
+            source += "(document.head||document.documentElement).appendChild(el);}"
+            source += "if(document.documentElement){styled();}else{var seen=new MutationObserver(function(){"
+            source += "if(document.documentElement){seen.disconnect();styled();}});seen.observe(document,{childList:true});}"
+            source += "})();"
+            all.append(source)
+        }
+        if !addon.script.isEmpty {
+            let label = addon.id.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+            var source = opening("")
+            source += "function work(){try{\n\(addon.script)\n}catch(e){console.error('Satchel add-on \(label)',e);}}"
+            if addon.runsAtStart {
+                source += "work();"
+            } else {
+                source += "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',work,{once:true});}else{work();}"
             }
             source += "})();"
-            if !addon.script.isEmpty {
-                source += "\n(function(){if(window.__satchelAddons[\(key)]==='ran'){return;}"
-                source += "window.__satchelAddons[\(key)]='ran';try{\n\(addon.script)\n}catch(e){console.error('Satchel add-on',e);}})();"
-            }
-            webView.evaluateJavaScript(source, completionHandler: nil)
+            all.append(source)
         }
+        return all
     }
 
     /// A JavaScript expression for `text`, safe to paste into a script.
@@ -532,6 +626,7 @@ final class SatchelAddonStore: ObservableObject {
     /// when it is on, takes it away when it is off.
     func prepare(_ webView: WKWebView) {
         let controller = webView.configuration.userContentController
+        install(on: controller)
         guard blocksTrackers else {
             if let trackerRules { controller.remove(trackerRules) }
             return

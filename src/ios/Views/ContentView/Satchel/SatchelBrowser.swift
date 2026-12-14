@@ -508,6 +508,7 @@ private struct SatchelBrowserTab: View {
                 addonsMark = addons.mark
             } else {
                 addons.reload()
+                addons.installEverywhere()
                 if addons.mark != addonsMark, !manager.currentURL.isEmpty {
                     manager.reload()
                 }

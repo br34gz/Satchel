@@ -198,6 +198,9 @@ final class BrowserUseManager: NSObject, ObservableObject {
         // every page (minis:// and external http/https) at document start so a
         // print button works even if it fires before the page finishes loading.
         config.userContentController.addUserScript(printBridgeScript())
+        // [Satchel] The user's add-ons, in every tab from its first page,
+        // including tabs a model opens that are never shown.
+        SatchelAddonStore.shared.install(on: config.userContentController)
 
         let vp = resolveViewport(profile: profile, width: viewportWidth, height: viewportHeight)
 

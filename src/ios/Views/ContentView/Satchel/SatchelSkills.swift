@@ -160,17 +160,17 @@ Work in this order, and stop at the first cause you find:
 
     // MARK: addon-builder
 
-    static let addonBuilderVersion = "1.0.0"
+    static let addonBuilderVersion = "1.1.0"
     static let addonBuilder = #"""
 ---
 name: addon-builder
-version: 1.0.0
+version: 1.1.0
 description: Build or change a Satchel browser add-on, a small script and stylesheet that Satchel's browser applies to pages the user visits. Use when the user asks to build, make, change or fix a browser add-on, or mentions /var/minis/shared/addons.
 ---
 
 # Add-on Builder
 
-A Satchel add-on changes pages in Satchel's own browser: it can hide things, restyle a page, or add a small behaviour. It is a script and a stylesheet, nothing more. It cannot block network requests, read other tabs, or run in the background.
+A Satchel add-on changes pages in Satchel's own browser: it can hide things, restyle a page, or add a small behaviour. It is a script and a stylesheet, nothing more. It cannot read other tabs or run in the background, and it has no network filter of its own: it can only change what the page itself does.
 
 ## Before you write anything
 
@@ -189,18 +189,25 @@ A Satchel add-on changes pages in Satchel's own browser: it can hide things, res
   "name": "Hide cookie banners",
   "description": "Removes consent pop-ups when a page loads",
   "matches": ["example.com"],
-  "contacts": []
+  "contacts": [],
+  "runAt": "end",
+  "allFrames": false
 }
 ```
 
   - `matches`: the sites it applies to. A site also covers its subdomains. Use `["*"]` for every site.
   - `contacts`: every server the add-on sends requests to. Empty if it works entirely inside the page. The user is shown this list before switching the add-on on, so it must be complete and true.
+  - `runAt` (optional): `"end"` (the default) runs the script once the page's structure exists. `"start"` runs it before any of the page's own scripts. See "How it runs".
+  - `allFrames` (optional): `true` also applies the add-on inside frames within the page, such as embedded players. Leave it `false` unless the thing to change is inside a frame.
 - `script.js` (optional): JavaScript run on each matching page.
 - `style.css` (optional): CSS added to each matching page.
 
 ## How it runs
 
-- The script runs once per page, as early as the page exists and again when it has finished loading (still once). It does not run before the page's own first scripts.
+- Satchel installs the add-on into the browser itself, so it applies to every page a tab loads, in every tab, without fail and before the page is drawn.
+- The stylesheet is applied first, before anything is shown. It is applied even if the script has a mistake in it.
+- The script runs once per page. With `"runAt": "end"` it runs when the page's structure exists (the DOMContentLoaded moment), so `document.body` and the page's first elements are there. This is right for almost every add-on.
+- With `"runAt": "start"` it runs before the page's own scripts. Use this only when the add-on must change what the page's code sees, for example wrapping `fetch`, `XMLHttpRequest` or `JSON.parse` to drop unwanted data. At that moment `document.body` and `document.head` do not exist: touch the page only from a `DOMContentLoaded` listener or a `MutationObserver`.
 - Pages change after loading. To keep hiding or changing things, use a `MutationObserver`, and keep its work cheap.
 - Sites that change pages without reloading (YouTube, most web apps) do not run the script again. Watch for the change yourself: listen for the site's navigation events or observe the address.
 - Prefer CSS for hiding things: it applies at once and does not flicker. Use `display: none !important`. Hide the outer container, not only the ad inside it, so no empty box is left behind.
