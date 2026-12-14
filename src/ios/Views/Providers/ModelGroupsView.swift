@@ -134,8 +134,11 @@ struct ModelGroupsView: View {
             }
 
             // Agent Loop Models
-            AgentLoopModelsSection(showAddModels: $showAddAgentModels,
-                                   showAddGroups: $showAddAgentGroups)
+            // [Satchel] Lives in Settings, Models now, as plain model choices.
+            if !SatchelUI.usesPinnedModels {
+                AgentLoopModelsSection(showAddModels: $showAddAgentModels,
+                                       showAddGroups: $showAddAgentGroups)
+            }
         }
         .navigationTitle("Model Groups")
         .navigationBarTitleDisplayMode(.inline)

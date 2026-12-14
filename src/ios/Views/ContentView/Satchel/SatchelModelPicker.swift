@@ -407,6 +407,40 @@ struct SatchelModelsSettingsView: View {
             }
 
             Section {
+                let callable = store.agentLoopModelEntryIds.compactMap { store.entry(for: $0) }
+                ForEach(callable) { entry in
+                    Text(verbatim: entry.model.displayName)
+                        .lineLimit(1)
+                }
+                .onDelete { offsets in
+                    let gone = Set(offsets.map { callable[$0].id })
+                    store.agentLoopModelEntryIds.removeAll { gone.contains($0) }
+                }
+                // A group added the old way still counts until it is removed.
+                let groups = store.agentLoopGroupIds.compactMap { store.group(for: $0) }
+                ForEach(groups) { group in
+                    LabeledContent {
+                        Text("Group")
+                    } label: {
+                        Text(verbatim: group.name)
+                    }
+                }
+                .onDelete { offsets in
+                    let gone = Set(offsets.map { groups[$0].id })
+                    store.agentLoopGroupIds.removeAll { gone.contains($0) }
+                }
+                NavigationLink {
+                    SatchelCallableModelsView()
+                } label: {
+                    Label(callable.isEmpty && groups.isEmpty ? "Choose Models" : "Change Models", systemImage: "plus")
+                }
+            } header: {
+                Text("Models a Chat Can Call")
+            } footer: {
+                Text("A chat's model can ask one of these for a single answer in the middle of a job, mostly for something it cannot do itself, such as making an image or reading speech. It can see only the models listed here, so an empty list means it has none to call. This is separate from handing a task to a sub agent, which uses the models above. Swipe to remove.")
+            }
+
+            Section {
                 NavigationLink {
                     ModelGroupsView()
                 } label: {
@@ -520,5 +554,96 @@ struct SatchelModelChooser: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+
+// MARK: - Models a chat can call
+
+/// Ticks the models a chat's own model may call for one answer. Every kind
+/// of model is offered, not only ones that answer in text: image and speech
+/// models are what this is mostly for.
+struct SatchelCallableModelsView: View {
+    @ObservedObject private var store = ProviderConfigStore.shared
+    @ObservedObject private var models = SatchelModels.shared
+    @State private var query = ""
+
+    private var providers: [(provider: ProviderInstance, entries: [ModelEntry])] {
+        store.instances.compactMap { instance in
+            guard instance.isEnabled, instance.hasAnyCredential else { return nil }
+            let entries = store.visibleEntries(for: instance.id)
+                .sorted { $0.model.displayName.localizedCaseInsensitiveCompare($1.model.displayName) == .orderedAscending }
+            return entries.isEmpty ? nil : (instance, entries)
+        }
+    }
+
+    var body: some View {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let chosen = Set(store.agentLoopModelEntryIds)
+        let pinned = models.pinnedEntries()
+        List {
+            if needle.isEmpty, !pinned.isEmpty {
+                Section {
+                    ForEach(pinned) { entry in
+                        row(entry, on: chosen.contains(entry.id))
+                    }
+                    if !pinned.allSatisfy({ chosen.contains($0.id) }) {
+                        Button {
+                            SatchelHaptics.tap()
+                            for entry in pinned { store.addAgentLoopEntry(entry.id) }
+                        } label: {
+                            Label("Add All Pinned Models", systemImage: "pin")
+                        }
+                    }
+                } header: {
+                    Text("Pinned Models")
+                }
+            }
+            ForEach(providers, id: \.provider.id) { section in
+                let entries = section.entries.filter { entry in
+                    (needle.isEmpty && !pinned.contains { $0.id == entry.id })
+                        || (!needle.isEmpty && entry.model.displayName.localizedCaseInsensitiveContains(needle))
+                }
+                if !entries.isEmpty {
+                    Section {
+                        ForEach(entries) { entry in
+                            row(entry, on: chosen.contains(entry.id))
+                        }
+                    } header: {
+                        Text(verbatim: section.provider.label)
+                    }
+                }
+            }
+        }
+        .searchable(text: $query, prompt: "Search models")
+        .navigationTitle("Models a Chat Can Call")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func row(_ entry: ModelEntry, on: Bool) -> some View {
+        Button {
+            SatchelHaptics.tap()
+            if on {
+                store.agentLoopModelEntryIds.removeAll { $0 == entry.id }
+            } else {
+                store.addAgentLoopEntry(entry.id)
+            }
+        } label: {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: entry.model.displayName)
+                        .foregroundStyle(Color(UIColor.label))
+                        .lineLimit(1)
+                    SatchelModelTags(model: entry.model)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(on ? Color.accentColor : Color(UIColor.tertiaryLabel))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
