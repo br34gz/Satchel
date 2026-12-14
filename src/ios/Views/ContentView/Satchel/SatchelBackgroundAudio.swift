@@ -31,10 +31,56 @@ final class SatchelBackgroundAudio {
         })
     }
 
-    /// Called for each page shown in the user's browser.
-    func prepare(_ webView: WKWebView) {
+    // One thing plays at a time. A page that starts playing sound says so,
+    // and whatever is playing on the other side (the browser, or the apps)
+    // is paused and stays paused.
+    static let playingName = "satchelPlaying"
+    private let appPages = NSHashTable<WKWebView>.weakObjects()
+    private let listening = NSHashTable<WKUserContentController>.weakObjects()
+    private let listener = SatchelMediaListener()
+
+    func started(in webView: WKWebView) {
+        let fromApp = appPages.contains(webView)
+        for other in webViews.allObjects where other !== webView && appPages.contains(other) != fromApp {
+            other.evaluateJavaScript(Self.hush, completionHandler: nil)
+            other.pauseAllMediaPlayback(completionHandler: nil)
+        }
+    }
+
+    private static let hush = #"""
+    (function () {
+      if (window.__satchelMedia) { window.__satchelMedia.last = null; }
+      var all = document.querySelectorAll('video, audio');
+      for (var i = 0; i < all.length; i++) { try { all[i].pause(); } catch (e) {} }
+    })();
+    """#
+
+    private static let playingScript = #"""
+    (function () {
+      if (window.__satchelPlaying) { return; }
+      window.__satchelPlaying = true;
+      function tell(e) {
+        var m = e.target;
+        if (!m || m.paused || m.muted || m.volume === 0) { return; }
+        try { window.webkit.messageHandlers.satchelPlaying.postMessage(1); } catch (x) {}
+      }
+      document.addEventListener('playing', tell, true);
+      document.addEventListener('volumechange', tell, true);
+    })();
+    """#
+
+    /// Called for each page shown in the user's browser, and each app's page.
+    func prepare(_ webView: WKWebView, isApp: Bool = false) {
         webViews.add(webView)
+        if isApp { appPages.add(webView) }
         let controller = webView.configuration.userContentController
+        if !listening.contains(controller) {
+            listening.add(controller)
+            controller.add(listener, name: Self.playingName)
+            controller.addUserScript(WKUserScript(source: Self.playingScript, injectionTime: .atDocumentStart,
+                                                  forMainFrameOnly: false))
+            webView.evaluateJavaScript(Self.playingScript, completionHandler: nil)
+        }
         guard isOn, !prepared.contains(controller) else { return }
         prepared.add(controller)
         controller.addUserScript(WKUserScript(source: Self.script, injectionTime: .atDocumentStart,
@@ -66,7 +112,10 @@ final class SatchelBackgroundAudio {
     private static let script = #"""
     (function () {
       if (window.__satchelMedia) { return; }
-      var s = window.__satchelMedia = { away: false, at: 0, last: null };
+      var s = window.__satchelMedia = { away: false, at: 0, last: null, stopped: null, stoppedAt: 0 };
+      // Paused by the user: a pause while the app was in front, more than a
+      // moment before it left. That is never started again.
+      function userStopped(m) { return s.stopped === m && s.at - s.stoppedAt > 800; }
       var real = Object.getOwnPropertyDescriptor(Document.prototype, 'visibilityState');
       function reallyHidden() {
         try { return real && real.get.call(document) === 'hidden'; } catch (e) { return false; }
@@ -80,10 +129,14 @@ final class SatchelBackgroundAudio {
         if (reallyHidden()) { s.away = true; s.at = Date.now(); } else { s.away = false; }
         e.stopImmediatePropagation();
       }, true);
-      document.addEventListener('playing', function (e) { s.last = e.target; }, true);
+      document.addEventListener('playing', function (e) {
+        s.last = e.target;
+        if (s.stopped === e.target) { s.stopped = null; }
+      }, true);
       // A pause in the first seconds after leaving is the system's, not the user's.
       document.addEventListener('pause', function (e) {
         var m = e.target;
+        if (!s.away) { s.stopped = m; s.stoppedAt = Date.now(); return; }
         if (s.away && m === s.last && !m.ended && Date.now() - s.at < 5000) {
           setTimeout(function () { try { var p = m.play(); if (p && p.catch) { p.catch(function () {}); } } catch (x) {} }, 150);
         }
@@ -91,13 +144,23 @@ final class SatchelBackgroundAudio {
       s.leave = function () {
         if (!s.away) { s.away = true; s.at = Date.now(); }
         var m = s.last;
-        if (m && m.paused && !m.ended && Date.now() - s.at < 5000) {
+        if (m && m.paused && !m.ended && !userStopped(m) && Date.now() - s.at < 5000) {
           try { var p = m.play(); if (p && p.catch) { p.catch(function () {}); } } catch (x) {}
         }
       };
       s.back = function () { s.away = false; };
     })();
     """#
+}
+
+/// Hears a page say it has started playing sound.
+@MainActor
+final class SatchelMediaListener: NSObject, WKScriptMessageHandler {
+    func userContentController(_ userContentController: WKUserContentController,
+                               didReceive message: WKScriptMessage) {
+        guard message.name == SatchelBackgroundAudio.playingName, let webView = message.webView else { return }
+        SatchelBackgroundAudio.shared.started(in: webView)
+    }
 }
 
 /// Stops a page zooming in when a text box is tapped.

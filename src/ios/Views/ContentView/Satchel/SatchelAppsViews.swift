@@ -20,6 +20,8 @@ struct SatchelAppsView: View {
     @State private var limited: SatchelApp?
     /// The app the user tapped while a chat is still building it.
     @State private var unfinished: SatchelApp?
+    /// The app the user has asked to delete, until they confirm.
+    @State private var deleting: SatchelApp?
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
 
@@ -58,7 +60,7 @@ struct SatchelAppsView: View {
                                         }
                                     }
                                     Button(role: .destructive) {
-                                        store.delete(app)
+                                        deleting = app
                                     } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
@@ -160,6 +162,18 @@ struct SatchelAppsView: View {
                 }
             } message: {
                 Text("A chat is still working on it, or stopped before it finished. It may not start, or may be missing parts. The chat says when it is ready.")
+            }
+            .alert(
+                Text(verbatim: "Delete " + (deleting?.name ?? "this app") + "?"),
+                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+            ) {
+                Button("Cancel", role: .cancel) { deleting = nil }
+                Button("Delete", role: .destructive) {
+                    if let app = deleting { store.delete(app) }
+                    deleting = nil
+                }
+            } message: {
+                Text("This removes the app and everything in its folder, including anything it has saved. It cannot be undone.")
             }
             // A chat may finish while this screen is up.
             .task {

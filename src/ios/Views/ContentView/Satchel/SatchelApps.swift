@@ -117,7 +117,7 @@ final class SatchelAppStore: ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         let page = WKWebView(frame: .zero, configuration: configuration)
         page.allowsBackForwardNavigationGestures = true
-        SatchelBackgroundAudio.shared.prepare(page)
+        SatchelBackgroundAudio.shared.prepare(page, isApp: true)
         SatchelSteadyZoom.prepare(page, always: true)
         // Belt and braces: a page for this screen is never shown zoomed.
         page.scrollView.maximumZoomScale = 1
