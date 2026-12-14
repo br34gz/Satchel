@@ -25,6 +25,23 @@ struct SatchelModelPicker: View {
         List {
             pinnedSection
             thinkingSection
+            // The model above plans; this one can be handed the routine
+            // parts. Shown here so a second model at work is never a surprise.
+            Section {
+                NavigationLink {
+                    SatchelModelChooser(title: "Routine Work", noneTitle: "Same as the Chat",
+                                        noneDetail: "No separate model. Routine work runs on the chat's own model.",
+                                        noneGroupId: nil,
+                                        groupId: Binding(get: { store.defaultSubGroupId },
+                                                         set: { store.defaultSubGroupId = $0 }))
+                } label: {
+                    LabeledContent("Routine Work") {
+                        Text(verbatim: models.label(forGroup: store.defaultSubGroupId, none: "Same as the Chat"))
+                    }
+                }
+            } footer: {
+                Text("The model sub agents use for routine jobs the chat's model hands off. Applies to every chat.")
+            }
             Section {
                 NavigationLink {
                     SatchelAllModelsView(currentId: current?.id, title: "More Models") { entry in pick(entry) }
@@ -359,13 +376,13 @@ struct SatchelModelsSettingsView: View {
 
             Section {
                 NavigationLink {
-                    SatchelModelChooser(title: "Light Work", noneTitle: "Same as the Chat",
-                                        noneDetail: "No separate model. Light work runs on the chat's own model.",
+                    SatchelModelChooser(title: "Routine Work", noneTitle: "Same as the Chat",
+                                        noneDetail: "No separate model. Routine work runs on the chat's own model.",
                                         noneGroupId: nil,
                                         groupId: Binding(get: { store.defaultSubGroupId },
                                                          set: { store.defaultSubGroupId = $0 }))
                 } label: {
-                    LabeledContent("Light Work") {
+                    LabeledContent("Routine Work") {
                         Text(verbatim: models.label(forGroup: store.defaultSubGroupId, none: "Same as the Chat"))
                     }
                 }
@@ -386,7 +403,7 @@ struct SatchelModelsSettingsView: View {
             } header: {
                 Text("Handed-Off Work")
             } footer: {
-                Text("When a model hands part of a job to a sub agent, it can ask for a lighter model for simple, checkable work, or a stronger one for hard reasoning. These are the models it gets. Otherwise the sub agent runs on the chat's own model. Light Work is also used to name chats and tidy voice input. A sub agent you have given its own model, in Settings under Sub Agents, always uses that.")
+                Text("When a model hands part of a job to a sub agent, it can ask for a lighter model for simple, checkable work, or a stronger one for hard reasoning. These are the models it gets. Otherwise the sub agent runs on the chat's own model. Routine Work is also used to name chats and tidy voice input. A sub agent you have given its own model, in Settings under Sub Agents, always uses that.")
             }
 
             Section {

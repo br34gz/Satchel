@@ -12,6 +12,7 @@
 //  (0-100, share of the limit used) and `resetsAt` (ISO 8601).
 //
 
+import SQLite3
 import SwiftUI
 import UIKit
 
@@ -134,14 +135,25 @@ final class SatchelUsageSummary: ObservableObject {
 
 struct SatchelUsageView: View {
     @StateObject private var model = SatchelUsageModel()
+    @StateObject private var breakdown = SatchelUsageBreakdown()
+    @ObservedObject private var store = ProviderConfigStore.shared
     @Environment(\.dismiss) private var dismiss
+    /// Set by a provider's "open its console" row.
+    @State private var consoleURL: URL?
+
+    /// Providers other than OpenCode Go. Each shows whatever its own service
+    /// reports (a balance, a subscription window), or nothing if it reports
+    /// nothing.
+    private var otherProviders: [ProviderInstance] {
+        store.instances.filter { $0.isEnabled && !$0.isOpenCodeChannel }
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                if !model.hasOpenCodeProvider {
+                if store.instances.filter(\.isEnabled).isEmpty {
                     Section {
-                        Text("Add an OpenCode Go provider in Settings to see its limits here.")
+                        Text("Add a provider in Settings to see its limits and what you have used.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -157,22 +169,17 @@ struct SatchelUsageView: View {
                         }
                     }
                 }
-                Section {
-                    NavigationLink {
-                        UsageStatsView()
-                    } label: {
-                        Label("Token use on this device", systemImage: "chart.bar")
-                    }
-                } footer: {
-                    Text("Counted by Satchel from your chats, per model.")
+                ForEach(otherProviders) { instance in
+                    ProviderQuotaSection(instance: instance, consoleURL: $consoleURL)
                 }
+                byModelSection
             }
             .navigationTitle("Usage")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button {
-                        Task { await model.refresh() }
+                        Task { await refreshAll() }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
@@ -182,8 +189,59 @@ struct SatchelUsageView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .refreshable { await model.refresh() }
-            .task { await model.refresh() }
+            .refreshable { await refreshAll() }
+            .task { await refreshAll() }
+            .onChange(of: consoleURL) { url in
+                guard let url else { return }
+                UIApplication.shared.open(url)
+                consoleURL = nil
+            }
+        }
+    }
+
+    private func refreshAll() async {
+        async let limits: Void = model.refresh()
+        async let counts: Void = breakdown.load()
+        _ = await (limits, counts)
+    }
+
+    // MARK: By model
+
+    @ViewBuilder
+    private var byModelSection: some View {
+        Section {
+            Picker("Period", selection: $breakdown.period) {
+                ForEach(SatchelUsageBreakdown.Period.allCases) { period in
+                    Text(period.title).tag(period)
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowSeparator(.hidden)
+            if breakdown.rows.isEmpty {
+                Text(breakdown.isLoaded ? "Nothing used in this period." : "Counting")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(breakdown.rows) { row in
+                    SatchelUsageModelRow(row: row, largest: breakdown.rows.first?.total ?? 1)
+                }
+                if breakdown.subAgentTokens > 0, breakdown.totalTokens > 0 {
+                    LabeledContent("Sub Agent Work") {
+                        Text(verbatim: SatchelUsageBreakdown.share(breakdown.subAgentTokens, of: breakdown.totalTokens)
+                             + " of tokens")
+                    }
+                    .font(.subheadline)
+                }
+            }
+            NavigationLink {
+                UsageStatsView()
+            } label: {
+                Label("All-Time Detail", systemImage: "chart.bar")
+            }
+        } header: {
+            Text("By Model")
+        } footer: {
+            Text("Counted by Satchel from the requests it sent, for any provider. Use from other apps on the same key is not included, though it does count toward the limits above.")
         }
     }
 
@@ -208,6 +266,159 @@ struct SatchelUsageView: View {
             SatchelUsageMeterRow(title: "This week", meter: usage.usage.weekly)
             SatchelUsageMeterRow(title: "This month", meter: usage.usage.monthly)
         }
+    }
+}
+
+// MARK: - What each model used
+
+/// Tokens per model over a period, from the app's own record of every
+/// request it sent. Works for any provider, because nothing is asked of one.
+@MainActor
+final class SatchelUsageBreakdown: ObservableObject {
+    enum Period: Int, CaseIterable, Identifiable {
+        case today, week, month, all
+        var id: Int { rawValue }
+        var title: String {
+            switch self {
+            case .today: return "Today"
+            case .week: return "7 Days"
+            case .month: return "30 Days"
+            case .all: return "All"
+            }
+        }
+        var start: Date {
+            let calendar = Calendar.current
+            switch self {
+            case .today: return calendar.startOfDay(for: Date())
+            case .week: return calendar.date(byAdding: .day, value: -7, to: Date()) ?? .distantPast
+            case .month: return calendar.date(byAdding: .day, value: -30, to: Date()) ?? .distantPast
+            case .all: return .distantPast
+            }
+        }
+    }
+
+    struct Row: Identifiable {
+        let id: String
+        var name: String
+        var input = 0
+        var output = 0
+        var cached = 0
+        var requests = 0
+        var subAgent = 0
+        var total: Int { input + output + cached }
+    }
+
+    @Published var period: Period = .week {
+        didSet { rebuild() }
+    }
+    @Published private(set) var rows: [Row] = []
+    @Published private(set) var totalTokens = 0
+    @Published private(set) var subAgentTokens = 0
+    @Published private(set) var isLoaded = false
+
+    private var records: [ChatStore.UsageRecord] = []
+    private var children: Set<String> = []
+
+    func load() async {
+        records = await ChatStore.shared.fetchUsageStats()
+        children = await ChatStore.shared.satchelChildSessionIds()
+        isLoaded = true
+        rebuild()
+    }
+
+    private func rebuild() {
+        let start = period.start
+        let known = Dictionary(ProviderConfigStore.shared.modelEntries.map { ($0.model.id, $0.model.displayName) },
+                               uniquingKeysWith: { first, _ in first })
+        var byModel: [String: Row] = [:]
+        var all = 0
+        var handedOff = 0
+        for record in records where record.date >= start {
+            let key = record.modelId.isEmpty ? "?" : record.modelId
+            let name = record.modelDisplayName.flatMap { $0.isEmpty ? nil : $0 }
+                ?? known[record.modelId]
+                ?? (record.modelId.isEmpty ? "Unknown Model" : record.modelId)
+            var row = byModel[key] ?? Row(id: key, name: name)
+            let cached = record.usage.cacheReadTokens + record.usage.cacheCreationTokens
+            row.input += record.usage.inputTokens
+            row.output += record.usage.outputTokens
+            row.cached += cached
+            row.requests += 1
+            let sum = record.usage.inputTokens + record.usage.outputTokens + cached
+            if children.contains(record.sessionId) {
+                row.subAgent += sum
+                handedOff += sum
+            }
+            all += sum
+            byModel[key] = row
+        }
+        rows = byModel.values.sorted { $0.total > $1.total }
+        totalTokens = all
+        subAgentTokens = handedOff
+    }
+
+    static func count(_ value: Int) -> String {
+        if value >= 1_000_000 { return String(format: "%.1fM", Double(value) / 1_000_000) }
+        if value >= 10_000 { return String(format: "%.0fk", Double(value) / 1000) }
+        if value >= 1000 { return String(format: "%.1fk", Double(value) / 1000) }
+        return String(value)
+    }
+
+    static func share(_ part: Int, of whole: Int) -> String {
+        guard whole > 0 else { return "0%" }
+        let percent = Double(part) / Double(whole) * 100
+        return percent > 0 && percent < 1 ? "<1%" : String(format: "%.0f%%", percent)
+    }
+}
+
+struct SatchelUsageModelRow: View {
+    let row: SatchelUsageBreakdown.Row
+    let largest: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: row.name)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(verbatim: SatchelUsageBreakdown.count(row.total))
+                    .font(.body.weight(.semibold))
+                    .monospacedDigit()
+            }
+            ProgressView(value: Double(row.total), total: Double(max(largest, 1)))
+                .tint(Color.accentColor)
+            Text(verbatim: detail)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var detail: String {
+        var parts = ["In " + SatchelUsageBreakdown.count(row.input), "Out " + SatchelUsageBreakdown.count(row.output)]
+        if row.cached > 0 { parts.append("Cached " + SatchelUsageBreakdown.count(row.cached)) }
+        parts.append(row.requests == 1 ? "1 request" : "\(row.requests) requests")
+        if row.subAgent > 0 {
+            parts.append(SatchelUsageBreakdown.share(row.subAgent, of: row.total) + " by sub agents")
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+extension ChatStore {
+    /// The chats that are a sub agent's own hidden session.
+    func satchelChildSessionIds() -> Set<String> {
+        var statement: OpaquePointer?
+        var ids: Set<String> = []
+        if sqlite3_prepare_v2(db, "SELECT id FROM sessions WHERE parent_session_id IS NOT NULL", -1, &statement, nil) == SQLITE_OK {
+            while sqlite3_step(statement) == SQLITE_ROW {
+                if let text = sqlite3_column_text(statement, 0) { ids.insert(String(cString: text)) }
+            }
+        }
+        sqlite3_finalize(statement)
+        return ids
     }
 }
 

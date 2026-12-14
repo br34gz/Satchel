@@ -252,7 +252,7 @@ struct SubAgentEditorView: View {
                     // in place of a list of groups.
                     NavigationLink {
                         SatchelModelChooser(title: "Model", noneTitle: "Auto",
-                                            noneDetail: "Chosen for each task: the chat's model, or your Light Work or Hard Work model.",
+                                            noneDetail: "Chosen for each task: the chat's model, or your Routine Work or Hard Work model.",
                                             noneGroupId: nil, groupId: $modelGroupId)
                     } label: {
                         LabeledContent(AppLocalized("Model")) {

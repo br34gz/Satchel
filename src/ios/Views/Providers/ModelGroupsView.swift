@@ -96,7 +96,7 @@ struct ModelGroupsView: View {
                         )
                     )
                     GroupSlotPicker(
-                        label: "Light Work",
+                        label: "Routine Work",
                         selection: Binding(
                             get: { store.defaultSubGroupId },
                             set: { store.defaultSubGroupId = $0 }
@@ -129,7 +129,7 @@ struct ModelGroupsView: View {
                 } header: {
                     Text("Defaults")
                 } footer: {
-                    Text("Hard Work and Light Work are the models a sub agent can be given for difficult or routine jobs; they are easier to set as single models in Settings, under Models. Light Work also names chats. Voice Input/Output pick a group whose audio-capable models drive speech-to-text and text-to-speech; if none is set, the offline System voice is used. Vision Input picks a group whose image-capable models describe images when the chat model cannot see them itself; if none is set, models without vision cannot read images at all.")
+                    Text("Hard Work and Routine Work are the models a sub agent can be given for difficult or routine jobs; they are easier to set as single models in Settings, under Models. Routine Work also names chats. Voice Input/Output pick a group whose audio-capable models drive speech-to-text and text-to-speech; if none is set, the offline System voice is used. Vision Input picks a group whose image-capable models describe images when the chat model cannot see them itself; if none is set, models without vision cannot read images at all.")
                 }
             }
 
@@ -380,7 +380,7 @@ private struct GroupRow: View {
                     badge(AppLocalized("Hard Work"), color: .blue)
                 }
                 if isSubDefault {
-                    badge(AppLocalized("Light Work"), color: .orange)
+                    badge(AppLocalized("Routine Work"), color: .orange)
                 }
             }
 
