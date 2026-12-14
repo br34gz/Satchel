@@ -716,6 +716,19 @@ private struct SatchelBrowserTab: View {
                         .background(Capsule().fill(Color.accentColor.opacity(0.16)))
                     }
                     .accessibilityLabel(Text("Ask about this page"))
+                } else if addressFocused && !isBlank {
+                    // Editing the address on a page: a way back to the page.
+                    Button {
+                        addressFocused = false
+                    } label: {
+                        Text("Cancel")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Color(UIColor.label))
+                            .padding(.horizontal, 8)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             HStack(spacing: 0) {
