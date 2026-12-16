@@ -197,17 +197,6 @@ extension CollectionViewMessageListV3.Coordinator {
             layout.invalidateLayout()
             cv.layoutIfNeeded()
 
-            // [Satchel] Opening the run that is still going shows its newest
-            // steps and keeps following them, as the reply itself is
-            // followed. A finished run opens from its top, held in place.
-            if expanding, SatchelUI.keepsWorkingLine,
-               vm.toolFoldRunningMessageId == run.messageId,
-               toolFoldRunsByMessage[run.messageId]?.last?.firstBlockId == firstBlockId {
-                scrollMode = .autoScrolling
-                scrollToBottomNow(animated: false)
-                return
-            }
-
             if let newMinY = cv.layoutAttributesForItem(at: ip)?.frame.minY {
                 let minOff = -cv.adjustedContentInset.top
                 let maxOff = max(minOff, cv.contentSize.height - cv.bounds.height + cv.adjustedContentInset.bottom)
