@@ -18,7 +18,7 @@ enum SatchelSkills {
     static let buildAddonPrompt = "Use the addon-builder skill to build me a Satchel browser add-on.\n\nWhat I want: "
 
     static func changeAppPrompt(_ app: SatchelApp) -> String {
-        "Use the app-builder skill. I want to change my Satchel app \"\(app.name)\" in /var/minis/shared/apps/\(app.id)/.\n\nWhat I want changed: "
+        "Use the app-builder skill. I want to change my Satchel app \"\(app.name)\" in /var/minis/shared/apps/\(app.id)/. Mark it as being built before you touch it and take the mark off when the change is tested, as the skill says.\n\nWhat I want changed: "
     }
 
     static func fixAppPrompt(_ app: SatchelApp, reason: String, output: String) -> String {

@@ -166,20 +166,18 @@ struct SatchelAppsView: View {
                 SatchelAppChangeChooser(app: app) { dismiss() }
             }
             .alert(
-                Text(verbatim: (unfinished?.name ?? "This app") + " is still being built"),
+                Text(verbatim: (unfinished?.name ?? "This app")
+                     + (unfinished.map { store.isApproved($0) } == true ? " is being changed" : " is still being built")),
                 isPresented: Binding(get: { unfinished != nil }, set: { if !$0 { unfinished = nil } })
             ) {
                 Button("Wait", role: .cancel) { unfinished = nil }
                 Button("Open Anyway") {
                     let app = unfinished
                     unfinished = nil
-                    if let app {
-                        store.clearBuilding(app)
-                        approveThenLaunch(app)
-                    }
+                    if let app { approveThenLaunch(app) }
                 }
             } message: {
-                Text("A chat is still working on it, or stopped before it finished. It may not start, or may be missing parts. The chat says when it is ready.")
+                Text("A chat is still working on it, or stopped before it finished. It may not start, or may be missing parts. The chat says when it is ready, and the mark clears by itself.")
             }
             .alert(
                 Text(verbatim: "Delete " + (deleting?.name ?? "this app") + "?"),
@@ -193,11 +191,11 @@ struct SatchelAppsView: View {
             } message: {
                 Text("This removes the app and everything in its folder, including anything it has saved. It cannot be undone.")
             }
-            // A chat may finish while this screen is up.
+            // A chat may start or finish work on an app while this screen is up.
             .task {
                 while !Task.isCancelled {
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
-                    if store.apps.contains(where: { $0.building }) { store.reload() }
+                    store.reload()
                 }
             }
             .confirmationDialog(
@@ -378,8 +376,9 @@ struct SatchelAppCell: View {
 
     @ViewBuilder
     private var state: some View {
-        if app.building, run == nil {
-            Text("Being built").foregroundStyle(Color.accentColor)
+        if app.building, run == nil || run?.phase == .running {
+            // An app the user has run before is being changed, not built.
+            Text(approved ? "Being changed" : "Being built").foregroundStyle(Color.accentColor)
         } else if !approved {
             Text("Needs your OK").foregroundStyle(.orange)
         } else if let run {

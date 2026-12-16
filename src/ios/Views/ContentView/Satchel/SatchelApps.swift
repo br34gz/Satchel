@@ -192,16 +192,56 @@ final class SatchelAppStore: ObservableObject {
                 needs: info["needs"] as? [String] ?? [],
                 builtBy: info["builtBy"] as? String ?? "",
                 icon: info["icon"] as? String ?? "",
-                building: manager.fileExists(atPath: folder.appendingPathComponent(".building").path)))
+                building: Self.isMarked(folder)))
         }
         let sorted = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        // An app that was running while a chat changed it: the change is
+        // done once the mark goes, and the running copy is the old one.
+        for app in sorted where !app.building && runs[app.id]?.phase == .running {
+            if apps.first(where: { $0.id == app.id })?.building == true {
+                SatchelNotice.shared.show(title: app.name + " was updated",
+                                          detail: "Restart it to use the new version.",
+                                          sessionId: "", appId: app.id)
+            }
+        }
         if sorted != apps { apps = sorted }
+        watchMarks()
+    }
+
+    /// A mark older than this is taken to be left behind by a chat that
+    /// stopped, so an app can never be held back for good.
+    private static let markLife: TimeInterval = 2 * 60 * 60
+
+    private static func isMarked(_ folder: URL) -> Bool {
+        let mark = folder.appendingPathComponent(".building")
+        guard let made = (try? mark.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+        else { return false }
+        return Date().timeIntervalSince(made) < markLife
+    }
+
+    private var markWatch: Task<Void, Never>?
+
+    /// While any app is marked or running, look again every few seconds, so a
+    /// chat starting work on a running app is noticed, and so the mark
+    /// clears (and a running app's "updated" notice shows) whichever screen
+    /// is in front.
+    private func watchMarks() {
+        guard markWatch == nil, apps.contains(where: { $0.building }) || !activeIds.isEmpty else { return }
+        markWatch = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                guard let self else { return }
+                self.markWatch = nil
+                self.reload()
+                return
+            }
+        }
     }
 
     func app(_ id: String) -> SatchelApp? { apps.first { $0.id == id } }
 
-    /// The user has chosen to open an app that still says it is being
-    /// built: take the mark off so it is not asked again.
+    /// Takes the mark off an app. Not used when the user opens a marked app
+    /// anyway: a chat may still be at work, and the mark is its to remove.
     func clearBuilding(_ app: SatchelApp) {
         let mark = Self.folder.appendingPathComponent(app.id, isDirectory: true).appendingPathComponent(".building")
         try? FileManager.default.removeItem(at: mark)
@@ -277,6 +317,7 @@ final class SatchelAppStore: ObservableObject {
         run.lines = ["$ " + app.command]
         let token = run.token
         runs[app.id] = run
+        watchMarks()
         Task { @MainActor in
             guard await Self.bootLinux() else {
                 fail(app.id, token, "The Linux system could not be started.")
