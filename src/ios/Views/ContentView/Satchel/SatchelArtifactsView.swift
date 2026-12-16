@@ -473,10 +473,20 @@ private struct SatchelArtifactViewer: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $item) { opened in
-                MinisHTMLPreviewView(fileURL: opened.url, onExpand: { _ in
-                    item = nil
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { fullscreen = opened }
-                })
+                // The same viewer a chat would use for this kind of file. A
+                // page view shown a Markdown or text file prints it raw, and
+                // misreads its letters besides.
+                let kind = opened.url.pathExtension.lowercased()
+                if minisMarkdownExtensions.contains(kind) {
+                    MinisMarkdownPreviewView(fileURL: opened.url)
+                } else if minisTextExtensions.contains(kind) {
+                    MinisTextPreviewView(fileURL: opened.url)
+                } else {
+                    MinisHTMLPreviewView(fileURL: opened.url, onExpand: { _ in
+                        item = nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { fullscreen = opened }
+                    })
+                }
             }
             .fullScreenCover(item: $fullscreen) { opened in
                 MinisSafariView(url: opened.url, localFile: true, onCollapse: {
