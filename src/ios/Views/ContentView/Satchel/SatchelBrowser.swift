@@ -129,6 +129,14 @@ final class SatchelBrowserStore: ObservableObject {
         favourites.first { $0.url == address }
     }
 
+    /// Gives a favourite the user's own name. An empty name is ignored.
+    func rename(_ favourite: SatchelFavourite, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let index = favourites.firstIndex(where: { $0.id == favourite.id }) else { return }
+        favourites[index].title = name
+        persistFavourites()
+    }
+
     func remove(_ favourite: SatchelFavourite) {
         favourites.removeAll { $0.id == favourite.id }
         icons[favourite.id] = nil
@@ -969,6 +977,7 @@ private struct SatchelFavouritesCover: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: favourite.title))
+        .modifier(SatchelFavouriteMenu(favourite: favourite))
     }
 }
 
@@ -1082,13 +1091,40 @@ private struct SatchelBrowserStartView: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.plain)
-        .contextMenu {
-            Button(role: .destructive) {
-                store.remove(favourite)
-            } label: {
-                Label("Remove", systemImage: "trash")
+        .modifier(SatchelFavouriteMenu(favourite: favourite))
+    }
+}
+
+/// Hold a favourite to rename or remove it. Used wherever favourites are
+/// shown, so the same choices are in both places.
+private struct SatchelFavouriteMenu: ViewModifier {
+    let favourite: SatchelFavourite
+    @ObservedObject private var store = SatchelBrowserStore.shared
+    @State private var renaming = false
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        content
+            .contextMenu {
+                Button {
+                    name = favourite.title
+                    renaming = true
+                } label: {
+                    Label("Rename", systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    store.remove(favourite)
+                } label: {
+                    Label("Remove", systemImage: "trash")
+                }
             }
-        }
+            .alert("Rename Favourite", isPresented: $renaming) {
+                TextField("Name", text: $name)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { store.rename(favourite, to: name) }
+            } message: {
+                Text("A short name shows in full under the icon.")
+            }
     }
 }
 
