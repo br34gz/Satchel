@@ -474,7 +474,7 @@ private struct SatchelArtifactViewer: ViewModifier {
         content
             .sheet(item: $item) { opened in
                 // The same viewer a chat would use for this kind of file
-                // (see the link handling in AIChatView+LinkAndDrop). A
+                // (the link handling in AIChatView+LinkAndDrop). A
                 // page view shown a Markdown or text file prints it raw, and
                 // misreads its letters besides.
                 let kind = opened.url.pathExtension.lowercased()
