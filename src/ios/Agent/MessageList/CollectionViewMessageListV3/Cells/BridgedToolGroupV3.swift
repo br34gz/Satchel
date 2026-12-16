@@ -61,6 +61,7 @@ struct BridgedToolGroupV3: View {
             duration: duration,
             liveSince: isLiveRun ? (start ?? liveAnchor) : nil,
             liveFromStart: start != nil,
+            liveStep: { [weak message] in message?.satchelRunningStep },
             isExpanded: isExpanded
         )
         .onChange(of: duration) { _ in liveAnchor = Date() }

@@ -109,6 +109,8 @@ struct OnboardingModelSelectionView: View {
             }
         }
         .searchable(text: $searchText, prompt: "Filter models")
+        // [Satchel] Pull down to fetch the providers' lists again.
+        .refreshable { await SatchelModels.shared.refreshAll() }
         .navigationTitle(SatchelUI.usesPinnedModels ? "Pin Your Models" : "Select Models")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

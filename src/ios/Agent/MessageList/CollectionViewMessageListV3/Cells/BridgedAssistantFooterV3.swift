@@ -57,24 +57,6 @@ struct BridgedAssistantFooterV3: View {
 
     /// [T-ios-typing-indicator-scope] Single source of truth on `ChatMessage`
     /// — see `shouldShowTypingIndicator` for the per-round semantics.
-    /// [Satchel steady-steps] The step in progress, for the working line.
-    private var satchelRunningStep: String? {
-        if let last = message.blocks.last, case .thinking = last.kind {
-            return "\(SatchelWorkingName.current) is thinking"
-        }
-        guard let block = message.blocks.last(where: { block in
-            switch block.kind {
-            case .text, .thinking, .info: return false
-            default: break
-            }
-            switch block.toolStatus {
-            case .streaming, .running: return true
-            default: return false
-            }
-        }) else { return nil }
-        return block.toolSummary
-    }
-
     private var showsTypingIndicator: Bool {
         bridge.isActiveMessage && message.shouldShowTypingIndicator
     }
@@ -104,7 +86,12 @@ struct BridgedAssistantFooterV3: View {
                     if retryLog.isRetrying(key: retryLogKey) {
                         RetryMarkerButton { showRetryLog = true }
                     }
-                    TypingIndicator(step: satchelRunningStep)
+                    // Asked again twice a second: a step starting or
+                    // ending does not by itself redraw this row, and the
+                    // line then went on naming whatever it first showed.
+                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                        TypingIndicator(step: message.satchelRunningStep)
+                    }
                 }
             }
 

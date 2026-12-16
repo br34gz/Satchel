@@ -22,6 +22,8 @@ struct SatchelAppsView: View {
     @State private var unfinished: SatchelApp?
     /// The app the user has asked to delete, until they confirm.
     @State private var deleting: SatchelApp?
+    /// The app the user wants a model to change, while they pick a chat.
+    @State private var changingApp: SatchelApp?
     @ObservedObject private var sound = SatchelSound.shared
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
@@ -52,6 +54,11 @@ struct SatchelAppsView: View {
                                         editing = app
                                     } label: {
                                         Label("Edit", systemImage: "pencil")
+                                    }
+                                    Button {
+                                        changingApp = app
+                                    } label: {
+                                        Label("Change with a Model", systemImage: "sparkles")
                                     }
                                     if sound.apps.contains(app.id) {
                                         Button {
@@ -154,6 +161,9 @@ struct SatchelAppsView: View {
             }
             .sheet(isPresented: $showInfo) {
                 SatchelAppsInfoView(firstRun: false)
+            }
+            .sheet(item: $changingApp) { app in
+                SatchelAppChangeChooser(app: app) { dismiss() }
             }
             .alert(
                 Text(verbatim: (unfinished?.name ?? "This app") + " is still being built"),
@@ -585,6 +595,8 @@ struct SatchelAppScreen: View {
     @State private var buttonOffset = CGSize.zero
     @State private var dragStart = CGSize.zero
     @State private var draggingButton = false
+    /// Choosing which chat to ask for a change.
+    @State private var changing = false
 
     private var app: SatchelApp? { store.app(appId) }
     private var run: SatchelAppStore.Run? { app.flatMap { store.run(for: $0) } }
@@ -668,20 +680,18 @@ struct SatchelAppScreen: View {
                     }
                     dismiss()
                 }
-                Button("Ask a Model to Change It") {
-                    NotificationCenter.default.post(
-                        name: .satchelAskInChat,
-                        object: SatchelAskRequest(sessionId: nil, text: SatchelSkills.changeAppPrompt(app), attachments: []))
-                    dismiss()
-                }
+                Button("Change with a Model") { changing = true }
                 Button("Stop App", role: .destructive) {
                     store.stop(app)
                     dismiss()
                 }
-                Button("Close, Keep It Running") { dismiss() }
+                Button("Minimise") { dismiss() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(verbatim: "Running at " + app.address)
+                Text(verbatim: "Running at " + app.address + ". Minimise keeps it running.")
+            }
+            .sheet(isPresented: $changing) {
+                SatchelAppChangeChooser(app: app) { dismiss() }
             }
         }
     }
@@ -1001,5 +1011,115 @@ struct SatchelAppWebView: UIViewRepresentable {
 
     final class Coordinator {
         var reloadCount = 0
+    }
+}
+
+
+// MARK: - Changing an app
+
+/// Where to ask for a change to an app: a new chat, or one that exists, so
+/// the chat that built it (and knows it) can be the one to change it.
+struct SatchelAppChangeChooser: View {
+    let app: SatchelApp
+    /// Called once the request is on its way, to clear what is in front.
+    let onSent: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var chats: [ChatSession] = []
+    @State private var query = ""
+
+    private var rememberKey: String { "satchel.apps.chat." + app.id }
+
+    var body: some View {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        let lastId = UserDefaults.standard.string(forKey: rememberKey)
+        let last = chats.first { $0.id == lastId }
+        let shown = chats.filter { chat in
+            chat.id != last?.id
+                && (needle.isEmpty || SatchelAskComposer.title(of: chat).localizedCaseInsensitiveContains(needle))
+        }
+        NavigationStack {
+            List {
+                if needle.isEmpty {
+                    Section {
+                        row(title: "New Chat", detail: "Start fresh with this app's details filled in.",
+                            symbol: "square.and.pencil") { send(to: nil) }
+                        if let last {
+                            row(title: SatchelAskComposer.title(of: last), detail: "The chat you last changed this app in.",
+                                symbol: "clock.arrow.circlepath") { send(to: last.id) }
+                        }
+                    } footer: {
+                        Text("The request is put in the message box for you to finish and send. A chat that built the app already knows how it works, so it is usually the quickest to change it.")
+                    }
+                }
+                Section {
+                    if shown.isEmpty {
+                        Text(needle.isEmpty ? "No other chats." : "No chat matches.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(shown) { chat in
+                        Button {
+                            send(to: chat.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: SatchelAskComposer.title(of: chat))
+                                    .foregroundStyle(Color(UIColor.label))
+                                    .lineLimit(1)
+                                Text(chat.updatedAt, style: .relative)
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text("Existing Chats")
+                }
+            }
+            .searchable(text: $query, prompt: "Search chats")
+            .navigationTitle(Text(verbatim: "Change " + app.name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .task {
+                let all = await ChatStore.shared.listSessions(limit: 80)
+                chats = all.filter { !$0.isChild }
+            }
+        }
+    }
+
+    private func row(title: String, detail: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: symbol)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .foregroundStyle(Color(UIColor.label))
+                        .lineLimit(1)
+                    Text(verbatim: detail)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func send(to chatId: String?) {
+        SatchelHaptics.tap()
+        if let chatId { UserDefaults.standard.set(chatId, forKey: rememberKey) }
+        NotificationCenter.default.post(
+            name: .satchelAskInChat,
+            object: SatchelAskRequest(sessionId: chatId, text: SatchelSkills.changeAppPrompt(app), attachments: []))
+        dismiss()
+        onSent()
     }
 }

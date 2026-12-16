@@ -108,6 +108,25 @@ final class SatchelModels: ObservableObject {
         }
     }
 
+    // MARK: Fetching the providers' lists again
+
+    /// True while the providers are being asked for their models.
+    @Published private(set) var isRefreshing = false
+
+    /// Asks every signed-in provider for its current list of models, so a
+    /// model a provider has just added can be found without a trip to the
+    /// provider's own screen.
+    func refreshAll() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let store = ProviderConfigStore.shared
+        for instance in store.instances where instance.isEnabled && instance.hasAnyCredential {
+            _ = await store.refreshModels(for: instance, caller: "satchel(model lists)")
+        }
+        syncGroup()
+    }
+
     // MARK: One model where the app wants a group
     //
     // Sub agents, delegated work, titles and voice tidying are all built on

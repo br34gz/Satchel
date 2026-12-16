@@ -812,6 +812,10 @@ struct ToolGroupRowView: View {
     /// the time since then: the request so far, thinking between steps
     /// included. Otherwise it is when `duration` last changed (see above).
     var liveFromStart: Bool = false
+    /// [Satchel one-line status] What is running now, asked for afresh
+    /// while the run is live. With it the row is the one status line: the
+    /// step in progress and the time so far, in place of a count of steps.
+    var liveStep: (() -> String?)? = nil
     let isExpanded: Bool
 
     /// Fixed so the list can estimate the row exactly (see
@@ -847,8 +851,25 @@ struct ToolGroupRowView: View {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 10, weight: .semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                Text(title)
-                if let liveSince {
+                if let liveSince, SatchelUI.keepsWorkingLine {
+                    // The one status line: the moving mark, what is being
+                    // done right now, and the time so far.
+                    SatchelWorkingMark(size: 13, color: ChatColors.secondaryText)
+                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                        Text(verbatim: (liveStep?() ?? "\(SatchelWorkingName.current) is working") + "…")
+                            .truncationMode(.tail)
+                            .modifier(SatchelPulse(active: true))
+                    }
+                    Text(verbatim: "·")
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Text(verbatim: Self.durationText(
+                            max(1, (liveFromStart ? 0 : (duration ?? 0)) + context.date.timeIntervalSince(liveSince))))
+                            .monospacedDigit()
+                    }
+                    .fixedSize()
+                    .layoutPriority(1)
+                } else if let liveSince {
+                    Text(title)
                     // Still running: count up from the last known total.
                     Text(verbatim: "·")
                     TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -856,9 +877,16 @@ struct ToolGroupRowView: View {
                             max(1, (liveFromStart ? 0 : (duration ?? 0)) + context.date.timeIntervalSince(liveSince))))
                             .monospacedDigit()
                     }
-                } else if let durationText {
-                    Text(verbatim: "·")
-                    Text(verbatim: durationText).monospacedDigit()
+                } else if SatchelUI.keepsWorkingLine, let durationText {
+                    // Finished: how long it took. The steps are a tap away,
+                    // so their number is not spelled out here.
+                    Text(verbatim: "Worked for " + durationText).monospacedDigit()
+                } else {
+                    Text(title)
+                    if let durationText {
+                        Text(verbatim: "·")
+                        Text(verbatim: durationText).monospacedDigit()
+                    }
                 }
                 // [Satchel] A failed step is not shown on this line. The model
                 // nearly always tries another way, so a red "1 failed" beside

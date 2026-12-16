@@ -58,6 +58,7 @@ struct SatchelModelPicker: View {
         }
         .navigationTitle("Model")
         .navigationBarTitleDisplayMode(.inline)
+        .satchelModelRefresh()
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 Button("Close") { dismiss() }
@@ -314,6 +315,7 @@ struct SatchelAllModelsView: View {
                     prompt: Text("Search models"))
         .navigationTitle(Text(verbatim: title))
         .navigationBarTitleDisplayMode(.inline)
+        .satchelModelRefresh()
     }
 }
 
@@ -454,6 +456,7 @@ struct SatchelModelsSettingsView: View {
         }
         .navigationTitle("Models")
         .navigationBarTitleDisplayMode(.inline)
+        .satchelModelRefresh()
     }
 }
 
@@ -525,6 +528,7 @@ struct SatchelModelChooser: View {
         .searchable(text: $query, prompt: "Search models")
         .navigationTitle(Text(verbatim: title))
         .navigationBarTitleDisplayMode(.inline)
+        .satchelModelRefresh()
     }
 
     private func row(title: String, detail: String?, selected: Bool, pick: @escaping () -> Void) -> some View {
@@ -618,6 +622,7 @@ struct SatchelCallableModelsView: View {
         .searchable(text: $query, prompt: "Search models")
         .navigationTitle("Models a Chat Can Call")
         .navigationBarTitleDisplayMode(.inline)
+        .satchelModelRefresh()
     }
 
     private func row(_ entry: ModelEntry, on: Bool) -> some View {
@@ -646,4 +651,37 @@ struct SatchelCallableModelsView: View {
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
     }
+}
+
+
+// MARK: - Refreshing the model lists
+
+/// Pull down, or tap the button, to fetch every provider's models again.
+/// On every screen where models are chosen or pinned.
+struct SatchelModelRefresh: ViewModifier {
+    @ObservedObject private var models = SatchelModels.shared
+
+    func body(content: Content) -> some View {
+        content
+            .refreshable { await models.refreshAll() }
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if models.isRefreshing {
+                        ProgressView()
+                    } else {
+                        Button {
+                            SatchelHaptics.tap()
+                            Task { await models.refreshAll() }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .accessibilityLabel(Text("Refresh Models"))
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    func satchelModelRefresh() -> some View { modifier(SatchelModelRefresh()) }
 }

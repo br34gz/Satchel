@@ -196,12 +196,49 @@ final class ChatMessage: Identifiable, ObservableObject {
     /// Earlier blocks from previous rounds deliberately do NOT suppress the
     /// indicator — content produced two rounds ago says nothing about whether
     /// THIS round has started producing.
+    /// [Satchel one-line status] The reply's last run of steps has no reply
+    /// text after it yet, so it is still the thing in progress. The same
+    /// test the run's row uses to decide it is live (BridgedToolGroupV3).
+    var satchelHasLiveSteps: Bool {
+        guard let last = ToolFoldPlanner.foldedRuns(in: blocks).last else { return false }
+        let next = last.group.range.upperBound + 1
+        guard next <= blocks.count else { return false }
+        return !blocks[next...].contains { block in
+            guard case .text = block.kind else { return false }
+            return block.content.contains(where: { !$0.isWhitespace })
+                && !ToolFoldPlanner.isSingleLine(block.content)
+        }
+    }
+
+    /// [Satchel one-line status] What is running right now, in a few words:
+    /// the step in progress, or that the model is thinking. nil between steps.
+    var satchelRunningStep: String? {
+        if let last = blocks.last, case .thinking = last.kind {
+            return "\(SatchelWorkingName.current) is thinking"
+        }
+        guard let block = blocks.last(where: { block in
+            switch block.kind {
+            case .text, .thinking, .info: return false
+            default: break
+            }
+            switch block.toolStatus {
+            case .streaming, .running: return true
+            default: return false
+            }
+        }) else { return nil }
+        let summary = (block.toolSummary ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return summary.isEmpty ? nil : summary
+    }
+
     var shouldShowTypingIndicator: Bool {
         // [Satchel] The "is working" line stays for the whole of a reply in
         // progress. Coming and going between steps changed the reply's height
         // each time, and everything above it moved up and down with it.
         // Callers already limit this to the message being produced.
-        if SatchelUI.keepsWorkingLine { return true }
+        // [Satchel one-line status] Except while the reply's last run of steps
+        // is still open: that run's own line says what is happening, so a
+        // second line under it would say the same thing twice.
+        if SatchelUI.keepsWorkingLine { return !satchelHasLiveSteps }
         if blocks.isEmpty { return true }
         guard isAwaitingModelResponse else { return false }
         return !blocks.contains { block in
