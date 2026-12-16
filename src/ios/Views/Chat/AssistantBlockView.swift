@@ -837,6 +837,14 @@ struct ToolGroupRowView: View {
         return "\(mins)m \(secs)s"
     }
 
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 10, weight: .semibold))
+            .rotationEffect(.degrees(isExpanded ? 90 : 0))
+            .fixedSize()
+            .layoutPriority(1)
+    }
+
     private var accessibilityText: String {
         var parts = [title]
         if let durationText { parts.append(durationText) }
@@ -848,9 +856,9 @@ struct ToolGroupRowView: View {
     var body: some View {
         HStack(spacing: 0) {
             HStack(spacing: 5) {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                // [Satchel] The arrow closes the line, after the words and
+                // the time, so the line starts with what is happening.
+                if !SatchelUI.keepsWorkingLine { chevron }
                 if let liveSince, SatchelUI.keepsWorkingLine {
                     // The one status line: the moving mark, what is being
                     // done right now, and the time so far.
@@ -901,6 +909,7 @@ struct ToolGroupRowView: View {
                     Text(verbatim: "·")
                     Text(cancelledText)
                 }
+                if SatchelUI.keepsWorkingLine { chevron.padding(.leading, 2) }
             }
             .font(SatchelUI.usesPlainStepRows ? SatchelUI.stepFont : .system(size: 13))
             .foregroundStyle(ChatColors.secondaryText)
