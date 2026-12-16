@@ -110,6 +110,8 @@ final class SatchelBrowserStore: ObservableObject {
 
 
     @Published private(set) var favourites: [SatchelFavourite] = []
+    /// The favourite being renamed. The box is shown by the browser itself.
+    @Published var renaming: SatchelFavourite?
     /// The width pages are laid out at; 0 fits the screen.
     @Published var pageWidth: Int = 0
 
@@ -411,7 +413,15 @@ private struct SatchelBrowserTab: View {
         !driver.isActive && driver.phase != nil
     }
 
-    private var barsHidden: Bool { bars.hidden && !addressFocused && !showsStartPage && !driven }
+    /// The keyboard is up for a field on the page (not for the address).
+    @State private var keyboardUp = false
+    @State private var newName = ""
+
+    /// While typing into a page the bars step aside: the keyboard has
+    /// already taken half the screen.
+    private var barsHidden: Bool {
+        (bars.hidden || keyboardUp) && !addressFocused && !showsStartPage && !driven
+    }
 
     private var pageTitle: String {
         let title = manager.pageTitle.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -485,6 +495,29 @@ private struct SatchelBrowserTab: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 UIApplication.shared.sendAction(#selector(UIResponder.selectAll(_:)), to: nil, from: nil, for: nil)
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardUp = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardUp = false
+        }
+        // Asked for here, not on the favourite: the screen of favourites over
+        // a page goes away when the address loses the keyboard, and would
+        // take the box with it.
+        .onChange(of: store.renaming) { favourite in
+            if let favourite { newName = favourite.title }
+        }
+        .alert("Rename Favourite", isPresented: Binding(get: { store.renaming != nil },
+                                                        set: { if !$0 { store.renaming = nil } })) {
+            TextField("Name", text: $newName)
+            Button("Cancel", role: .cancel) { store.renaming = nil }
+            Button("Save") {
+                if let favourite = store.renaming { store.rename(favourite, to: newName) }
+                store.renaming = nil
+            }
+        } message: {
+            Text("A short name shows in full under the icon.")
         }
         .sheet(isPresented: $showTabs) {
             SatchelBrowserTabsView(pool: pool)
@@ -1100,15 +1133,12 @@ private struct SatchelBrowserStartView: View {
 private struct SatchelFavouriteMenu: ViewModifier {
     let favourite: SatchelFavourite
     @ObservedObject private var store = SatchelBrowserStore.shared
-    @State private var renaming = false
-    @State private var name = ""
 
     func body(content: Content) -> some View {
         content
             .contextMenu {
                 Button {
-                    name = favourite.title
-                    renaming = true
+                    store.renaming = favourite
                 } label: {
                     Label("Rename", systemImage: "pencil")
                 }
@@ -1117,13 +1147,6 @@ private struct SatchelFavouriteMenu: ViewModifier {
                 } label: {
                     Label("Remove", systemImage: "trash")
                 }
-            }
-            .alert("Rename Favourite", isPresented: $renaming) {
-                TextField("Name", text: $name)
-                Button("Cancel", role: .cancel) {}
-                Button("Save") { store.rename(favourite, to: name) }
-            } message: {
-                Text("A short name shows in full under the icon.")
             }
     }
 }

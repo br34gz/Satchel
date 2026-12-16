@@ -129,6 +129,7 @@ final class SatchelBackgroundAudio {
 
     private static let playingScript = #"""
     (function () {
+      if (/^accounts[.](google|youtube)[.]/.test(location.hostname)) { return; }
       if (window.__satchelPlaying) { return; }
       window.__satchelPlaying = true;
       function post(n) {
@@ -190,6 +191,7 @@ final class SatchelBackgroundAudio {
 
     private static let script = #"""
     (function () {
+      if (/^accounts[.](google|youtube)[.]/.test(location.hostname)) { return; }
       if (window.__satchelMedia) { return; }
       var s = window.__satchelMedia = { away: false, at: 0, last: null, stopped: null, stoppedAt: 0 };
       // Paused by the user: a pause while the app was in front, more than a
@@ -304,6 +306,7 @@ enum SatchelSteadyZoom {
 
     private static let script = #"""
     (function () {
+      if (/^accounts[.](google|youtube)[.]/.test(location.hostname)) { return; }
       if (window.__satchelSteadyZoom) { return; }
       window.__satchelSteadyZoom = true;
       var meta = null, original = null, timer = null, watched = null;

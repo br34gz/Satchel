@@ -260,6 +260,7 @@ final class BrowserUseManager: NSObject, ObservableObject {
     nonisolated static func printBridgeScript() -> WKUserScript {
         let js = """
         (function() {
+            \(SatchelUserAgent.signInGuard)
             window.print = function() {
                 try {
                     window.webkit.messageHandlers.\(printMessageHandlerName).postMessage(null);

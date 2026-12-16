@@ -566,6 +566,7 @@ final class SatchelAddonStore: ObservableObject {
             let key = literal(addon.id + part)
             var head = scriptTag + "\n(function(){"
             head += "if(location.protocol!=='http:'&&location.protocol!=='https:'){return;}"
+            head += SatchelUserAgent.signInGuard
             head += "var sites=\(sites).split('\\n').filter(Boolean),host=location.hostname.toLowerCase();"
             head += "var ok=!sites.length||sites.indexOf('*')>=0||sites.some(function(s){return host===s||host.slice(-s.length-1)==='.'+s;});"
             head += "if(!ok){return;}"
