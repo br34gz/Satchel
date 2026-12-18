@@ -210,7 +210,7 @@ All paths are on your own server. Every answer is a JSON object with `Content-Ty
 
 ```json
 {
-  "tint": "#FF375F",
+  "tint": "pink",
   "appearance": "dark",
   "tabs": [
     {"title": "Home", "icon": "house.fill", "screen": "/screens/home"},
@@ -219,7 +219,7 @@ All paths are on your own server. Every answer is a JSON object with `Content-Ty
 }
 ```
 
-- `tint`: the app's colour, as hex or a name (`red orange yellow green mint teal cyan blue indigo purple pink brown gray`).
+- `tint`: the app's colour: a name (`red orange yellow green mint teal cyan blue indigo purple pink brown gray`) or a hex code such as #FF375F.
 - `appearance`: `"dark"`, `"light"`, or leave out to follow the device.
 - `tabs`: two to five. For an app with one screen, leave `tabs` out and give `"screen": "/screens/home"`.
 - `icon` everywhere is an SF Symbols name (`house.fill`, `heart`, `gearshape`, `play.fill`, `plus`, `trash`, `magnifyingglass`, `list.bullet`, `star.fill`, `chart.bar.fill`). A name that does not exist shows a plain circle, so use common ones.
