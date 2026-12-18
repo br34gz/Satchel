@@ -629,7 +629,32 @@ struct SatchelAppScreen: View {
         .onDisappear { if store.onScreen == appId { store.onScreen = nil } }
     }
 
+    @ViewBuilder
     private func running(_ app: SatchelApp) -> some View {
+        if app.native {
+            native(app)
+        } else {
+            web(app)
+        }
+    }
+
+    /// An app Satchel draws itself. Its menu is in its own top bar.
+    private func native(_ app: SatchelApp) -> some View {
+        let session = SatchelNativeSession.session(for: app)
+        session.host = SUIHost(minimise: { dismiss() },
+                               showOutput: { showOutput = true },
+                               change: { changing = true },
+                               stop: {
+                                   store.stop(app)
+                                   dismiss()
+                               })
+        return SatchelNativeAppView(session: session)
+            .sheet(isPresented: $changing) {
+                SatchelAppChangeChooser(app: app) { dismiss() }
+            }
+    }
+
+    private func web(_ app: SatchelApp) -> some View {
         ZStack(alignment: .bottomTrailing) {
             SatchelAppWebView(app: app, reloadCount: reloadCount)
                 .ignoresSafeArea(edges: .bottom)

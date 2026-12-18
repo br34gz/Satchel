@@ -31,8 +31,10 @@ final class AudioSessionCoordinator {
         // Higher rawValue = higher priority.
         case backgroundKeepAlive = 0
         case replyTTS = 1
-        case mediaAttachment = 2
-        case capture = 3
+        /// [Satchel] Music from a native app's player.
+        case appPlayer = 2
+        case mediaAttachment = 3
+        case capture = 4
     }
 
     private let logger = AppLogger(category: "AudioSession")
@@ -154,6 +156,10 @@ final class AudioSessionCoordinator {
             return (.record, .measurement, [])
         case .mediaAttachment:
             return (.playback, .default, [.duckOthers])
+        case .appPlayer:
+            // Not mixed with other apps: that is what makes this the device's
+            // "now playing" app, with lock screen and headphone controls.
+            return (.playback, .default, [])
         case .replyTTS:
             return (.playback, .spokenAudio, [.duckOthers])
         case .backgroundKeepAlive:

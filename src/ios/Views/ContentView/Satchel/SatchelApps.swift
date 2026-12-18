@@ -21,6 +21,9 @@ struct SatchelApp: Identifiable, Equatable {
 
     /// A chat has said it is still working on this app.
     var building = false
+    /// Drawn by Satchel from the app's description of its screens, not
+    /// shown as a web page.
+    var native = false
 
     /// The picture named by `icon`, if it names one that exists.
     var iconFile: URL? {
@@ -116,6 +119,7 @@ final class SatchelAppStore: ObservableObject {
 
     func pauseSound(_ app: SatchelApp) {
         if let page = pages[app.id] { SatchelBackgroundAudio.shared.quiet(page) }
+        if SatchelPlayer.shared.appId == app.id { SatchelPlayer.shared.pause() }
     }
 
     func page(for app: SatchelApp) -> WKWebView {
@@ -192,7 +196,8 @@ final class SatchelAppStore: ObservableObject {
                 needs: info["needs"] as? [String] ?? [],
                 builtBy: info["builtBy"] as? String ?? "",
                 icon: info["icon"] as? String ?? "",
-                building: Self.isMarked(folder)))
+                building: Self.isMarked(folder),
+                native: (info["kind"] as? String)?.lowercased() == "native"))
         }
         let sorted = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         // An app that was running while a chat changed it: the change is
@@ -344,6 +349,7 @@ final class SatchelAppStore: ObservableObject {
     }
 
     func stop(_ app: SatchelApp) {
+        SatchelNativeSession.end(app.id)
         if let page = pages.removeValue(forKey: app.id) {
             page.stopLoading()
             page.loadHTMLString("", baseURL: nil)

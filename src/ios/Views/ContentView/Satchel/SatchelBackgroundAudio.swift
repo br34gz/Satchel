@@ -45,6 +45,7 @@ final class SatchelBackgroundAudio {
 
     func started(in webView: WKWebView) {
         let fromApp = appPages.contains(webView)
+        SatchelPlayer.shared.pauseForOther()
         for other in webViews.allObjects where other !== webView && appPages.contains(other) != fromApp {
             hush(other)
         }
@@ -110,10 +111,14 @@ final class SatchelBackgroundAudio {
         }
     }
 
+    /// The native player started or stopped.
+    func refreshSound() { publishSound() }
+
     private func publishSound() {
         let pages = sounding.allObjects
         let browser = pages.contains { !appPages.contains($0) }
-        let apps = Set(pages.filter { appPages.contains($0) }.compactMap { SatchelAppStore.shared.appId(showing: $0) })
+        var apps = Set(pages.filter { appPages.contains($0) }.compactMap { SatchelAppStore.shared.appId(showing: $0) })
+        if let native = SatchelPlayer.shared.soundingAppId { apps.insert(native) }
         let sound = SatchelSound.shared
         if sound.browser != browser { sound.browser = browser }
         if sound.apps != apps { sound.apps = apps }
