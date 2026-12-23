@@ -163,3 +163,6 @@ src/android/app/libs/rclone.aar
 deps/aot/*.S
 deps/aot/.build/
 deps/aot/.build-iphonesimulator/
+
+# [Satchel] recorded AOJIT archive, made by deps/aot/tools/record_ci.sh
+deps/aot-prebuilt/

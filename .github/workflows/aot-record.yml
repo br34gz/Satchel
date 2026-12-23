@@ -1,0 +1,93 @@
+# Satchel: records the Linux system's speed-up code.
+#
+# The app's Linux system is emulated. For the programs it runs most (the
+# shell, Python, Node, OpenSSL and others) the engine can instead run native
+# code that was translated ahead of time. That code is too large to keep in
+# the repository, so this job makes it again and caches the result; the app
+# build (ios-build.yml) picks the newest one up. Without it everything in the
+# Linux system runs several times slower.
+#
+# Runs when this file or the recording script changes, or by hand. It needs
+# the app build to have run once, for the cached Linux image.
+
+name: Record speed-up code
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [satchel]
+    paths:
+      - '.github/workflows/aot-record.yml'
+      - 'deps/aot/tools/record_ci.sh'
+
+concurrency:
+  group: aot-record-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - name: Check out (with submodules)
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select the newest Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+
+      - name: Record iSH submodule commit
+        id: ish
+        run: echo "sha=$(git -C deps/ish rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the app build's Linux image
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            deps/libs
+            deps/include
+            deps/resources
+          key: ios-deps2-v2-${{ runner.os }}-${{ hashFiles('deps/build_ish.sh', 'deps/prepare_alpine_rootfs.sh') }}-${{ steps.ish.outputs.sha }}
+          fail-on-cache-miss: true
+
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          brew install ninja llvm lld libarchive pkg-config
+          echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+          pip3 install --break-system-packages meson tqdm
+
+      - name: Record
+        run: |
+          WORK="$RUNNER_TEMP/aot-rec" ./deps/aot/tools/record_ci.sh
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f deps/aot-prebuilt/summary.txt ]; then
+            { echo '```'; cat deps/aot-prebuilt/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          df -h / | tail -1
+
+      - name: Save the speed-up code
+        uses: actions/cache/save@v4
+        with:
+          path: deps/aot-prebuilt
+          key: aot-images-v1-${{ steps.ish.outputs.sha }}-${{ github.run_id }}
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aot-record-logs
+          path: |
+            ${{ runner.temp }}/aot-rec/*.log
+            ${{ runner.temp }}/aot-rec/*.txt
+            deps/aot-prebuilt/summary.txt
+          if-no-files-found: ignore
+          retention-days: 7

@@ -147,6 +147,26 @@ jobs:
           path: deps/frameworks/Rclone.xcframework
           key: ${{ steps.cache3.outputs.cache-primary-key }}
 
+      # The Linux system's speed-up code, made by aot-record.yml. Newest wins.
+      - name: Restore recorded speed-up code
+        uses: actions/cache/restore@v4
+        with:
+          path: deps/aot-prebuilt
+          key: aot-images-v1-${{ steps.ish.outputs.sha }}-latest
+          restore-keys: |
+            aot-images-v1-${{ steps.ish.outputs.sha }}-
+
+      - name: Use recorded speed-up code
+        run: |
+          if [ -f deps/aot-prebuilt/libish_aot.a ]; then
+            cp deps/aot-prebuilt/libish_aot.a deps/libs/libish_aot.a
+            ls -lh deps/libs/libish_aot.a
+            { echo "Speed-up code: included"; echo '```'; cat deps/aot-prebuilt/summary.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No recorded speed-up code found: the Linux system in this build is fully emulated."
+            echo "Speed-up code: NOT included" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build-time config
         run: |
           cp src/ios/Configs/ProviderCustomization.xcconfig.example \
