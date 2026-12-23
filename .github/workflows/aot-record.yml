@@ -7,7 +7,9 @@
 # build (ios-build.yml) picks the newest one up. Without it everything in the
 # Linux system runs several times slower.
 #
-# Runs when this file or the recording script changes, or by hand. It needs
+# Runs when this file or the recording script changes, or by hand. GitHub
+# sometimes has no Mac free and drops the job after 15 minutes: push a change
+# to this file to queue it again. It needs
 # the app build to have run once, for the cached Linux image.
 
 name: Record speed-up code
