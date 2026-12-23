@@ -724,6 +724,20 @@ extension AIChatViewModel {
                 await MainActor.run { SkillStore.shared.reload() }
             }
 
+        case "file_search", "file_list":
+            // [Satchel] Done by the app itself, outside the emulated Linux.
+            let fileResult: FileToolResult
+            if tu.name == "file_search" {
+                fileResult = await executeFileSearch(from: argsJson)
+            } else {
+                fileResult = await executeFileList(from: argsJson)
+            }
+            if msgIdx < messages.count, blockIdx < messages[msgIdx].blocks.count {
+                messages[msgIdx].blocks[blockIdx].content = fileResult.output
+            }
+            toolOutput = fileResult.output
+            toolSuccess = fileResult.success
+
         case "browser_use":
             // [T-tools-master-switch] Not in the schema when off; a request
             // built before the switch flipped can still name it.
@@ -1431,7 +1445,7 @@ extension AIChatViewModel {
 /// readers with no writer before them still start together.
 enum BatchToolOrder {
     static let writers: Set<String> = ["shell_execute", "file_write", "file_edit"]
-    static let readers: Set<String> = ["read_image", "file_read"]
+    static let readers: Set<String> = ["read_image", "file_read", "file_search", "file_list"]
 
     /// Indices of the writers a call at `index` must wait for (empty when it
     /// is not a reader, or no writer precedes it).

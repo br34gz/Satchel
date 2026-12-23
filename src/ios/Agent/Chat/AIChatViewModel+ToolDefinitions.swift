@@ -99,6 +99,41 @@ extension AIChatViewModel {
                 required: ["tool_title", "path", "old_string", "new_string"],
                 propertyOrdering: ["tool_title", "path", "old_string", "new_string", "replace_all"]
             ),
+            // [Satchel] Searching and listing done by the app, not by grep or find
+            // in the emulated Linux system, where they are many times slower.
+            AgentToolDefinition(
+                name: "file_search",
+                description: "Search inside files for text, like grep -rn, but run by the app at full speed. ALWAYS use this instead of grep, rg, ack or find piped to grep in shell_execute: those are emulated here and can take a minute or more where this takes under a second. Returns matching lines as path:line: text. Skips .git, node_modules, __pycache__, virtual environments, binary files and files over 2 MB.",
+                parameters: [
+                    "tool_title": AgentToolParam(type: .string, description: "A concise 5-10 word summary of what this search is for, shown to the user. Use the same language as the user."),
+                    "pattern": AgentToolParam(type: .string, description: "The text to find. Plain text unless regex is true."),
+                    "path": AgentToolParam(type: .string, description: "Absolute Linux path of the folder (searched with everything under it) or single file to search. Use the project's own folder, not / or /usr."),
+                    "regex": AgentToolParam(type: .boolean, description: "Treat pattern as a regular expression (default: false). ^ and $ match at line ends."),
+                    "ignore_case": AgentToolParam(type: .boolean, description: "Match upper and lower case alike (default: false)."),
+                    "glob": AgentToolParam(type: .string, description: "Only search files whose name matches this one pattern, e.g. '*.py' or 'test_*.py'. Braces like '*.{c,h}' are not supported."),
+                    "context": AgentToolParam(type: .integer, description: "Lines to show before and after each match, 0 to 5 (default: 0)."),
+                    "files_only": AgentToolParam(type: .boolean, description: "Return only each matching file with its number of matches (default: false). Use first when a pattern may be common."),
+                    "max_results": AgentToolParam(type: .integer, description: "Most matching lines (or files, with files_only) to return (default: 100, at most 500)."),
+                    "include_hidden": AgentToolParam(type: .boolean, description: "Also search files and folders whose names start with a dot (default: false)."),
+                ],
+                required: ["tool_title", "pattern", "path"],
+                propertyOrdering: ["tool_title", "pattern", "path", "regex", "ignore_case", "glob", "context", "files_only", "max_results", "include_hidden"]
+            ),
+            AgentToolDefinition(
+                name: "file_list",
+                description: "List the files and folders in a folder, with file sizes, run by the app at full speed. ALWAYS use this instead of ls -R, find or tree in shell_execute. With recursive it lists everything underneath to a depth, skipping the insides of .git, node_modules, __pycache__ and virtual environments.",
+                parameters: [
+                    "tool_title": AgentToolParam(type: .string, description: "A concise 5-10 word summary of what this listing is for, shown to the user. Use the same language as the user."),
+                    "path": AgentToolParam(type: .string, description: "Absolute Linux path of the folder to list."),
+                    "recursive": AgentToolParam(type: .boolean, description: "Also list what is inside sub-folders (default: false)."),
+                    "depth": AgentToolParam(type: .integer, description: "With recursive, how many levels down to go, 1 to 8 (default: 3)."),
+                    "glob": AgentToolParam(type: .string, description: "Only list entries whose name matches one pattern, e.g. '*.py'. Finds files by name anywhere under path when used with recursive."),
+                    "max_results": AgentToolParam(type: .integer, description: "Most entries to return (default: 300, at most 2000)."),
+                    "include_hidden": AgentToolParam(type: .boolean, description: "Also list entries whose names start with a dot (default: false)."),
+                ],
+                required: ["tool_title", "path"],
+                propertyOrdering: ["tool_title", "path", "recursive", "depth", "glob", "max_results", "include_hidden"]
+            ),
             AgentToolDefinition(
                 name: "browser_use",
                 description: "Control a web browser with a few tabs (list_tabs shows the ones you may use). Do NOT use this tool for minis:// action URLs (open_terminal, views, settings) — those are app deep links, use Markdown links in chat instead. The browser supports both web URLs and minis:// resource URLs. Use minis:// URLs to preview session files (e.g. navigate to minis://workspace/index.html). Sub-resources (JS, CSS, images, fonts) referenced via minis:// absolute paths or relative paths within HTML pages resolve correctly. Use navigate to open URLs, screenshot to see the page (returns an image), click/type to interact with elements, get_text/get_readable to extract content, scroll to navigate long pages, scroll_and_collect to scroll through infinite-scroll/virtual-rendered pages (like Twitter/X timelines) and accumulate unique content items across scroll positions in a single call, find_elements to discover interactive elements, get_page_info for page metadata, get_backbone to get a structural overview of the page DOM as a simplified tree, fetch to download files/resources using the page's session (returns metadata and a minis:// URL), new_tab to open an additional tab, close_tab to close a tab, and list_tabs to see all open tabs. Use set_viewport with viewport_width + viewport_height to override the viewport for the current session (e.g. before screenshotting a 1920×1080 HTML composition that would otherwise be cropped to the phone viewport); pass reset=true to drop the session override and fall back to the global browser setting. Use get_cookies to retrieve cookies for the current page URL / current site root domain only (including HttpOnly cookies). get_cookies supports optional 'keyword' (filter by cookie name) and 'fuzzy' (true=contains match, false=exact match, default true). It returns only a summary and an offload env file path — raw cookie values are NOT included in the tool response. To reuse cookies in shell commands: `. /var/minis/offloads/env_cookies_xxx.sh && command`. You may define alias variables when needed. Use set_cookies to write cookies into the current page's cookie store via the native cookie store (so even HttpOnly cookies, which JS cannot set, land). Pass a 'cookies' array of objects, each with name + value (required) and optional domain (defaults to the current page host), path (defaults to '/'), secure, http_only, and expires (Unix timestamp in seconds; omit for a session cookie). Use wait_for_dom_stable to wait until the page DOM stops changing (useful after navigation or interactions that trigger async data loading — polls every 0.5s, resolves when mutation rate gradient is stable for 3+ intervals, default timeout 10s). Use tab_id to target a specific tab (defaults to the most recently used tab).",

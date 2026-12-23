@@ -244,6 +244,15 @@ extension RawMessage {
                     let path = extractStringParam("path", from: tu.input)
                     kind = .fileReadTool(path: path)
                     content = "Reading \(path)..."
+                case "file_search":
+                    let title = SatchelFileSearch.title(search: extractStringParam("pattern", from: tu.input),
+                                                        path: extractStringParam("path", from: tu.input))
+                    kind = .shellTool(command: title)
+                    content = title
+                case "file_list":
+                    let title = "list " + extractStringParam("path", from: tu.input)
+                    kind = .shellTool(command: title)
+                    content = title
                 case "file_write":
                     let path = extractStringParam("path", from: tu.input)
                     kind = .fileWriteTool(path: path)

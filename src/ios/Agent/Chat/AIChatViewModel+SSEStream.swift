@@ -799,6 +799,14 @@ extension AIChatViewModel {
                         if let path = extractPartialStringValue("path", from: accumulated) {
                             return .fileReadTool(path: path)
                         }
+                    case "file_search":
+                        if let pattern = extractPartialStringValue("pattern", from: accumulated) {
+                            return .shellTool(command: SatchelFileSearch.title(search: pattern, path: extractPartialStringValue("path", from: accumulated)))
+                        }
+                    case "file_list":
+                        if let path = extractPartialStringValue("path", from: accumulated) {
+                            return .shellTool(command: "list " + path)
+                        }
                     case "shell_execute":
                         if let cmd = extractPartialStringValue("command", from: accumulated) {
                             return .shellTool(command: cmd)
