@@ -28,7 +28,9 @@ concurrency:
 
 jobs:
   record:
-    runs-on: macos-26
+    # Any recent Mac will do (the result is plain arm64 code), and macos-15
+    # machines are easier to get than macos-26 ones.
+    runs-on: macos-15
     timeout-minutes: 240
     steps:
       - name: Check out (with submodules)
@@ -36,12 +38,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Select the newest Xcode 26
+      - name: Show the toolchain
         run: |
-          set -euo pipefail
-          XCODE="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
-          echo "Using $XCODE"
-          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
 
       - name: Record iSH submodule commit
         id: ish
