@@ -17,6 +17,8 @@
 #   deps/aot/tools/record_ci.sh [image...]     (default: all below)
 #   WORK=<dir> scratch, JOBS=<n> rootfs copies recording at once (default 3)
 set -uo pipefail
+# [Satchel] deps/build_ish.sh gates run-time translation on this; the recorder needs it.
+export ISH_JIT_LIVE=1
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 ISH="$REPO/deps/ish"

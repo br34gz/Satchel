@@ -20,6 +20,8 @@
 #   * each recording has at least MIN translations (about 80% of the
 #     2026-10-05 recording at abi 1f3bb5a0).
 set -euo pipefail
+# [Satchel] deps/build_ish.sh gates run-time translation on this; the recorder needs it.
+export ISH_JIT_LIVE=1
 
 REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
 ISH="$REPO/deps/ish"
