@@ -51,6 +51,13 @@ EXACT = {
         "A group tries the next model when one fails, or spreads work across several.",
     "Environment Variables": "Secrets and Variables", "Mount External Folders": "Folders from Files",
     "Shared Folders": "Folders Shown in Files",
+    "LLM Providers": "Model Providers",
+    "Block Shell Traffic If Unreachable": "Block Linux Traffic If Tailscale Is Down",
+    "Diagnose Network": "Check the Connection",
+    "Default Route": "How Satchel Connects",
+    "Follow Default": "Same as Everything Else",
+    "Launch Session": "When Satchel Opens",
+    "Global Auto-Grouping": "File Chats into Projects Automatically",
 }
 
 RULES = [

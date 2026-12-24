@@ -30482,7 +30482,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Block Shell Traffic If Unreachable"
+            "value" : "Block Linux Traffic If Tailscale Is Down"
           }
         },
         "es" : {
@@ -52926,7 +52926,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Default Route"
+            "value" : "How Satchel Connects"
           }
         },
         "es" : {
@@ -58194,7 +58194,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diagnose Network"
+            "value" : "Check the Connection"
           }
         },
         "es" : {
@@ -71861,7 +71861,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Follow Default"
+            "value" : "Same as Everything Else"
           }
         },
         "es" : {
@@ -74477,7 +74477,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Global Auto-Grouping"
+            "value" : "File Chats into Projects Automatically"
           }
         },
         "es" : {
@@ -338514,7 +338514,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Launch Chat"
+            "value" : "When Satchel Opens"
           }
         },
         "es" : {
@@ -342512,7 +342512,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "LLM Providers"
+            "value" : "Model Providers"
           }
         },
         "es" : {
