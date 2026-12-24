@@ -11,6 +11,20 @@ The `.S` files are gitignored — together they are ~1 GB of assembly. Put them
 back here before running `deps/build_ish.sh` (or `deps/build_aot.sh` alone);
 without them the app still builds, with an empty `libish_aot.a`.
 
+## Satchel: images are recorded on GitHub
+
+The `.S` files are not in this repository and nobody has to put them back by
+hand. The workflow `.github/workflows/aot-record.yml` runs
+`deps/aot/tools/record_ci.sh`, which builds the recorder from `deps/ish`,
+records every image below on the app's own rootfs and caches the finished
+`libish_aot.a`. The app build (`ios-build.yml`) copies the newest one over
+`deps/libs/libish_aot.a` and says in its summary whether it found one.
+
+An app with no image prints `mode: off (gadgets only)` and
+`images: 0 in use` in `cat /proc/ish/jit`, with an abi that is NOT the one
+images carry (the conventions are only set once an image is linked in). With
+the images in, expect `images: 23 in use, 0 rejected`.
+
 ## Images
 
 ish: `deps/ish` at `75da01ca` (ish-arm64 feat/aot-family-match `df9484e6` merged with
