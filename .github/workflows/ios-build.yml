@@ -11,6 +11,10 @@ name: iOS build (unsigned IPA)
 
 on:
   workflow_dispatch:
+    inputs:
+      attempt:
+        description: 'Which try this is (set by the requeue job)'
+        default: '1'
   push:
     branches: [main, satchel]
     paths:
@@ -235,3 +239,27 @@ jobs:
           name: xcodebuild-log
           path: ${{ runner.temp }}/xcodebuild.log
           if-no-files-found: ignore
+
+  # GitHub sometimes has no Mac free and drops the job after about 15 minutes
+  # without it ever starting. This small Linux job notices that and queues
+  # the workflow again, a few minutes later, up to eight times.
+  requeue:
+    needs: build
+    if: always() && needs.build.result != 'success' && needs.build.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Queue again if no Mac ever picked the job up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
+        run: |
+          STEPS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
+            --jq '[.jobs[] | select(.name == "build") | .steps | length] | add // 0')
+          echo "the Mac job ran $STEPS steps; this was attempt $ATTEMPT"
+          if [ "$STEPS" != "0" ]; then echo "It started, so this is a real failure. Not queueing again."; exit 0; fi
+          if [ "$ATTEMPT" -ge 8 ]; then echo "Eight attempts without a Mac. Giving up."; exit 0; fi
+          sleep 240
+          gh workflow run "ios-build.yml" --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f attempt=$((ATTEMPT + 1))
+          echo "Queued attempt $((ATTEMPT + 1))."
