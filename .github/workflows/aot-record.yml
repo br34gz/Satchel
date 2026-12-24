@@ -77,6 +77,13 @@ jobs:
 
       - name: Record
         run: |
+          # The recorder copies the machine's name into a 65 character field
+          # and stops if it does not fit. GitHub's Macs have long names.
+          hostname
+          sudo scutil --set HostName satchel-rec || true
+          sudo scutil --set LocalHostName satchel-rec || true
+          sudo hostname satchel-rec || true
+          hostname
           WORK="$RUNNER_TEMP/aot-rec" ./deps/aot/tools/record_ci.sh
 
       - name: Summary
