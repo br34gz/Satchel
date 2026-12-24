@@ -121,3 +121,27 @@ struct SatchelEmptyState: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+
+// MARK: Opening from an icon
+
+extension View {
+    /// Marks the view a screen grows out of when it opens (iOS 18 and later).
+    @ViewBuilder
+    func satchelZoomSource(id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            self.matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+
+    /// Makes a presented screen grow out of, and shrink back into, its source.
+    @ViewBuilder
+    func satchelZoomDestination(id: String, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18.0, *) {
+            self.navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+    }
+}

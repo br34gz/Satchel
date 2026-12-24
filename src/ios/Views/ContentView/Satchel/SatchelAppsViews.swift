@@ -26,6 +26,7 @@ struct SatchelAppsView: View {
     @State private var changingApp: SatchelApp?
     @ObservedObject private var sound = SatchelSound.shared
     @ObservedObject private var player = SatchelPlayer.shared
+    @Namespace private var appZoom
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
 
@@ -79,6 +80,8 @@ struct SatchelAppsView: View {
                                     SatchelAppCell(app: app, run: store.run(for: app), approved: store.isApproved(app))
                                 }
                                 .buttonStyle(.plain)
+                                // The app grows out of its icon and shrinks back into it.
+                                .satchelZoomSource(id: app.id, in: appZoom)
                                 .contextMenu {
                                     Button {
                                         editing = app
@@ -262,6 +265,7 @@ struct SatchelAppsView: View {
             }
             .fullScreenCover(item: $opened) { app in
                 SatchelAppScreen(appId: app.id)
+                    .satchelZoomDestination(id: app.id, in: appZoom)
             }
         }
     }
