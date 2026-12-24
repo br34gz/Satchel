@@ -76,8 +76,14 @@ SUMMARY="$PREBUILT/summary.txt"
 
 say "🔧 recorder: command-line ish from deps/ish $(git -C "$ISH" rev-parse --short HEAD)"
 if [ ! -x "$I" ]; then
+    # deps/ish uses a call that only the macOS 26 SDK names without "_np".
+    # On an older Mac, point it at the name that SDK has.
+    EXTRA=()
+    if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then
+        EXTRA=(-Dc_args=-Dposix_spawn_file_actions_addchdir=posix_spawn_file_actions_addchdir_np)
+    fi
     meson setup "$REC" "$ISH" -Dguest_arch=arm64 -Dengine=asbestos -Dkernel=ish -Djit=true \
-        -Db_ndebug=true --buildtype=release > "$WORK/meson.log" 2>&1 || { tail -40 "$WORK/meson.log"; fail "meson setup"; }
+        -Db_ndebug=true --buildtype=release ${EXTRA[@]+"${EXTRA[@]}"} > "$WORK/meson.log" 2>&1 || { tail -40 "$WORK/meson.log"; fail "meson setup"; }
     ninja -C "$REC" > "$WORK/ninja.log" 2>&1 || ninja -C "$REC" >> "$WORK/ninja.log" 2>&1 \
         || { grep -n "error" "$WORK/ninja.log" | head -30; tail -40 "$WORK/ninja.log"; fail "recorder build"; }
 fi
