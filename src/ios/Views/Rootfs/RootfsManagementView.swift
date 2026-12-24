@@ -73,8 +73,10 @@ struct RootfsManagementView: View {
 
             // [T-ios-aojit] AOT-compiled JIT images for the Shell Container.
             if viewModel.isInstalled {
+                // [Satchel] One Speed section: the code recorded into the app,
+                // and Live JIT. The upstream catalogue of downloadable images
+                // does not describe what Satchel builds in, so it is not shown.
                 SatchelLiveJITSection()
-                AOJITSettingsSection()
             }
 
             // [T-container-network-dns GH#396]

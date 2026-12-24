@@ -40,7 +40,36 @@ struct SatchelAppsView: View {
                         SatchelEmptyState(symbol: "app.badge",
                                           title: "No apps yet",
                                           message: "Ask a model to build one, or add one of your own with the plus button.")
-                            .frame(height: 240)
+                            .frame(height: 220)
+                        VStack(spacing: 10) {
+                            ForEach(SatchelAppIdea.all) { idea in
+                                Button {
+                                    SatchelHaptics.tap()
+                                    NotificationCenter.default.post(
+                                        name: .satchelAskInChat,
+                                        object: SatchelAskRequest(sessionId: nil, text: idea.prompt, attachments: []))
+                                    dismiss()
+                                } label: {
+                                    HStack(spacing: SatchelStyle.Space.medium) {
+                                        Image(systemName: idea.symbol)
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(SatchelStyle.accent)
+                                            .frame(width: 28)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(verbatim: idea.title)
+                                                .font(SatchelStyle.body.weight(.medium))
+                                                .foregroundStyle(SatchelStyle.text)
+                                            Text(verbatim: idea.line)
+                                                .font(SatchelStyle.detail)
+                                                .foregroundStyle(SatchelStyle.secondaryText)
+                                        }
+                                        Spacer(minLength: 0)
+                                    }
+                                    .satchelCard(padding: 14)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
                     } else {
                         LazyVGrid(columns: columns, spacing: 18) {
                             ForEach(store.apps) { app in
@@ -394,15 +423,18 @@ struct SatchelAppCell: View {
             case .starting:
                 Text("Starting").foregroundStyle(Color.accentColor)
             case .running:
+                // A dot is enough: the word is for when something needs you.
                 HStack(spacing: 4) {
-                    Circle().fill(Color.green).frame(width: 7, height: 7)
-                    Text("Running").foregroundStyle(.green)
+                    Circle().fill(SatchelStyle.good).frame(width: 7, height: 7)
+                    Text("Open").foregroundStyle(SatchelStyle.secondaryText)
                 }
+                .accessibilityLabel(Text("Running"))
             case .failed:
                 Text("Did not start").foregroundStyle(.red)
             }
         } else {
-            Text("Not running").foregroundStyle(.secondary)
+            // Nothing to report, but the line keeps every cell the same height.
+            Text(verbatim: " ")
         }
     }
 }
@@ -1154,4 +1186,24 @@ struct SatchelAppChangeChooser: View {
         dismiss()
         onSent()
     }
+}
+
+
+/// Starting points offered when there are no apps yet. Each opens a new chat
+/// with the request filled in, for the user to finish and send.
+struct SatchelAppIdea: Identifiable {
+    let id: String
+    let title: String
+    let line: String
+    let symbol: String
+    let prompt: String
+
+    static let all: [SatchelAppIdea] = [
+        SatchelAppIdea(id: "tracker", title: "A tracker", line: "Habits, spending, workouts",
+                       symbol: "checklist", prompt: "Build me a native app that tracks "),
+        SatchelAppIdea(id: "player", title: "A player", line: "Music or podcasts from a source you choose",
+                       symbol: "play.circle", prompt: "Build me a native app that plays "),
+        SatchelAppIdea(id: "dashboard", title: "A dashboard", line: "News, scores or numbers you check often",
+                       symbol: "rectangle.3.group", prompt: "Build me a native app that shows "),
+    ]
 }

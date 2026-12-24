@@ -7,12 +7,24 @@ import SwiftUI
 /// only allows that for an app that has been granted JIT permission, which
 /// SideStore and StikDebug can do each time the app is opened.
 struct SatchelLiveJITSection: View {
+    @State private var recorded = ISHKernel.isAOJITEnabled()
     @State private var wanted = ISHKernel.isLiveJITEnabled()
     @State private var hasPermission = ISHKernel.hasJITPermission()
     private let active = ISHKernel.liveJITActive()
 
     var body: some View {
         Section {
+            Toggle("Recorded Speed-Up Code", isOn: $recorded)
+                .onChange(of: recorded) { on in
+                    ISHKernel.setAOJITEnabled(on)
+                    SatchelHaptics.tick()
+                }
+            HStack {
+                Text("Programs Sped Up")
+                Spacer()
+                Text(verbatim: recorded ? "\(Self.recordedCount())" : "Off")
+                    .foregroundStyle(SatchelStyle.secondaryText)
+            }
             Toggle("Live JIT", isOn: $wanted)
                 .onChange(of: wanted) { on in
                     ISHKernel.setLiveJITEnabled(on)
@@ -34,9 +46,18 @@ struct SatchelLiveJITSection: View {
         } header: {
             Text("Speed")
         } footer: {
-            Text("Live JIT runs Linux programs several times faster. Before opening Satchel, enable JIT for it in SideStore or StikDebug, then turn this on and open Satchel again. Without permission Satchel runs as normal. Experimental: if Linux programs start crashing, turn it off.")
+            Text("Recorded code speeds up the programs used most and needs nothing from you. Live JIT speeds up everything else. Before opening Satchel, enable JIT for it in SideStore or StikDebug, then turn this on and open Satchel again. Without permission Satchel runs as normal. Experimental: if Linux programs start crashing, turn it off.")
         }
         .onAppear { hasPermission = ISHKernel.hasJITPermission() }
+    }
+
+    /// How many programs and libraries have recorded code in use, read from
+    /// the engine's own report ("images: 23 in use, 0 rejected").
+    private static func recordedCount() -> Int {
+        let report = ISHKernel.aojitStatusReport()
+        guard let range = report.range(of: "images: ") else { return 0 }
+        let digits = report[range.upperBound...].prefix { $0.isNumber }
+        return Int(digits) ?? 0
     }
 
     private var status: String {

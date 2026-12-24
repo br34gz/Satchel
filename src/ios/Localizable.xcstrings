@@ -33373,7 +33373,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prefer Continued Background Processing (iOS 26+)"
+            "value" : "Use iOS Background Tasks When Possible"
           }
         },
         "es" : {
@@ -89926,7 +89926,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Background Speak"
+            "value" : "Read Aloud in the Background"
           }
         },
         "es" : {
@@ -132572,7 +132572,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Environment Variables"
+            "value" : "Secrets and Variables"
           }
         },
         "es" : {
@@ -145716,7 +145716,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Groups let you combine models for fallback or load balancing."
+            "value" : "A group tries the next model when one fails, or spreads work across several."
           }
         },
         "es" : {
@@ -146505,7 +146505,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hidden"
+            "value" : "Hidden from Picker"
           }
         },
         "es" : {
@@ -163878,7 +163878,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Location Tracking"
+            "value" : "Stay Awake Using Location"
           }
         },
         "es" : {
@@ -173434,7 +173434,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Model Groups"
+            "value" : "Model Groups (Advanced)"
           }
         },
         "es" : {
@@ -175457,7 +175457,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mount External Folders"
+            "value" : "Folders from Files"
           }
         },
         "es" : {
@@ -231001,7 +231001,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shared Folders"
+            "value" : "Folders Shown in Files"
           }
         },
         "es" : {
@@ -231338,7 +231338,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Short-Lived (~30s)"
+            "value" : "About 30 Seconds"
           }
         },
         "es" : {
@@ -248391,7 +248391,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Task Status Privacy"
+            "value" : "Hide Chat Names in Notifications"
           }
         },
         "es" : {
