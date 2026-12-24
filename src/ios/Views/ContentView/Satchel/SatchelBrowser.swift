@@ -1299,6 +1299,7 @@ private struct SatchelBrowserMoreView: View {
     @AppStorage(SatchelBackgroundAudio.key) private var backgroundAudio = true
     @Environment(\.dismiss) private var dismiss
     @State private var copied = false
+    @State private var showsDownloads = false
 
     private var address: String { manager.currentURL }
     private var hasPage: Bool { !address.isEmpty && address != "about:blank" }
@@ -1356,6 +1357,15 @@ private struct SatchelBrowserMoreView: View {
                         onAddons()
                     } label: {
                         row("Add-ons", symbol: "puzzlepiece.extension")
+                    }
+                    Button {
+                        SatchelHaptics.tap()
+                        showsDownloads = true
+                    } label: {
+                        row("Downloads", symbol: "arrow.down.circle")
+                    }
+                    .sheet(isPresented: $showsDownloads) {
+                        BrowserDownloadPanelSheet(sessionId: SatchelDownloads.sessionId) { _ in }
                     }
                 }
 

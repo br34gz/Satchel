@@ -26,7 +26,7 @@ Satchel's interface and upstream's behaviour.
 | File | What was done |
 | --- | --- |
 | `Views/ContentView/ContentView+FAB.swift` | Satchel's whole file kept (its bottom bar). Plain `homeSearchToolbarButton`, `homeNewChatToolbarButton` and `homeSearchRow` were added because upstream's toolbar and list now ask for them. Other upstream members of this file are gone; add a stub if something refers to one. |
-| `Views/Settings/AppearanceSettingsView.swift` | Upstream's whole file taken. Satchel's split into Appearance and Chat pages, its serif-replies switch and its hiding of the alternate app icons are **lost here and need redoing**. Both settings rows open the same page for now. |
+| `Views/Settings/AppearanceSettingsView.swift` | Upstream's whole file taken, then Satchel's pieces put back on top: the `page` split into Appearance and Chat, the serif switch, alternate app icons hidden, the automatic-filing switch hidden. |
 | `Views/ContentView/Sidebar/FolderPickerSheet.swift` | Upstream's whole file taken, the automatic-filing switch hidden behind `SatchelUI.showsProjectAutoFilingControls`, heading renamed to Projects. |
 | `Agent/MessageList/ToolFoldPlanner.swift` | Satchel's live folding kept, joined to upstream's `closeCut()` and its new `.cancelled` case. Check the `switch` is still exhaustive and folding behaves. |
 | `Views/Chat/AssistantBlockView.swift` | Satchel's text block kept. Upstream added a `fullReplyBlocks:` argument to `SelectableMarkdownView` for "Copy Full Reply"; pass it if the compiler asks or the menu item is missing. |
@@ -46,3 +46,7 @@ Satchel's interface and upstream's behaviour.
 - Floating windows, the Unread section in the chat list, the built-in manual.
 - Upstream's reworked sidebar pieces sit beside Satchel's drawer. If a control
   appears twice, Satchel's wins.
+
+## Added on this branch after the merge
+
+- `Views/ContentView/Satchel/SatchelDownloads.swift`: a download with no chat behind it goes to a shared Downloads workspace instead of being refused (`BrowserUseManager`'s download delegate). The browser menu has a Downloads row that lists them.

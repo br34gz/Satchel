@@ -2826,12 +2826,9 @@ extension BrowserUseManager: WKDownloadDelegate {
         completionHandler: @escaping (URL?) -> Void
     ) {
         Task { @MainActor in
-            guard let sid = self.sessionIdProvider?(), !sid.isEmpty else {
-                logger.warning("Download rejected — no session id to resolve a destination")
-                self.inflightDownloads.removeValue(forKey: ObjectIdentifier(download))
-                completionHandler(nil)
-                return
-            }
+            // [Satchel] No chat behind this tab: the file goes to the shared
+            // Downloads workspace instead of being refused.
+            let sid = SatchelDownloads.resolve(self.sessionIdProvider?())
             let dir = AIChatViewModel.minisWorkspacePersistentDir(for: sid)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
@@ -2876,7 +2873,7 @@ extension BrowserUseManager: WKDownloadDelegate {
                 BrowserDownloadCenter.shared.finished(id: entryId, sizeText: sizeText)
             }
             logger.info("✅ Download finished: \(name) (\(sizeText))")
-            if let sid = self.sessionIdProvider?(), !sid.isEmpty {
+            if let sid = Optional(SatchelDownloads.resolve(self.sessionIdProvider?())) {
                 // [T-browser-download-ux-v3] Name + size only — the full
                 // path/link made the bubble wrap badly, and path navigation
                 // is the downloads panel's "Show in Files" job now.
@@ -2901,7 +2898,7 @@ extension BrowserUseManager: WKDownloadDelegate {
             // Remove any partial file so a retried download can reuse the name.
             if let dest { try? FileManager.default.removeItem(at: dest) }
             logger.error("Download failed: \(name) — \(error.localizedDescription)")
-            if let sid = self.sessionIdProvider?(), !sid.isEmpty {
+            if let sid = Optional(SatchelDownloads.resolve(self.sessionIdProvider?())) {
                 self.notifySessionChat(sid: sid, text: "Download failed: \(name.middleTruncated()) — \(error.localizedDescription)", icon: "xmark.circle")
             }
         }

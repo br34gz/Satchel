@@ -196,6 +196,10 @@ private struct SteppedSlider: View {
 }
 
 struct AppearanceSettingsView: View {
+    /// [Satchel] Which of the two settings pages this is.
+    enum Page { case appearance, chat }
+    var page: Page = .appearance
+    @AppStorage(SatchelUI.serifRepliesKey) private var serifReplies = true
     @AppStorage("appearanceMode") private var appearanceMode: Int = 0
     @AppStorage("appIconMode") private var appIconMode: Int = 0
     @AppStorage("appLanguage") private var appLanguage: String = ""
@@ -284,6 +288,8 @@ struct AppearanceSettingsView: View {
             // The Mac's menu bar icon, login item and update switches.
             DesktopSection()
             #endif
+            // [Satchel] Settings > Appearance and Settings > Chat are two pages of this one view.
+            if page == .appearance {
             Section {
                 Picker("Theme", selection: $appearanceMode) {
                     Text("System").tag(0)
@@ -298,6 +304,7 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Override the system appearance for this app.")
             }
+            }
             .onChange(of: appearanceMode) { _ in
                 #if os(macOS)
                 AppearanceMode.apply()
@@ -309,6 +316,8 @@ struct AppearanceSettingsView: View {
                 #endif
             }
 
+            // [Satchel] Settings > Appearance and Settings > Chat are two pages of this one view.
+            if page == .chat {
             Section {
                 Picker("Launch Session", selection: $launchScreen) {
                     Text("Auto").tag(0)
@@ -329,12 +338,14 @@ struct AppearanceSettingsView: View {
             // pendingSettingsReopen dance here: that exists only because
             // appLanguage rebuilds the root via .id(); a plain toggle has no
             // such side effect.
+            if SatchelUI.showsProjectAutoFilingControls {
             Section {
                 Toggle("Global Auto-Grouping", isOn: $autoGroupingOn)
             } header: {
                 Text("Grouping")
             } footer: {
                 Text("When a chat's title is first generated, also file it into the best-matching group. Runs once per chat and leaves the chat ungrouped when nothing matches.")
+            }
             }
 
             // [FEAT-261024-04] The home list's Unread section. On by default.
@@ -474,7 +485,10 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Consecutive tool calls are shown as one line. Tap it to see each call.")
             }
+            }
 
+            // [Satchel] Settings > Appearance and Settings > Chat are two pages of this one view.
+            if page == .appearance {
             Section {
                 FontScaleRow(
                     label: "Chat Input",
@@ -500,12 +514,22 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Scale fonts for chat input, message content, and general app text. Changes apply immediately.")
             }
+            }
+            if page == .appearance {
+                Section {
+                    Toggle("Serif Reading Font", isOn: $serifReplies)
+                } footer: {
+                    Text("Replies are set in a serif face. Takes effect the next time Satchel opens.")
+                }
+            }
 
             // [UI-261108-03] App icon and language are long lists, so each has
             // its own page; this page shows the current choice.
+            // [Satchel] Settings > Appearance and Settings > Chat are two pages of this one view.
+            if page == .appearance {
             Section {
                 #if os(iOS)
-                if UIApplication.shared.supportsAlternateIcons {
+                if SatchelUI.showsAlternateAppIcons, UIApplication.shared.supportsAlternateIcons {
                     NavigationLink {
                         AppIconPickerView()
                     } label: {
@@ -528,10 +552,11 @@ struct AppearanceSettingsView: View {
                     }
                 }
             }
+            }
 
 
         }
-        .navigationTitle("Appearance")
+        .navigationTitle(Text(verbatim: page == .chat ? "Chat" : "Appearance"))
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS)
         .background(InteractivePopGestureDisabler())
