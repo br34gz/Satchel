@@ -461,7 +461,7 @@ private struct SoulEmojiPickerSheet: View {
                     .font(.system(size: 28))
                     .multilineTextAlignment(.center)
                     .frame(height: 52)
-                    .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+                    .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
                     // Every keystroke is normalized to a single emoji: typing
                     // a second one REPLACES the first, and non-emoji input is
                     // dropped outright rather than rejected later with an

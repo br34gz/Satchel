@@ -791,7 +791,7 @@ private struct SatchelBrowserTab: View {
                     Text(verbatim: "\(pool.tabs.count)")
                         .font(.system(size: 12, weight: .semibold))
                         .frame(width: 22, height: 22)
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(lineWidth: 1.6))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(lineWidth: 1.6))
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -958,7 +958,7 @@ private struct SatchelFavouritesCover: View {
                             }
                         }
                         .padding(14)
-                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
                             .fill(Color(UIColor.secondarySystemBackground)))
                     }
                     .padding(.horizontal, 14)
@@ -997,9 +997,9 @@ private struct SatchelFavouritesCover: View {
                     }
                 }
                 .frame(width: 54, height: 54)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color(UIColor.tertiarySystemBackground)))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .stroke(Color(UIColor.separator).opacity(0.5), lineWidth: 0.5))
                 Text(verbatim: favourite.title)
                     .font(.system(size: 12))
@@ -1114,7 +1114,7 @@ private struct SatchelBrowserStartView: View {
                     }
                 }
                 .frame(width: 56, height: 56)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color(UIColor.secondarySystemBackground)))
                 Text(verbatim: favourite.title)
                     .font(.system(size: 12))
@@ -1226,8 +1226,8 @@ private struct SatchelBrowserTabsView: View {
                 }
                 .frame(height: 170)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .stroke(selected ? Color.accentColor : Color(UIColor.separator), lineWidth: selected ? 2 : 1))
                 Text(verbatim: title)
                     .font(.system(size: 14, weight: .semibold))
@@ -1431,7 +1431,7 @@ private struct SatchelBrowserMoreView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 72)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
             .fill(Color(UIColor.secondarySystemGroupedBackground)))
         .contentShape(Rectangle())
     }

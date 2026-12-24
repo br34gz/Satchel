@@ -1395,7 +1395,7 @@ private struct UserAskInputSheet: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .stroke(Color(UIColor.separator), lineWidth: 0.5)
                     )
                     .allowsHitTesting(!voiceActive)
@@ -1433,9 +1433,9 @@ private struct UserAskInputSheet: View {
                     // panel coming and going nor the keyboard rising moves the text
                     // box or the button row.
                     InlineVoiceInputView(viewModel: voiceVM, inputText: $text)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .stroke(Color(UIColor.separator), lineWidth: 0.5)
                         )
                         .transition(.opacity)

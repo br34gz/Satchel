@@ -594,7 +594,7 @@ struct ContentView: View {
                         .padding(.top, 8)
                 }
             }
-            .animation(.easeInOut(duration: 0.25), value: forceSyncToast)
+            .animation(.easeInOut(duration: 0.2), value: forceSyncToast)
             // [Satchel drawer] The drawer drives the chat by selection, as the
             // split view does, so it runs on the "wide" code paths too.
             .onChange(of: wide) { newWide in
@@ -1001,7 +1001,7 @@ struct ContentView: View {
                         }
                     }
                     .padding(24)
-                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
                 }
                 .transition(.opacity)
                 .animation(.easeInOut(duration: 0.2), value: isExporting)

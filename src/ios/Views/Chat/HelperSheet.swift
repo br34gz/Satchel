@@ -335,7 +335,7 @@ struct HelperTranscriptPage: View {
             HStack(spacing: 6) {
                 if let tier = tierBadge {
                     Text(tier)
-                        .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .padding(.horizontal, 6).padding(.vertical, 1)
                         .background(ChatColors.secondaryBg)
                         .clipShape(Capsule())

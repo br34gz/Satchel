@@ -120,7 +120,7 @@ struct AgentLoopModelsSection: View {
                             .foregroundStyle(.quaternary)
                         ForEach(badges, id: \.self) { badge in
                             Text(badge)
-                                .font(.system(size: 9, weight: .medium))
+                                .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(.secondary)
                                 .padding(.horizontal, 4)
                                 .padding(.vertical, 1)

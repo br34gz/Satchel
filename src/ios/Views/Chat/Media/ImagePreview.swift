@@ -72,7 +72,7 @@ struct ZoomableImageView: View {
                 .simultaneousGesture(
                     TapGesture(count: 2)
                         .onEnded {
-                            withAnimation(.easeInOut(duration: 0.25)) {
+                            withAnimation(.easeInOut(duration: 0.2)) {
                                 if scale > 1.0 {
                                     scale = 1.0
                                     lastScale = 1.0

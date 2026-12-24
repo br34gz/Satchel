@@ -448,7 +448,7 @@ private struct AttachmentChip: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
 
                 Text(attachment.fileName)
-                    .font(.system(size: 9))
+                    .font(.system(size: 11))
                     .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
@@ -518,7 +518,7 @@ struct PastedTextChipRow: View {
                                 .frame(maxHeight: .infinity, alignment: .bottom)
 
                             Text("#\(entry.id)")
-                                .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                                .font(.system(size: 11, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(ChatColors.primaryText)
                             Text(String(format: AppLocalized("%d chars"), entry.charCount))
                                 .font(.system(size: 8))
@@ -879,7 +879,7 @@ struct UserAttachmentList: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
 
                 Text("#\(meta.pastedId ?? 0)")
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(ChatColors.primaryText)
                 Text(String(format: AppLocalized("%d chars"), meta.pastedCharCount ?? meta.size))
                     .font(.system(size: 8))
@@ -909,7 +909,7 @@ struct UserAttachmentList: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
 
                 SearchHighlightText(meta.fileName, key: searchKey)
-                    .font(.system(size: 9))
+                    .font(.system(size: 11))
                     .foregroundStyle(ChatColors.primaryText)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)

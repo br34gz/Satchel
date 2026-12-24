@@ -227,7 +227,7 @@ extension AIChatView {
             }
         } label: {
             Text("/")
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .font(.system(size: 18, weight: .semibold))
                 .italic()
                 .foregroundStyle(ChatColors.secondaryText)
                 .frame(width: 34, height: 34)

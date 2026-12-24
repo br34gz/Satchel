@@ -294,8 +294,8 @@ struct AgentCallbackCellView: View {
         }
         .padding(.horizontal, 12)
         .frame(height: Self.cardHeight)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(UIColor.secondarySystemBackground)))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(accent.opacity(0.25), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(UIColor.secondarySystemBackground)))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent.opacity(0.25), lineWidth: 1))
         .contentShape(Rectangle())
         .onTapGesture {
             var info: [String: Any] = ["callback": callback]

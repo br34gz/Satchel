@@ -208,7 +208,7 @@ private struct FolderSurface: ViewModifier {
     private var shape: AnyShape {
         switch kind {
         case .lone:
-            return AnyShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            return AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         case .top:
             return AnyShape(UnevenRoundedRectangle(
                 topLeadingRadius: 16, bottomLeadingRadius: 0,
@@ -261,10 +261,10 @@ private struct FolderSurface: ViewModifier {
                 // definition — the same highlight the expanded segments tile,
                 // as a full perimeter here.
                 if #available(iOS 26.0, *) {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .stroke(folderEdgeHighlight, lineWidth: 0.75)
                 } else {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .stroke(Color(UIColor.separator).opacity(0.5), lineWidth: 0.5)
                 }
             case .top:
@@ -290,7 +290,7 @@ struct FolderCardBackground: ViewModifier {
             ? AnyShape(UnevenRoundedRectangle(
                 topLeadingRadius: 16, bottomLeadingRadius: 0,
                 bottomTrailingRadius: 0, topTrailingRadius: 16, style: .continuous))
-            : AnyShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            : AnyShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     func body(content: Content) -> some View {

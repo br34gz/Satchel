@@ -115,7 +115,7 @@ struct AssistantBlockView: View {
             VStack(alignment: .leading, spacing: 3) {
                 ForEach(Array(displayReasons.enumerated()), id: \.offset) { i, line in
                     SearchHighlightText(line, blockId: block.id, field: .line(i), messageId: message.id)
-                        .font(.system(size: 10))
+                        .font(.system(size: 11))
                         .foregroundStyle(ChatColors.primaryText.opacity(0.45))
                         .lineLimit(2)
                 }
@@ -1576,6 +1576,6 @@ private struct ToolCopyButton: View {
                 .frame(width: 16, height: 16)
                 .foregroundStyle(copied ? accentColor : accentColor.opacity(0.4))
         }
-        .animation(.easeInOut(duration: 0.15), value: copied)
+        .animation(.easeInOut(duration: 0.2), value: copied)
     }
 }

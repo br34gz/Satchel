@@ -106,7 +106,7 @@ struct MessageContextMenuPreview: View {
 /// Background for the long-press preview platter.
 ///
 /// Matches `UserBubbleSurface` so lifting a bubble doesn't jump from Liquid
-/// Glass to a flat colour card — the shape (`RoundedRectangle(cornerRadius: 18)`,
+/// Glass to a flat colour card — the shape (`RoundedRectangle(cornerRadius: 20)`,
 /// non-`.continuous`) is deliberately the same one the bubble and the row's
 /// `.contentShape(.contextMenuPreview, …)` already use.
 ///
@@ -121,7 +121,7 @@ struct MessageContextMenuPreview: View {
 /// highlight and edge that make it read as continuous with the bubble.
 private struct ContextMenuPreviewSurface: ViewModifier {
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 18)
+        RoundedRectangle(cornerRadius: 20)
     }
 
     func body(content: Content) -> some View {
@@ -174,12 +174,12 @@ private struct UserBubbleSurface: ViewModifier {
     let isQueued: Bool
     @Environment(\.chatSnapshotRendering) private var snapshotRendering
 
-    /// Matches `.contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18))`
+    /// Matches `.contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 20))`
     /// on the row exactly — including the default (non-`.continuous`) corner
     /// style. A `.continuous` bubble against a circular-arc preview clip would
     /// show the corners subtly change shape as the long-press lift begins.
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 18)
+        RoundedRectangle(cornerRadius: 20)
     }
 
     func body(content: Content) -> some View {
@@ -467,9 +467,9 @@ struct ChatMessageRow: View {
             // stays a full Rectangle (so the whole row is long-pressable), but
             // the context-menu PREVIEW must clip to the bubble's rounded shape —
             // otherwise the lifted preview shows square corners while the bubble
-            // is RoundedRectangle(cornerRadius: 18). iOS 16+ lets us specify the
+            // is RoundedRectangle(cornerRadius: 20). iOS 16+ lets us specify the
             // preview clip shape independently from the interaction shape.
-            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18))
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 20))
             .contextMenu {
                 Button {
                     UIPasteboard.general.string = message.content
@@ -584,7 +584,7 @@ struct ChatMessageRow: View {
                         guard inZone else { return }
 
                         if showUsage {
-                            withAnimation(.easeInOut(duration: 0.15)) { usageContentVisible = false }
+                            withAnimation(.easeInOut(duration: 0.2)) { usageContentVisible = false }
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                                 showUsage = false
                             }
@@ -639,7 +639,7 @@ struct ChatMessageRow: View {
                     // the clock shipped twice without ever being on screen.
                     if showUsage, let completedAt = message.completedAt {
                         Text(Self.completedAtFormatter.string(from: completedAt))
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(ChatColors.tertiaryText)
                             .opacity(usageContentVisible ? 1 : 0)
                     }
@@ -765,7 +765,7 @@ struct ChatMessageRow: View {
             Image(systemName: "speedometer")
                 .font(.system(size: 9))
             Text(usageSummary(usage))
-                .font(.system(size: 10, design: .monospaced))
+                .font(.system(size: 11, design: .monospaced))
         }
         .foregroundStyle(ChatColors.tertiaryText)
         .padding(.horizontal, 8)
@@ -865,7 +865,7 @@ struct ChatMessageRow: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.red.opacity(0.12))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private var resumeBanner: some View {
@@ -900,7 +900,7 @@ struct ChatMessageRow: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.orange.opacity(0.08))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     // [T-ios-typing-indicator-scope] The local `hasVisibleContent` that used to

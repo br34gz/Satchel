@@ -544,7 +544,7 @@ struct SUIFailure: View {
                         .lineLimit(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
                 }
                 Button("Try Again") { retry() }
                     .buttonStyle(.borderedProminent)

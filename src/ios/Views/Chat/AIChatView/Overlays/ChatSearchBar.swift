@@ -61,7 +61,7 @@ struct ChatSearchBar: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 36)
-            .background(Color(UIColor.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(Color(UIColor.tertiarySystemFill), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             navButton(systemName: "chevron.up", label: AppLocalized("Previous Result")) { search.previous() }
                 .keyboardShortcut(.return, modifiers: .shift)

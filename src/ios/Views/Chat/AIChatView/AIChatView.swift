@@ -692,7 +692,7 @@ struct AIChatView: View {
                 .simultaneousGesture(
                     TapGesture().onEnded {
                         if vm.speakEnabled && vm.speechPlayerExpanded {
-                            withAnimation(.easeInOut(duration: 0.16)) {
+                            withAnimation(.easeInOut(duration: 0.2)) {
                                 vm.speechPlayerExpanded = false
                             }
                         }
@@ -759,9 +759,9 @@ struct AIChatView: View {
         }
         .overlay {
             if isDropTargeted {
-                RoundedRectangle(cornerRadius: 16)
+                RoundedRectangle(cornerRadius: 20)
                     .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8]))
-                    .background(Color.accentColor.opacity(0.08).clipShape(RoundedRectangle(cornerRadius: 16)))
+                    .background(Color.accentColor.opacity(0.08).clipShape(RoundedRectangle(cornerRadius: 20)))
                     .padding(8)
                     .allowsHitTesting(false)
             }

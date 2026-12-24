@@ -777,7 +777,7 @@ final class VoiceInputViewModel: ObservableObject {
                 self?.tipCycleTimer?.invalidate()
                 return
             }
-            withAnimation(.easeInOut(duration: 0.25)) {
+            withAnimation(.easeInOut(duration: 0.2)) {
                 self.recordingTipIndex += 1
             }
         }
@@ -791,7 +791,7 @@ final class VoiceInputViewModel: ObservableObject {
                 self?.tipCycleTimer?.invalidate()
                 return
             }
-            withAnimation(.easeInOut(duration: 0.25)) {
+            withAnimation(.easeInOut(duration: 0.2)) {
                 self.resultTipIndex += 1
             }
         }

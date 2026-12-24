@@ -341,11 +341,7 @@ enum HelperAccent {
     /// done, yellow = warning/timeout, system blue = thinking). Slightly
     /// deeper in light mode for contrast on the light card, lifted in dark
     /// mode so it stays luminous on near-black.
-    static let color = Color(UIColor { tc in
-        tc.userInterfaceStyle == .dark
-            ? UIColor(red: 0.64, green: 0.52, blue: 1.00, alpha: 1)   // #A385FF
-            : UIColor(red: 0.45, green: 0.30, blue: 0.93, alpha: 1)   // #734DED
-    })
+    static let color = Color.accentColor
     /// Glyph with its own circular background — for places that draw the
     /// icon bare (detail header, tool sheet nav bar). [T-agent-icon]
     static let icon = "person.2.circle.fill"
@@ -471,7 +467,7 @@ struct HelperBlockView: View {
                     // badge would appear and then change, which reads as a
                     // glitch — HelperRunner sets the name at `markRunning`.
                     Text(badgeLabel(info))
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(HelperAccent.color)
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(HelperAccent.color.opacity(0.15))
@@ -645,7 +641,7 @@ struct HelperBlockView: View {
                 // one thing this line exists to show.
                 if let tier = HelperBlockInfo.tierLabel(info.model, fallback: tier) {
                     Text(tier)
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .padding(.horizontal, 4).padding(.vertical, 1)
                         .background(ChatColors.secondaryBg)
                         .clipShape(Capsule())
@@ -846,8 +842,8 @@ struct HelperDetailCard: View {
                         Image(uiImage: img)
                             .resizable()
                             .scaledToFit()
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color(UIColor.separator).opacity(0.5), lineWidth: 0.5))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color(UIColor.separator).opacity(0.5), lineWidth: 0.5))
                     }
                 }
 
@@ -1023,7 +1019,7 @@ struct HelperDetailCard: View {
                     .foregroundStyle(HelperBlockInfo.statusColor(status))
                 if let tier = HelperBlockInfo.tierLabel(info.model, fallback: tier) {
                     Text(tier)
-                        .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(HelperAccent.color.opacity(0.15))
                         .foregroundStyle(HelperAccent.color)
@@ -1284,8 +1280,8 @@ struct AgentDetailCard<Trailing: View, Content: View>: View {
             }
         }
         .background(Self.cardBg)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Self.stroke, lineWidth: 0.5))
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.stroke, lineWidth: 0.5))
     }
 }
 

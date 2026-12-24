@@ -593,7 +593,7 @@ struct SatchelProjectInstructionsEditor: View {
                         .allowsHitTesting(false)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(UIColor.secondarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(UIColor.secondarySystemBackground)))
             Text("Added to every chat in this project, from its next message. Kept on this device.")
                 .font(.footnote)
                 .foregroundStyle(Color(UIColor.secondaryLabel))

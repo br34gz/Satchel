@@ -385,7 +385,7 @@ private struct LauncherTilePreview: View {
                 // Aurora-ish background — a lightweight on-device
                 // approximation; the actual home-screen tile uses the
                 // exact PNG from openminis.app.
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [

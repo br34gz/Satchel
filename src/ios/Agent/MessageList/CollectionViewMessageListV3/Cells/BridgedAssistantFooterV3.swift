@@ -165,7 +165,7 @@ struct BridgedAssistantFooterV3: View {
                     // capsule rather than lingering on its own after a tap.
                     if bridge.showUsage, let completedAt = message.completedAt {
                         Text(Self.completedAtFormatter.string(from: completedAt))
-                            .font(.system(size: 10, design: .monospaced))
+                            .font(.system(size: 11, design: .monospaced))
                             .foregroundStyle(ChatColors.tertiaryText)
                             .opacity(bridge.usageContentVisible ? 1 : 0)
                     }
@@ -295,7 +295,7 @@ struct BridgedAssistantFooterV3: View {
             }
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.red.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 10))
+        .background(Color.red.opacity(0.12)).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     private var resumeBanner: some View {
@@ -318,7 +318,7 @@ struct BridgedAssistantFooterV3: View {
             }
         }
         .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 10))
+        .background(Color.orange.opacity(0.08)).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
     /// [T-usage-capsule-time] 24-hour HH:mm, locale-pinned.

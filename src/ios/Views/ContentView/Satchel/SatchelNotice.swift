@@ -83,8 +83,8 @@ struct SatchelNoticeHost: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.regularMaterial))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.regularMaterial))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                         .stroke(Color(UIColor.separator), lineWidth: 0.5))
                     .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
                     .padding(.horizontal, 10)

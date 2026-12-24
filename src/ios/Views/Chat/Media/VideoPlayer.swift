@@ -357,7 +357,7 @@ struct MinisVideoFullscreenPlayer: View {
                 .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: showControls)
+        .animation(.easeInOut(duration: 0.2), value: showControls)
         .onAppear {
             let p: AVPlayer
             if let externalPlayer {

@@ -396,7 +396,7 @@ extension AIChatView {
                             showModelPicker = true
                         } label: {
                             Text("\(detail.providerLabel) · \(detail.modelName)")
-                                .font(.system(size: 9))
+                                .font(.system(size: 11))
                                 .foregroundStyle(ChatColors.secondaryText)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
@@ -503,7 +503,7 @@ extension AIChatView {
         // list row, so all three sites lock and unlock in lockstep.
         .blur(radius: titleIsVisuallyLocked ? 8 : 0)
         .allowsHitTesting(!titleIsVisuallyLocked)
-        .animation(.easeInOut(duration: 0.15), value: titleIsVisuallyLocked)
+        .animation(.easeInOut(duration: 0.2), value: titleIsVisuallyLocked)
     }
 
     @ViewBuilder

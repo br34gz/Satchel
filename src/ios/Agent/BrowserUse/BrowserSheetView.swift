@@ -84,7 +84,7 @@ struct BrowserSheetView: View {
                             HStack {
                                 Spacer()
                                 Button {
-                                    withAnimation(.easeInOut(duration: 0.25)) { isFullscreen = false }
+                                    withAnimation(.easeInOut(duration: 0.2)) { isFullscreen = false }
                                 } label: {
                                     Image(systemName: "arrow.down.right.and.arrow.up.left")
                                         .font(.system(size: 14, weight: .medium))
@@ -142,7 +142,7 @@ struct BrowserSheetView: View {
                         }
 
                         Button {
-                            withAnimation(.easeInOut(duration: 0.25)) { isFullscreen = true }
+                            withAnimation(.easeInOut(duration: 0.2)) { isFullscreen = true }
                         } label: {
                             Image(systemName: "arrow.up.left.and.arrow.down.right")
                                 .frame(maxWidth: .infinity)
@@ -290,7 +290,7 @@ struct BrowserSheetView: View {
 
                 // Tab count badge
                 Text("\(pool.tabs.count)/\(BrowserTabPool.maxTabs)")
-                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
                     .foregroundStyle(.tertiary)
                     .padding(.leading, 4)
             }
@@ -491,7 +491,7 @@ struct BrowserDownloadFloatingButton: View {
                     .overlay(alignment: .topTrailing) {
                         if badge > 0 {
                             Text("\(badge)")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, badge > 9 ? 4 : 0)
                                 .frame(minWidth: 16, minHeight: 16)
@@ -758,7 +758,7 @@ struct BrowserDownloadCardRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
         .contentShape(Rectangle())
         .onTapGesture { onTap?() }

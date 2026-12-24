@@ -579,7 +579,7 @@ struct ScheduledTaskDetailView: View {
         .padding(14)
         .background(cardBackground)
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(ScheduledAccent.color.opacity(0.25), lineWidth: 0.5)
         )
     }
@@ -785,7 +785,7 @@ struct ScheduledTaskDetailView: View {
     // MARK: Pieces
 
     private var cardBackground: some View {
-        RoundedRectangle(cornerRadius: 14, style: .continuous)
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(Color(.secondarySystemGroupedBackground))
     }
 
@@ -1046,7 +1046,7 @@ struct ScheduledPillFace: View {
     static let maxRingSize: CGFloat = 36
     /// [T-sched-pill-vcenter] "Running" / "Waiting": footnote (13 pt), well
     /// below the 17 pt clock, same rounded semibold amber.
-    static let statusFont: Font = .system(.footnote, design: .rounded).weight(.semibold)
+    static let statusFont: Font = .system(.footnote).weight(.semibold)
 
     /// The clock's width floor: every run of digits as "00" (at least as many
     /// zeros as it has digits). With monospaced digits that is the widest the
@@ -1099,7 +1099,7 @@ struct ScheduledPillFace: View {
                         Text(clock)
                     }
                 }
-                .font(.system(.headline, design: .rounded).weight(.semibold).monospacedDigit())
+                .font(.system(.headline).weight(.semibold).monospacedDigit())
                 .foregroundStyle(ScheduledAccent.color)
                 .lineLimit(1)
                 .fixedSize()
@@ -1114,7 +1114,7 @@ struct ScheduledPillFace: View {
                         Text(verbatim: Self.clockWidthTemplate(counter)).hidden()
                         Text(verbatim: counter)
                     }
-                    .font(.system(.caption, design: .rounded).weight(.medium).monospacedDigit())
+                    .font(.system(.caption).weight(.medium).monospacedDigit())
                     .foregroundStyle(ScheduledAccent.color.opacity(0.7))
                     .lineLimit(1)
                     .fixedSize()

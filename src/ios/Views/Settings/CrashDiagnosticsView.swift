@@ -83,7 +83,7 @@ enum CrashDiagnostics {
         }()
         let base = FileManager.default.temporaryDirectory.appendingPathComponent("CrashDiagnostics", isDirectory: true)
         try? FileManager.default.removeItem(at: base)
-        let folder = base.appendingPathComponent("Minis-crash-diagnostics-\(stamp)", isDirectory: true)
+        let folder = base.appendingPathComponent("Satchel-crash-diagnostics-\(stamp)", isDirectory: true)
         let all = items()
         var sources: [CrashDiagnosticsExport.Source] = all.map { item in
             let path: String

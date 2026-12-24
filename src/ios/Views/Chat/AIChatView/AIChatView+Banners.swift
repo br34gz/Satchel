@@ -158,11 +158,11 @@ extension AIChatView {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.regularMaterial)
-            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.red.opacity(0.08))
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.regularMaterial)
+            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.red.opacity(0.08))
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(Color.red.opacity(0.28), lineWidth: 0.75)
         )
         .shadow(color: .black.opacity(0.08), radius: 10, x: 0, y: 3)

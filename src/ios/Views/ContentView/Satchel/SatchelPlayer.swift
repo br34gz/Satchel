@@ -453,7 +453,7 @@ struct SUIMiniPlayer: View {
             HStack(spacing: 10) {
                 SUIArtwork(image: player.artwork)
                     .frame(width: 40, height: 40)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: track.title)
                         .font(.subheadline.weight(.medium))
@@ -492,9 +492,9 @@ struct SUIMiniPlayer: View {
             .padding(.leading, 8)
             .padding(.trailing, 4)
             .padding(.vertical, 7)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(alignment: .bottom) { SUIMiniProgress(clock: player.clock) }
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .onTapGesture { session.showsPlayer = true }
             .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
             .padding(.horizontal, 10)
@@ -572,7 +572,7 @@ struct SUINowPlaying: View {
                 Spacer(minLength: 12)
                 SUIArtwork(image: player.artwork)
                     .aspectRatio(1, contentMode: .fit)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
                     .scaleEffect(player.isPlaying ? 1 : 0.86)
                     .animation(.spring(response: 0.4, dampingFraction: 0.7), value: player.isPlaying)

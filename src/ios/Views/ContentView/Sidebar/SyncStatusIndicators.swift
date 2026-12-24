@@ -79,7 +79,7 @@ struct ForceSyncToastBanner: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Color.accentColor.opacity(0.92))
         )
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)

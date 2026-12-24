@@ -252,7 +252,7 @@ struct SUIRow: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(Color.white)
                 .frame(width: 30, height: 30)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(SUIColor.named(node.string("color")) ?? Color.accentColor))
         } else if let emoji = node.filled("emoji") {
             Text(verbatim: emoji).font(.title2)
@@ -556,7 +556,7 @@ struct SUIImagePiece: View {
     var body: some View {
         SUIPicture(source: node.filled("url") ?? node.filled("image"))
             .aspectRatio(CGFloat(min(max(node.double("aspect") ?? 1.6, 0.3), 4)), contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal, 16)
             .onTapGesture { run(node.action()) }
     }
@@ -722,7 +722,7 @@ struct SUIStats: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)))
                 }
                 .buttonStyle(SUIPressStyle())
                 .disabled(item.action() == nil)
@@ -840,7 +840,7 @@ struct SUIMap: View {
             MapMarker(coordinate: pin.coordinate)
         }
         .frame(height: CGFloat(min(max(node.double("height") ?? 220, 100), 600)))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 16)
     }
 }
@@ -891,7 +891,7 @@ struct SUIVideo: View {
     var body: some View {
         VideoPlayer(player: player)
             .aspectRatio(CGFloat(min(max(node.double("aspect") ?? 16.0 / 9.0, 0.4), 3)), contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal, 16)
             .onAppear {
                 if player == nil, let url = session.url(node.string("url")) {
@@ -915,7 +915,7 @@ struct SUIInputLabel: View {
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(Color.white)
                     .frame(width: 30, height: 30)
-                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(SUIColor.named(node.string("color")) ?? Color.accentColor))
             }
             VStack(alignment: .leading, spacing: 2) {

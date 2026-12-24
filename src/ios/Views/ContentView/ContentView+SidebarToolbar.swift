@@ -191,7 +191,7 @@ extension ContentView {
     private func syncTypeChip(label: String, count: Int) -> some View {
         HStack(spacing: 3) {
             Text(label)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
             Text(formatCompact(count))
                 .font(.caption2.monospacedDigit())

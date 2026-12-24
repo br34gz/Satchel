@@ -72,7 +72,7 @@ struct SatchelAskComposer: View {
                             .lineLimit(3...7)
                             .focused($taskFocused)
                             .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(Color(UIColor.secondarySystemBackground)))
                     }
 
@@ -133,7 +133,7 @@ struct SatchelAskComposer: View {
                             .accessibilityLabel(Text("Model"))
                             .accessibilityValue(Text(verbatim: modelName))
                         }
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .fill(Color(UIColor.secondarySystemBackground)))
                     }
 
@@ -277,9 +277,9 @@ struct SatchelAskComposer: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(selected ? Color.accentColor.opacity(0.14) : Color(UIColor.secondarySystemBackground)))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(selected ? Color.accentColor : Color.clear, lineWidth: 2))
         }
         .buttonStyle(.plain)
@@ -359,8 +359,8 @@ struct SatchelDriveBanner: View {
         .padding(.leading, 14)
         .padding(.trailing, 10)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.regularMaterial))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.regularMaterial))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous)
             .stroke(paused ? Color.orange : Color.accentColor, lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
         .padding(.horizontal, 10)
@@ -608,8 +608,8 @@ struct SatchelDriveResult: View {
             .controlSize(.regular)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.regularMaterial))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(tint.opacity(0.7), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.regularMaterial))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(tint.opacity(0.7), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
         .padding(.horizontal, 10)
         .padding(.top, 8)
@@ -654,7 +654,7 @@ struct SatchelSentNotice: View {
         .padding(.leading, 14)
         .padding(.trailing, 6)
         .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.regularMaterial))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.regularMaterial))
         .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
         .padding(.horizontal, 10)
         .padding(.bottom, 8)

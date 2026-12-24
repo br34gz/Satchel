@@ -313,8 +313,8 @@ struct SatchelChatTabsSection: View {
                 }
                 .frame(height: 120)
                 .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .stroke(tab.inUse ? Color.accentColor : Color(UIColor.separator), lineWidth: tab.inUse ? 2 : 1))
                 Text(verbatim: name)
                     .font(.system(size: 14, weight: .semibold))

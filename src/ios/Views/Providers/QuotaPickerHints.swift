@@ -124,7 +124,7 @@ struct ModelQuotaMemberPill: View {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 6, weight: .semibold))
                     }
-                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(QuotaTagStyle.foreground(pill.level, normal: pill.tone.color))
                     // [T-quota-member-pill-padding] 2 pt top/bottom, 5 pt sides: the
                     // same proportions as the picker's Active badge beside it (≈15 pt
@@ -182,10 +182,10 @@ struct ModelQuotaHintView: View {
                 Image(systemName: QuotaHintStyle.icon(status))
                     .font(.system(size: 9))
                 Text(detail ?? QuotaHintStyle.word(status))
-                    .font(.system(size: 9, weight: .medium).monospacedDigit())
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
                 if isManual {
                     Text("(manual)", comment: "Picker quota hint: the pool comes from the user's manual mapping")
-                        .font(.system(size: 9))
+                        .font(.system(size: 11))
                 }
             }
             .foregroundStyle(QuotaHintStyle.color(status))

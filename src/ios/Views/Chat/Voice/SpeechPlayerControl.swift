@@ -408,7 +408,7 @@ struct SpeechPlayerControl: View {
     /// offset.
     private func resetPositionToDefault() {
         VoiceOutputPreferences.capsuleAnchorOffset = nil
-        withAnimation(.easeInOut(duration: 0.25)) { dragOffset = .zero }
+        withAnimation(.easeInOut(duration: 0.2)) { dragOffset = .zero }
         scheduleRecompute()
     }
 
@@ -453,7 +453,7 @@ struct SpeechPlayerControl: View {
     private func setExpanded(_ v: Bool) {
         guard expandedState != v else { return }
         VoiceLog.log("[capsule] expanded → \(v)")
-        withAnimation(.easeInOut(duration: 0.16)) { expandedState = v }
+        withAnimation(.easeInOut(duration: 0.2)) { expandedState = v }
     }
 
     // MARK: - Compact
@@ -490,7 +490,7 @@ struct SpeechPlayerControl: View {
             speakerGlyph(size: 15, ring: 40).frame(width: 40, height: 40)
             if state.speechSpeed > 1.0 {
                 Text(Self.speedLabel(state.speechSpeed))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 4).padding(.vertical, 1)
                     .background(Capsule().fill(Color.accentColor))

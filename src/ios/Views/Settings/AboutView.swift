@@ -77,9 +77,9 @@ struct AboutView: View {
                         Image(uiImage: icon)
                             .resizable()
                             .frame(width: 80, height: 80)
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .clipShape(RoundedRectangle(cornerRadius: 20))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 18)
+                                RoundedRectangle(cornerRadius: 20)
                                     .stroke(Color(UIColor.separator), lineWidth: 0.5)
                             )
                     }

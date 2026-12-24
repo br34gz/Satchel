@@ -581,7 +581,7 @@ private struct ChatSharePreviewSheet: View {
                                 .foregroundStyle(.secondary)
                         }
                         .padding(20)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(.regularMaterial))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(.regularMaterial))
                     } else if let errorText, rendered[key] == nil {
                         Text(errorText).foregroundStyle(.red).padding()
                     }

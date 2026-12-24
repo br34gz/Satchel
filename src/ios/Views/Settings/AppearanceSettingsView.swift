@@ -253,7 +253,7 @@ struct AppearanceSettingsView: View {
     /// looks, and how a chat behaves.
     enum Page { case appearance, chat }
     var page: Page = .appearance
-    @AppStorage(SatchelUI.serifRepliesKey) private var serifReplies = false
+    @AppStorage(SatchelUI.serifRepliesKey) private var serifReplies = true
 
     var body: some View {
         List {
@@ -473,9 +473,9 @@ struct AppearanceSettingsView: View {
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
                                         .frame(width: 60, height: 60)
-                                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                         .overlay(
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
                                                 .stroke(Color.primary.opacity(0.15), lineWidth: 0.5)
                                         )
                                 }

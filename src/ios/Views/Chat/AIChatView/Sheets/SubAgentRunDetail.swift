@@ -385,7 +385,7 @@ struct SubAgentCollapsibleText: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             if long {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() }
+                    withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
                 } label: {
                     Text(expanded ? AppLocalized("Show less") : AppLocalized("Show more"))
                         .font(.system(size: 12, weight: .medium))
@@ -440,7 +440,7 @@ struct SubAgentToolTimelineCard: View {
                                 Image(systemName: HelperAccent.symbol(forTool: entry.tool))
                                     .font(.system(size: 9, weight: .semibold))
                                 Text("\(HelperAccent.displayName(forTool: entry.tool)) ×\(entry.count)")
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(.system(size: 11, weight: .medium))
                                     .lineLimit(1)
                             }
                             .foregroundStyle(Color(UIColor.secondaryLabel))
@@ -462,7 +462,7 @@ struct SubAgentToolTimelineCard: View {
     private var trailing: some View {
         if digest.total > limit {
             Text(String(format: AppLocalized("Latest %1$lld of %2$lld"), limit, digest.total))
-                .font(.system(size: 10))
+                .font(.system(size: 11))
                 .foregroundStyle(Color(UIColor.tertiaryLabel))
         }
     }

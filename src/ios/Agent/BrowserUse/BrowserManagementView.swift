@@ -325,7 +325,7 @@ struct BrowserManagementView: View {
                                 Text(preset.label)
                                     .font(.system(size: 12, weight: .medium))
                                 Text("\(preset.width)×\(preset.height)")
-                                    .font(.system(size: 10, design: .monospaced))
+                                    .font(.system(size: 11, design: .monospaced))
                                     .foregroundStyle(.secondary)
                             }
                             .padding(.horizontal, 10)

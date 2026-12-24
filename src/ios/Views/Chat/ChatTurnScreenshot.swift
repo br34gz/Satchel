@@ -24,7 +24,7 @@ struct ChatScreenshotPreviewSheet: View {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .shadow(color: Color(UIColor { $0.userInterfaceStyle == .dark ? .clear : UIColor(white: 0, alpha: 0.35) }), radius: 12, y: 4)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 16)

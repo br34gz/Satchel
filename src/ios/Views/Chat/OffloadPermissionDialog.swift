@@ -80,7 +80,7 @@ private struct OffloadPermissionDialogContent: View {
                             }
                         }
                         .background(Color(.secondarySystemGroupedBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
                         .padding(.horizontal, 20)
                         .padding(.bottom, 12)
                     }

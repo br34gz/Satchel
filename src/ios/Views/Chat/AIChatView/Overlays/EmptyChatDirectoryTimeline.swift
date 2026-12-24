@@ -77,11 +77,11 @@ struct EmptyChatDirectoryTimeline: View {
         .padding(.vertical, 10)
         .frame(maxWidth: 460, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(ChatColors.secondaryBg.opacity(0.6))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(ChatColors.toolBorder, lineWidth: 0.5)
         )
         .fixedSize(horizontal: false, vertical: true)

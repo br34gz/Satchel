@@ -177,7 +177,7 @@ struct BridgedAssistantBlockV3: View {
     private func toggleUsage() {
         guard message.usage != nil else { return }
         if bridge.showUsage {
-            withAnimation(.easeInOut(duration: 0.15)) { bridge.usageContentVisible = false }
+            withAnimation(.easeInOut(duration: 0.2)) { bridge.usageContentVisible = false }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                 bridge.showUsage = false
                 // The footer cell may have been omitted from the snapshot

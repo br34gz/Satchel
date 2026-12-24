@@ -374,7 +374,7 @@ extension ContentView {
         // whose oscillation read as continuous wobble. Hence a short plain
         // easeInOut: monotonic (no overshoot to re-measure), brief enough
         // that the List's per-frame self-size pass stays cheap.
-        withAnimation(.easeInOut(duration: 0.25)) {
+        withAnimation(.easeInOut(duration: 0.2)) {
             if collapsedFolderIds.contains(folderId) {
                 collapsedFolderIds = Set(folders.map(\.id))
                 collapsedFolderIds.remove(folderId)
@@ -417,7 +417,7 @@ extension ContentView {
                     // programmatically while off screen). Fall back to the old
                     // unconditional behaviour rather than risk leaving the user
                     // staring at the wrong part of the list.
-                    withAnimation(.easeInOut(duration: 0.25)) {
+                    withAnimation(.easeInOut(duration: 0.2)) {
                         scrollProxy.scrollTo("folderHeader-\(folderId)", anchor: .top)
                     }
                     return
@@ -435,7 +435,7 @@ extension ContentView {
                     // In place — the whole point of this refinement.
                     return
                 }
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(.easeInOut(duration: 0.2)) {
                     scrollProxy.scrollTo("folderHeader-\(folderId)", anchor: .top)
                 }
             }
@@ -513,7 +513,7 @@ extension ContentView {
     private func folderMiniBar(for folder: ChatFolder, scrollProxy: ScrollViewProxy) -> some View {
         HStack(spacing: 8) {
             Button {
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(.easeInOut(duration: 0.2)) {
                     scrollProxy.scrollTo("folderHeader-\(folder.id)", anchor: .top)
                 }
             } label: {

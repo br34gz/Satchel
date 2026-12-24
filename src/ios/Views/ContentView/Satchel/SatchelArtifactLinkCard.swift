@@ -101,7 +101,7 @@ struct SatchelArtifactLinkCard: View {
                     .font(.system(size: 18))
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 38, height: 38)
-                    .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color(UIColor.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(UIColor.tertiarySystemFill)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: link.title)
                         .font(.system(size: 15, weight: .semibold))
@@ -121,9 +121,9 @@ struct SatchelArtifactLinkCard: View {
             .padding(.horizontal, 12)
             .frame(height: SatchelArtifactLinks.cardHeight)
             .frame(maxWidth: 420, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(UIColor.secondarySystemBackground)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color(UIColor.separator).opacity(0.6), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(UIColor.secondarySystemBackground)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color(UIColor.separator).opacity(0.6), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
         .dynamicTypeSize(.large)

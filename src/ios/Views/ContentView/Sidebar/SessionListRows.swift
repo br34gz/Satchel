@@ -180,7 +180,7 @@ struct SessionSplitRow: View {
                         .padding(.bottom, isLastInFolder ? 4 : 0)
                     }
                 } else {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(isHighlighted ? Self.highlightFill : Color.clear)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)

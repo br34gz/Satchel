@@ -53,7 +53,7 @@ enum SatchelUI {
     /// Replies set in the system serif. A setting (Chat > Reading Font), read
     /// once at launch: text already laid out keeps the font it was measured in.
     static let serifRepliesKey = "satchel.serifReplies"
-    static let usesSerifReplies = UserDefaults.standard.bool(forKey: serifRepliesKey)
+    static let usesSerifReplies = (UserDefaults.standard.object(forKey: serifRepliesKey) as? Bool) ?? true
     /// The app's name and greetings, in the system serif.
     static func wordmarkFont(size: CGFloat) -> Font {
         .system(size: size, weight: .semibold, design: .serif)
@@ -64,7 +64,7 @@ enum SatchelUI {
     static let usesPlainStepRows = true
     /// The typeface for step lines: rounded, so they read as the app's
     /// working notes and not as part of the reply.
-    static let stepFont = Font.system(size: 14, weight: .regular, design: .rounded)
+    static let stepFont = Font.subheadline
     /// Chats filed in a project are left out of the main chat list.
     static let hidesProjectChatsInList = true
     /// "Move to Project" in a chat's long-press menu. Off: Chat Details moves it.
@@ -321,7 +321,7 @@ struct SatchelEmptyChat: View {
                         .padding(.horizontal, 14)
                         .frame(height: 44)
                         .background(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(Color(UIColor.secondarySystemBackground))
                         )
                     }

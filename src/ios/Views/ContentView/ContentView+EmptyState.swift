@@ -187,7 +187,7 @@ extension ContentView {
                             .foregroundColor(.white)
                     } else {
                         Text("\(number)")
-                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .font(.system(size: 15, weight: .semibold))
                             .foregroundColor(.white)
                     }
                 }

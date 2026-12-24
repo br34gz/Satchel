@@ -666,10 +666,10 @@ struct InlineVoiceInputView: View {
                 voiceUsageHintGeneration = hint.generation
                 try? await Task.sleep(nanoseconds: UInt64(Self.usageHintDebounce * 1_000_000_000))
                 guard !Task.isCancelled else { return }
-                withAnimation(.easeInOut(duration: 0.25)) { voiceUsageHint = hint }
+                withAnimation(.easeInOut(duration: 0.2)) { voiceUsageHint = hint }
                 try? await Task.sleep(nanoseconds: UInt64(Self.usageHintDuration * 1_000_000_000))
                 guard !Task.isCancelled, voiceUsageHint?.generation == hint.generation else { return }
-                withAnimation(.easeInOut(duration: 0.25)) { voiceUsageHint = nil }
+                withAnimation(.easeInOut(duration: 0.2)) { voiceUsageHint = nil }
             }
             // Starting a recording is the voice-panel analogue of "input
             // began": the line yields immediately instead of finishing its
@@ -1404,7 +1404,7 @@ private struct VoiceDeleteButton: View {
                     },
                     onEnded: { [state] in
                         state.reset()
-                        withAnimation(.easeInOut(duration: 0.15)) { pressing = false }
+                        withAnimation(.easeInOut(duration: 0.2)) { pressing = false }
                     }
                 )
             )
