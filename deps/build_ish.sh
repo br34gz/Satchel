@@ -248,22 +248,86 @@ build_ish() {
     # (-Djit_emit=true), but it only maps executable memory when the app sets
     # ISH_JIT_LIVE=1, which it does when the user turns Live JIT on and iOS
     # has granted the app JIT permission. Otherwise it runs the recorded
-    # images exactly as an AOT-only build does. The one-line change to the
-    # engine is applied here so the submodule stays on the upstream commit.
+    # images exactly as an AOT-only build does.
+    #
+    # On iOS 26 with newer chips (TXM), memory only runs code if the attached
+    # debugger prepared it. With ISH_JIT_TXM=1 the engine asks StikDebug's
+    # universal.js script for its code region (brk #0xf00d, the "JIT26"
+    # protocol in StikJIT's INTEGRATION.md), writes through a second mapping
+    # of it, and then lets the debugger go.
+    #
+    # The change to the engine is applied here so the submodule stays on the
+    # upstream commit.
     JIT_C="$ISH_DIR/asbestos/guest-arm64/jit.c"
-    if [ -f "$JIT_C" ] && ! grep -q 'ISH_JIT_LIVE' "$JIT_C"; then
+    if [ -f "$JIT_C" ] && ! grep -q 'satchel_map_ios' "$JIT_C"; then
+        # An earlier form of this patch may be in place: start from upstream's file.
+        git -C "$ISH_DIR" checkout -- asbestos/guest-arm64/jit.c
         python3 - "$JIT_C" <<'PYEOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()
 old = "    have_region = dual ? map_dual() : map_jit();\n"
 new = ('    { const char *live = getenv("ISH_JIT_LIVE");\n'
-       "      if (live && live[0] == '1') have_region = dual ? map_dual() : map_jit(); }\n")
-if s.count(old) != 1:
+       "      if (live && live[0] == '1') have_region = dual ? satchel_map_ios() : map_jit(); }\n")
+anchor = "static pthread_once_t init_once = PTHREAD_ONCE_INIT;\n"
+if s.count(old) != 1 or s.count(anchor) != 1:
     sys.exit("build_ish.sh: jit.c has changed, the Live JIT patch no longer applies")
-open(p, "w").write(s.replace(old, new))
+helpers = r"""
+// [Satchel] Live JIT on iOS. See deps/build_ish.sh.
+#ifndef ISH_JIT_NO_EMIT
+#if !TARGET_OS_OSX
+// JIT26: ask the attached debugger's script to prepare an executable region.
+// x16 = 1, x0 = address (null: the debugger allocates), x1 = length; the
+// region's address comes back in x0. x16 = 0 lets the debugger go.
+__attribute__((naked, noinline)) static void *satchel_jit26_prepare(void *addr, size_t len) {
+    __asm__("mov x16, #1\n brk #0xf00d\n ret\n");
+}
+__attribute__((naked, noinline)) static void satchel_jit26_detach(void) {
+    __asm__("mov x16, #0\n brk #0xf00d\n ret\n");
+}
+static bool satchel_map_txm(void) {
+    void *rx = satchel_jit26_prepare(NULL, REGION_SIZE);
+    vm_address_t rw = 0;
+    vm_prot_t cur, max;
+    kern_return_t kr = KERN_FAILURE;
+    if (rx != NULL) {
+        kr = vm_remap(mach_task_self(), &rw, REGION_SIZE, 0, VM_FLAGS_ANYWHERE, mach_task_self(),
+                      (vm_address_t) rx, false, &cur, &max, VM_INHERIT_NONE);
+        if (kr == KERN_SUCCESS && mprotect((void *) rw, REGION_SIZE, PROT_READ | PROT_WRITE) != 0)
+            kr = KERN_FAILURE;
+    }
+    satchel_jit26_detach();
+    if (kr != KERN_SUCCESS)
+        return false;
+    region = (uint8_t *) rx;
+    rw_delta = (intptr_t) rw - (intptr_t) rx;
+    dual_map = true;
+    return true;
+}
+#endif
+static bool satchel_map_ios(void) {
+#if !TARGET_OS_OSX
+    const char *txm = getenv("ISH_JIT_TXM");
+    if (txm && txm[0] == '1')
+        return satchel_map_txm();
+#endif
+    return map_dual();
+}
+#endif
+
+"""
+s = s.replace(old, new).replace(anchor, helpers + anchor)
+# Let the app set the JIT up at start, while the debugger's script is still
+# attached, instead of at the first Linux program.
+s += r"""
+// [Satchel] See deps/build_ish.sh.
+void jit_satchel_prepare(void) {
+    pthread_once(&init_once, jit_init);
+}
+"""
+open(p, "w").write(s)
 PYEOF
-        log_info "Applied the Live JIT gate to jit.c"
+        log_info "Applied the Live JIT patch to jit.c"
     fi
 
     # Check if already configured

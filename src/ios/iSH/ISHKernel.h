@@ -55,6 +55,10 @@ typedef void (^ISHCommandCompletionCallback)(NSString *output, NSError * _Nullab
 + (BOOL)hasJITPermission;
 /// Whether this run of the app started with Live JIT on.
 + (BOOL)liveJITActive;
+/// Whether Live JIT asks StikDebug's universal.js script for its memory, as
+/// iOS 26 requires on an A15 or M2 chip or newer.
++ (BOOL)usesJITScript;
++ (void)setUsesJITScript:(BOOL)uses;
 
 /// Execute a command (starts interactive shell)
 /// @param command Command and arguments array, e.g. @[@"/bin/sh", @"-l"]

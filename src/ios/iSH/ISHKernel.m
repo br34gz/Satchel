@@ -45,6 +45,7 @@ static NSString *const AOJITEnabledDefaultsKey = @"aojitEnabled";
 #include <signal.h>
 #include <setjmp.h>
 #include <unistd.h>     // usleep
+#include <sys/utsname.h> // uname, for the chip family
 #import <mach/mach.h>   // task_info / TASK_VM_INFO (phys_footprint)
 #include <execinfo.h>
 #include <netinet/in.h>
@@ -1180,13 +1181,47 @@ static BOOL satchelLiveJITActive = NO;
     return satchelLiveJITActive;
 }
 
+static NSString *const SatchelJITScriptDefaultsKey = @"satchel.liveJIT.script";
+
+/// iOS 26 on an A15 or M2 chip or newer (TXM): memory only runs code if the
+/// attached debugger prepared it, which StikDebug's universal.js script does
+/// when asked. Worked out from the device unless the user has chosen.
++ (BOOL)usesJITScript {
+    NSNumber *chosen = [NSUserDefaults.standardUserDefaults objectForKey:SatchelJITScriptDefaultsKey];
+    if (chosen != nil) return chosen.boolValue;
+    if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26) return NO;
+    struct utsname names;
+    if (uname(&names) != 0) return YES;
+    NSString *machine = [NSString stringWithUTF8String:names.machine] ?: @"";
+    // "iPhone14,5" is an iPhone 13: the first with an A15. iPads follow the
+    // same numbering closely enough (iPad14 and later are A15, M2 or newer).
+    for (NSString *family in @[@"iPhone", @"iPad"]) {
+        if ([machine hasPrefix:family]) {
+            return [[machine substringFromIndex:family.length] integerValue] >= 14;
+        }
+    }
+    return YES;
+}
+
++ (void)setUsesJITScript:(BOOL)uses {
+    [NSUserDefaults.standardUserDefaults setBool:uses forKey:SatchelJITScriptDefaultsKey];
+}
+
 /// Called once, before any Linux program runs.
 + (void)satchelPrepareLiveJIT {
     if ([self isLiveJITEnabled] && [self hasJITPermission]) {
         setenv("ISH_JIT_LIVE", "1", 1);
+        if ([self usesJITScript]) setenv("ISH_JIT_TXM", "1", 1); else unsetenv("ISH_JIT_TXM");
         satchelLiveJITActive = YES;
+        // Set the code region up now, while the debugger that granted JIT is
+        // still attached. With the script in use this asks it for the memory;
+        // if StikDebug has no script assigned to Satchel the app stops here,
+        // and opening Satchel without StikDebug gets past it.
+        extern void jit_satchel_prepare(void);
+        jit_satchel_prepare();
     } else {
         unsetenv("ISH_JIT_LIVE");
+        unsetenv("ISH_JIT_TXM");
     }
     NSLog(@"ISHKernel: [LiveJIT] wanted=%d permission=%d active=%d",
           [self isLiveJITEnabled], [self hasJITPermission], satchelLiveJITActive);
