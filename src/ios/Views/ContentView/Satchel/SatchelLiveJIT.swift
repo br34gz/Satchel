@@ -9,6 +9,7 @@ import SwiftUI
 struct SatchelLiveJITSection: View {
     @State private var recorded = ISHKernel.isAOJITEnabled()
     @State private var wanted = ISHKernel.isLiveJITEnabled()
+    @State private var usesScript = ISHKernel.usesJITScript()
     @State private var hasPermission = ISHKernel.hasJITPermission()
     private let active = ISHKernel.liveJITActive()
 
@@ -37,6 +38,13 @@ struct SatchelLiveJITSection: View {
                     .foregroundStyle(statusColor)
                     .multilineTextAlignment(.trailing)
             }
+            if wanted {
+                Toggle("Use StikDebug's Script", isOn: $usesScript)
+                    .onChange(of: usesScript) { on in
+                        ISHKernel.setUsesJITScript(on)
+                        SatchelHaptics.tick()
+                    }
+            }
             HStack {
                 Text("JIT Permission")
                 Spacer()
@@ -46,7 +54,7 @@ struct SatchelLiveJITSection: View {
         } header: {
             Text("Speed")
         } footer: {
-            Text("Recorded code speeds up the programs used most and needs nothing from you. Live JIT speeds up everything else. Before opening Satchel, enable JIT for it in SideStore or StikDebug, then turn this on and open Satchel again. Without permission Satchel runs as normal. Experimental: if Linux programs start crashing, turn it off.")
+            Text("Recorded code speeds up the programs used most and needs nothing from you. Live JIT speeds up everything else, and is experimental.\n\nTo use Live JIT on iOS 26 with an iPhone 13 or newer: in StikDebug, touch and hold Satchel, choose Assign Script and pick universal.js. Then turn Live JIT on here, close Satchel, and open it from StikDebug with Enable JIT.\n\nIf Satchel freezes as it opens, StikDebug has no script assigned: open Satchel from the Home Screen instead and it runs as normal. On older iPhones or iOS versions, turn Use StikDebug's Script off.")
         }
         .onAppear { hasPermission = ISHKernel.hasJITPermission() }
     }
