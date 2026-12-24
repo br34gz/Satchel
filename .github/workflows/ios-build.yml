@@ -261,5 +261,9 @@ jobs:
           if [ "$STEPS" != "0" ]; then echo "It started, so this is a real failure. Not queueing again."; exit 0; fi
           if [ "$ATTEMPT" -ge 8 ]; then echo "Eight attempts without a Mac. Giving up."; exit 0; fi
           sleep 240
+          # A newer run (a push, or someone pressing Run) replaces this one:
+          # leave it alone instead of queueing over it.
+          NEWEST=$(gh api "repos/${{ github.repository }}/actions/workflows/ios-build.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
+          if [ "$NEWEST" != "${{ github.run_id }}" ]; then echo "Run $NEWEST is newer. Not queueing again."; exit 0; fi
           gh workflow run "ios-build.yml" --repo "${{ github.repository }}" --ref "${{ github.ref_name }}" -f attempt=$((ATTEMPT + 1))
           echo "Queued attempt $((ATTEMPT + 1))."
