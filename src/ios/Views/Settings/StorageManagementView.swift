@@ -1291,10 +1291,10 @@ struct StorageManagementView: View {
     private func storageRow(icon: String, color: Color, label: String, value: String) -> some View {
         HStack {
             Image(systemName: icon)
-                .font(.system(size: 9))
-                .foregroundStyle(.white)
-                .frame(width: 21, height: 21)
-                .background(color, in: Circle())
+                .font(.system(size: 17))
+                // [Satchel] Plain outline icons, as in the rest of the app.
+                .foregroundStyle(Color(UIColor.label))
+                .frame(width: 26, height: 26)
             // [T-storage-orphan-cleanup] `Text(label)` with a String shows the
             // key itself: every overview row was English in every language,
             // although all of them are in the catalog.

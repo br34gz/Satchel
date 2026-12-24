@@ -918,10 +918,10 @@ struct FileItemRow<Actions: View>: View {
             .overlay(alignment: .bottomTrailing) {
                 if item.isSymlink {
                     Image(systemName: "arrow.turn.right.down")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 15, height: 15)
-                        .background(Color.orange, in: Circle())
+                        .font(.system(size: 17))
+                        // [Satchel] Plain outline icons, as in the rest of the app.
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 26, height: 26)
                         .overlay(Circle().stroke(Color(UIColor.systemBackground), lineWidth: 1.5))
                         .offset(x: 4, y: 4)
                 }

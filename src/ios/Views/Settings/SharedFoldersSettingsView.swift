@@ -77,10 +77,10 @@ private struct SharedFolderRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: entry.iconName)
-                .font(.system(size: 9))
-                .foregroundStyle(.white)
-                .frame(width: 21, height: 21)
-                .background(entry.iconColor, in: Circle())
+                .font(.system(size: 17))
+                // [Satchel] Plain outline icons, as in the rest of the app.
+                .foregroundStyle(Color(UIColor.label))
+                .frame(width: 26, height: 26)
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {

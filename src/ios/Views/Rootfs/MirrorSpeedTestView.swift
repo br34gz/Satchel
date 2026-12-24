@@ -22,10 +22,10 @@ struct MirrorsSectionView: View {
                     Text(AppLocalized("Detect Fast Mirrors"))
                 } icon: {
                     Image(systemName: "bolt.fill")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.white)
-                        .frame(width: 21, height: 21)
-                        .background(.orange, in: Circle())
+                        .font(.system(size: 17))
+                        // [Satchel] Plain outline icons, as in the rest of the app.
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 26, height: 26)
                 }
             }
             .disabled(vm.isTesting)
@@ -41,10 +41,10 @@ struct MirrorsSectionView: View {
                 } label: {
                     HStack(spacing: 10) {
                         Image(systemName: category.systemImage)
-                            .font(.system(size: 9))
-                            .foregroundStyle(.white)
-                            .frame(width: 21, height: 21)
-                            .background(category.iconColor, in: Circle())
+                            .font(.system(size: 17))
+                            // [Satchel] Plain outline icons, as in the rest of the app.
+                            .foregroundStyle(Color(UIColor.label))
+                            .frame(width: 26, height: 26)
                         Text(category.displayName)
                         Spacer()
                         if vm.isActive(for: category),
@@ -140,10 +140,10 @@ struct MirrorCategoryDetailView: View {
                         Text(AppLocalized("Test Speed"))
                     } icon: {
                         Image(systemName: "bolt.fill")
-                            .font(.system(size: 9))
-                            .foregroundStyle(.white)
-                            .frame(width: 21, height: 21)
-                            .background(.orange, in: Circle())
+                            .font(.system(size: 17))
+                            // [Satchel] Plain outline icons, as in the rest of the app.
+                            .foregroundStyle(Color(UIColor.label))
+                            .frame(width: 26, height: 26)
                     }
                 }
                 .disabled(vm.isTesting)

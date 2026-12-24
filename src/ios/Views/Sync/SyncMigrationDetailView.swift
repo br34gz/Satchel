@@ -933,10 +933,10 @@ struct SyncMigrationDetailView: View {
     ) -> some View {
         HStack(spacing: 10) {
             Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(tint, in: Circle())
+                .font(.system(size: 17))
+                // [Satchel] Plain outline icons, as in the rest of the app.
+                .foregroundStyle(Color(UIColor.label))
+                .frame(width: 26, height: 26)
             Text(title)
                 .foregroundStyle(titleColor ?? Color.primary)
         }

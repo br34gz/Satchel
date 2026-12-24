@@ -303,10 +303,10 @@ struct CloudSyncSettingsView: View {
 
     private func settingsIcon(_ systemName: String, color: Color) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 9))
-            .foregroundStyle(.white)
-            .frame(width: 21, height: 21)
-            .background(color, in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 
     private func formatSize(_ bytes: Int64) -> String {
@@ -391,10 +391,10 @@ private struct DeviceSyncSection: View {
 
     private func settingsIcon(_ systemName: String, color: Color) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 9))
-            .foregroundStyle(.white)
-            .frame(width: 21, height: 21)
-            .background(color, in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 
     var body: some View {

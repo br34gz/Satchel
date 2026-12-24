@@ -501,10 +501,10 @@ private struct SettingsActionIcon: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 9))
-            .foregroundStyle(.white)
-            .frame(width: 21, height: 21)
-            .background(color, in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 }
 

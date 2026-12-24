@@ -165,10 +165,10 @@ struct BackupSettingsView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "doc.zipper")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.gray, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                             Text("Max Per-File Size")
                         }
                     }
@@ -264,10 +264,10 @@ struct BackupSettingsView: View {
                             Text("Restore from Backup…")
                         } icon: {
                             Image(systemName: "arrow.down.doc")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                 } footer: {
@@ -744,10 +744,10 @@ struct BackupSettingsView: View {
         Section {
             HStack(spacing: 12) {
                 Image(systemName: DeviceInfo.isNativeMac ? "desktopcomputer" : "iphone")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(Color.blue, in: Circle())
+                    .font(.system(size: 17))
+                    // [Satchel] Plain outline icons, as in the rest of the app.
+                    .foregroundStyle(Color(UIColor.label))
+                    .frame(width: 26, height: 26)
                 // The placeholder is the automatic name, so an untouched field
                 // shows the user what will be used rather than sitting blank.
                 TextField(DeviceIdentity.automaticName, text: $deviceNameDraft)
@@ -859,10 +859,10 @@ struct BackupSettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: RcloneBackendCatalog.backend(for: r.backend)?.icon
                           ?? "externaldrive.connected.to.line.below")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.blue, in: Circle())
+                        .font(.system(size: 17))
+                        // [Satchel] Plain outline icons, as in the rest of the app.
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 26, height: 26)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.name)
                         Text("\(r.backend.uppercased()) · /\(r.path)")
@@ -917,10 +917,10 @@ struct BackupSettingsView: View {
                     // switch.
                     HStack(spacing: 12) {
                         Image(systemName: "folder.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color.indigo, in: Circle())
+                            .font(.system(size: 17))
+                            // [Satchel] Plain outline icons, as in the rest of the app.
+                            .foregroundStyle(Color(UIColor.label))
+                            .frame(width: 26, height: 26)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(folder.name)
                             Text(folder.sourceDisplayName)
@@ -959,10 +959,10 @@ struct BackupSettingsView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.green, in: Circle())
+                        .font(.system(size: 17))
+                        // [Satchel] Plain outline icons, as in the rest of the app.
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 26, height: 26)
                     Text("Add Backup Destination…")
                 }
             }

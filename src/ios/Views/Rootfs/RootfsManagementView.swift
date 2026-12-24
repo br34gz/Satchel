@@ -63,10 +63,10 @@ struct RootfsManagementView: View {
                             Text("Browse Files")
                         } icon: {
                             Image(systemName: "folder.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.blue, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     #if os(macOS)
@@ -78,10 +78,10 @@ struct RootfsManagementView: View {
                             Text("Show in Finder")
                         } icon: {
                             Image(systemName: "macwindow")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.gray, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     #endif
@@ -108,10 +108,10 @@ struct RootfsManagementView: View {
                             Text("Install Rootfs")
                         } icon: {
                             Image(systemName: "arrow.down.circle.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.green, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     .disabled(viewModel.isProcessing)
@@ -121,10 +121,10 @@ struct RootfsManagementView: View {
                             Text("Reset Rootfs")
                         } icon: {
                             Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.orange, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     .disabled(viewModel.isProcessing)
@@ -134,10 +134,10 @@ struct RootfsManagementView: View {
                             Text("Reset & Backup User Data")
                         } icon: {
                             Image(systemName: "archivebox.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     .disabled(viewModel.isProcessing)
@@ -149,10 +149,10 @@ struct RootfsManagementView: View {
                             Text("Restore User Data")
                         } icon: {
                             Image(systemName: "arrow.up.circle.fill")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.teal, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                     .disabled(viewModel.isProcessing || !viewModel.isInstalled)

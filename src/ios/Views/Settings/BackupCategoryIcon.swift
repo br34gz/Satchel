@@ -32,10 +32,10 @@ struct BackupActionIcon: View {
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: 9))
-            .foregroundStyle(.white)
-            .frame(width: 21, height: 21)
-            .background(tint, in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 }
 
@@ -44,10 +44,10 @@ struct BackupCategoryIcon: View {
 
     var body: some View {
         Image(systemName: Self.symbol(for: category))
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 28, height: 28)
-            .background(Self.tint(for: category), in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 
     static func symbol(for c: BackupCategory) -> String {

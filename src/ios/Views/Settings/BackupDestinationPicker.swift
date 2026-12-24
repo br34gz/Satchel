@@ -207,10 +207,10 @@ struct BackupDestinationPicker: View {
 
     private func icon(_ name: String, _ colour: Color) -> some View {
         Image(systemName: name)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 28, height: 28)
-            .background(colour, in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 
     private func reload() {
