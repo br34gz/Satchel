@@ -531,6 +531,12 @@ struct ContentView: View {
     var layoutIsRightToLeft: Bool { layoutDirection == .rightToLeft }
     /// Whether the current window is wide enough for two-column layout.
     @State var isWideLayout = false
+    /// [Satchel] Whether the window is really showing the two-column layout.
+    /// `isWideLayout` is held true for the drawer (see satchelDrawerLayout), so
+    /// upstream's "keep the current layout while a screen is presented or the
+    /// app is in the background" must not read it: it would swap the drawer
+    /// for the two-column layout.
+    @State var satchelShowsSplit = false
     /// [Satchel drawer] Whether the chat list is slid over the chat (iPhone).
     @State var satchelDrawerOpen = false
     /// How far the finger has pulled the chat list while dragging it open
@@ -686,6 +692,7 @@ struct ContentView: View {
             .modifier(PlistProbeModifier(site: .root))
             .onChange(of: wide) { newWide in
                 isWideLayout = newWide || SatchelUI.usesDrawer
+                satchelShowsSplit = newWide
                 minis_crash_info_set_field("layout", newWide ? "split" : "stack")   // [INV-261110-02] H1
                 // [FIX-261025-15] One column -> two: the chat open on the
                 // stack becomes the detail column's selection.
@@ -702,6 +709,7 @@ struct ContentView: View {
             }
             .onAppear {
                 isWideLayout = wide || SatchelUI.usesDrawer
+                satchelShowsSplit = wide
                 minis_crash_info_set_field("layout", wide ? "split" : "stack")   // [INV-261110-02] H1
                 wireMenuActions()
                 wireFABActions()
@@ -1550,7 +1558,7 @@ struct ContentView: View {
             // it on return, when the size class is the window's real one.
             IOS16TxnProbe.tag(.scenePhase)
             if phase == .background {
-                heldWideLayout = isWideLayout
+                heldWideLayout = satchelShowsSplit
             } else if phase == .active {
                 heldWideLayout = nil
             }

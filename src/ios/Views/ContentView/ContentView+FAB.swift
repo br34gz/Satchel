@@ -239,7 +239,7 @@ extension ContentView {
     // reason given on `fabCircleSurface`.
 
     /// Satchel's accent on glass. The alpha is the tint strength.
-    private static let satchelNewChatTint = Color(red: 0.36, green: 0.58, blue: 0.98, opacity: 0.55)
+    private static let satchelNewChatTint = Color.accentColor.opacity(0.55)
 
     /// A 48pt round bar button: Liquid Glass on iOS 26, a flat disc before it.
     @ViewBuilder

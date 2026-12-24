@@ -28,8 +28,8 @@ extension ContentView {
     func wideLayoutHeldForPresentation(_ target: Bool) -> Bool {
         Self.resolveWideLayout(
             target: target,
-            current: isWideLayout,
-            screenPresented: target != isWideLayout && Self.windowHasPresentedScreen()
+            current: satchelShowsSplit,
+            screenPresented: target != satchelShowsSplit && Self.windowHasPresentedScreen()
         )
     }
 
@@ -63,11 +63,11 @@ extension ContentView {
     /// swap is pending; cancelled when the size class changes again.
     @MainActor
     func waitForPresentationThenRecheckLayout(target: Bool) async {
-        guard target != isWideLayout else { return }
+        guard target != satchelShowsSplit else { return }
         while !Task.isCancelled && Self.windowHasPresentedScreen() {
             try? await Task.sleep(nanoseconds: 400_000_000)
         }
-        guard !Task.isCancelled, target != isWideLayout else { return }
+        guard !Task.isCancelled, target != satchelShowsSplit else { return }
         presentationLayoutRecheck &+= 1
     }
 
@@ -290,6 +290,12 @@ extension ContentView {
                 .accessibilityHidden(!isOpen)
             }
             .animation(SatchelStyle.move, value: isOpen)
+            // The keyboard never sits over the chat list.
+            .onChange(of: isOpen) { open in
+                if open {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+            }
             .onChange(of: selectedSessionId) { newValue in
                 satchelDrawerOpen = false
                 // Opening a chat puts the tool away.
