@@ -213,7 +213,7 @@ final class ChatMessage: Identifiable, ObservableObject {
     /// text after it yet, so it is still the thing in progress. The same
     /// test the run's row uses to decide it is live (BridgedToolGroupV3).
     var satchelHasLiveSteps: Bool {
-        guard let last = ToolFoldPlanner.foldedRuns(in: blocks).last else { return false }
+        guard let last = ToolFoldPlanner.foldedRuns(in: blocks, turnEnded: false).last else { return false }
         let next = last.group.range.upperBound + 1
         guard next <= blocks.count else { return false }
         return !blocks[next...].contains { block in

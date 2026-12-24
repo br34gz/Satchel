@@ -132,13 +132,13 @@ struct BrowserSheetView: View {
                             } label: {
                                 Label("New Tab", systemImage: "plus")
                             }
-                            .disabled(isAgentBusy || pool.tabs.count >= BrowserTabPool.maxTabs)
+                            .disabled(agentDriving || pool.tabs.count >= BrowserTabPool.maxTabs)
                             Button {
                                 showHistory = true
                             } label: {
                                 Label("History", systemImage: "clock.arrow.circlepath")
                             }
-                            .disabled(isAgentBusy)
+                            .disabled(agentDriving)
                             if let onSettings {
                                 Divider()
                                 Button { onSettings() } label: {

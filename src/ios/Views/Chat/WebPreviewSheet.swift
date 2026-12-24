@@ -1112,6 +1112,24 @@ struct MinisSafariView: View {
         .accessibilityLabel("More")
     }
 
+    private static let buttonInset: CGFloat = 18 + 22
+
+    private func buttonYRange(in size: CGSize) -> ClosedRange<CGFloat> {
+        let low = Self.buttonInset
+        return low...max(low, size.height - Self.buttonInset)
+    }
+
+    /// Where the button sits: its saved side and height, plus the drag in
+    /// progress, kept inside the screen.
+    private func buttonCenter(in size: CGSize) -> CGPoint {
+        let range = buttonYRange(in: size)
+        let minX = Self.buttonInset, maxX = max(minX, size.width - Self.buttonInset)
+        let restX = buttonOnRight ? maxX : minX
+        let restY = range.lowerBound + CGFloat(min(max(buttonY, 0), 1)) * (range.upperBound - range.lowerBound)
+        return CGPoint(x: min(max(restX + dragOffset.width, minX), maxX),
+                       y: min(max(restY + dragOffset.height, range.lowerBound), range.upperBound))
+    }
+
     private func reload() {
         if let url = holder.webView.url ?? URL(string: shareURL.absoluteString) {
             // For local files reload() can race when the resource was

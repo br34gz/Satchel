@@ -304,7 +304,6 @@ struct AppearanceSettingsView: View {
             } footer: {
                 Text("Override the system appearance for this app.")
             }
-            }
             .onChange(of: appearanceMode) { _ in
                 #if os(macOS)
                 AppearanceMode.apply()
@@ -314,6 +313,7 @@ struct AppearanceSettingsView: View {
                     window.overrideUserInterfaceStyle = appearanceMode == 1 ? .light : appearanceMode == 2 ? .dark : .unspecified
                 }
                 #endif
+            }
             }
 
             // [Satchel] Settings > Appearance and Settings > Chat are two pages of this one view.

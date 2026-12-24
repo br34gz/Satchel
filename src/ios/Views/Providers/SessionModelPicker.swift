@@ -73,7 +73,10 @@ struct SessionModelPicker: View {
         // [Satchel models] Pinned models first, then the rest. The picker
         // built around model groups stays below for anyone who turns this off.
         if SatchelUI.usesPinnedModels {
-            SatchelModelPicker(sessionId: sessionId, ensureSessionId: ensureSessionId)
+            SatchelModelPicker(sessionId: sessionId,
+                               existingSessionId: existingSessionId,
+                               onDraftChoice: onDraftChoice,
+                               draftEntryId: draftEntryId)
         } else {
             groupsPicker
         }
