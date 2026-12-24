@@ -799,6 +799,15 @@ private struct FileBrowserRow: View {
                     Label("Delete", systemImage: "trash")
                 }
             }
+            // [Satchel] Swipe the other way to share a file.
+            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                if !item.isDirectory {
+                    Button { onExport() } label: {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    .tint(Color.accentColor)
+                }
+            }
             .sheet(isPresented: $showAddWebApp) {
                 // The browser exposes already-resolved host URLs via
                 // FileItem.url, so we hand the URL straight to the sheet

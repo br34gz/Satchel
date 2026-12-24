@@ -24,6 +24,8 @@ struct ProviderInstanceDetailView: View {
     @State private var showDeleteConfirm = false
     @State private var showExportShare = false
     @State private var showAddCustomModel = false
+    /// [Satchel] The settings most people never touch stay folded away.
+    @State private var showsAdvanced = false
     @State private var oauthRefreshTrigger = false
     @State private var editingCustomBaseURL = ""
     @State private var editingCustomUserAgent = ""
@@ -258,7 +260,7 @@ struct ProviderInstanceDetailView: View {
 
             // MARK: API Format (OpenAI only)
             if (instance.providerType == .openAI || instance.providerType == .openAIResponses)
-                && instance.credentialType == .apiKey {
+                && instance.credentialType == .apiKey && showsAdvanced {
                 Section {
                     Picker("API Format", selection: Binding(
                         get: { instance.providerType == .openAIResponses },
@@ -318,7 +320,7 @@ struct ProviderInstanceDetailView: View {
             // second entry point, which that fix missed.
             if instance.credentialType == .oauth
                 && instance.providerType != .antigravity
-                && instance.providerType != .githubCopilot {
+                && instance.providerType != .githubCopilot && showsAdvanced {
                 manualOAuthTokenSection(instance)
             }
 
@@ -419,10 +421,18 @@ struct ProviderInstanceDetailView: View {
             }
 
             // MARK: Custom Model
-            Section {
-                Button("Add Custom Model") {
-                    showAddCustomModel = true
+            if showsAdvanced {
+                Section {
+                    Button("Add Custom Model") {
+                        showAddCustomModel = true
+                    }
                 }
+            }
+
+            // [Satchel] One switch for the rest: API format, manual keys and
+            // models the provider does not list.
+            Section {
+                Toggle("Show Advanced Settings", isOn: $showsAdvanced.animation())
             }
 
             // MARK: Voice Service (shadow)

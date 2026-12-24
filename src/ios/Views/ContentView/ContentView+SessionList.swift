@@ -291,6 +291,7 @@ extension ContentView {
         #endif
         .opacity(didInitialLoad ? 1 : 0)
         .overlay { if didInitialLoad, filteredSessions.isEmpty, !isSearching, !SatchelUI.usesDrawer || satchelIsOnboarding { emptyState } }
+        .overlay { if didInitialLoad, isSearching, filteredSessions.isEmpty { satchelNoMatches } }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }
@@ -387,6 +388,7 @@ extension ContentView {
         .modifier(MacOS27OpaqueNavigationBar(background: Material.bar))
         .opacity(didInitialLoad ? 1 : 0)
         .overlay { if didInitialLoad, displaySessions.isEmpty, !isSearching, !SatchelUI.usesDrawer || satchelIsOnboarding { emptyState } }
+        .overlay { if didInitialLoad, isSearching, displaySessions.isEmpty { satchelNoMatches } }
         .overlay(alignment: .top) { folderMiniBarOverlay(scrollProxy) }
         .safeAreaInset(edge: .bottom) {
             if isSelecting { selectionToolbar }

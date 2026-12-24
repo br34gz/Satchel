@@ -350,11 +350,11 @@ struct SessionRow: View, Equatable {
                 }
                 if isVisuallyLocked {
                     Image(systemName: "lock.fill")
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(Color(UIColor.tertiaryLabel))
                 } else if session.isPinned {
                     Image(systemName: "pin.fill")
-                        .font(.system(size: 10))
+                        .font(.system(size: 12))
                         .foregroundStyle(Color(UIColor.tertiaryLabel))
                 }
             }

@@ -94,3 +94,14 @@ extension ContentView {
         DispatchQueue.main.async { searchFocused = true }
     }
 }
+
+
+extension ContentView {
+    /// Shown in place of the list when a search finds no chats.
+    var satchelNoMatches: some View {
+        SatchelEmptyState(symbol: "magnifyingglass",
+                          title: "No chats match",
+                          message: "Nothing found for \u{201C}\(searchQuery)\u{201D}.")
+            .allowsHitTesting(false)
+    }
+}
