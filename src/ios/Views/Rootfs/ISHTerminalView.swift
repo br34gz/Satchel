@@ -222,6 +222,15 @@ struct ISHTerminalView: View {
         }
         .onAppear {
             viewModel.startShell(sessionId: sessionId, initCommand: initCommand)
+            // [Satchel] The keyboard is up as the terminal opens: typing is
+            // what it is for. A short wait lets the screen settle first.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                // Off then on: the input view only takes the keyboard on a
+                // change, and its first try can come before it is on screen.
+                guard !isCovered else { return }
+                keyboardActive = false
+                DispatchQueue.main.async { keyboardActive = true }
+            }
             // Claim the broker so AIChatView (which sits beneath our
             // fullScreenCover) stops presenting web URLs on top — otherwise
             // its .sheet(item: $safariURL) tries to present while the

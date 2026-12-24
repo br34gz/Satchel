@@ -81,6 +81,8 @@ struct SatchelMenuRow: View {
         }
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
         .listRowSeparator(.hidden)
+        // The list draws its own background in 1.16; rows sit on it, not on black.
+        .listRowBackground(Color.clear)
     }
 }
 
@@ -135,6 +137,8 @@ struct SatchelMenuSection: View {
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
             .listRowSeparator(.hidden)
+        // The list draws its own background in 1.16; rows sit on it, not on black.
+        .listRowBackground(Color.clear)
             .accessibilityHint(Text(showsMore ? "Hides Artifacts, Terminal and Usage" : "Shows Artifacts, Terminal and Usage"))
         }
     }
