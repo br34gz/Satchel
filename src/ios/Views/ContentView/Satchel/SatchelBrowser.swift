@@ -839,7 +839,7 @@ private struct SatchelBrowserTab: View {
                 .accessibilityLabel(Text(manager.currentURL.hasPrefix("https://") ? "Secure" : (manager.currentURL.hasPrefix("http://") ? "Not secure" : "Address")))
             ZStack(alignment: .leading) {
                 TextField("Search or enter address", text: $addressText)
-                    .font(.system(size: 15))
+                    .font(.system(size: 16))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.webSearch)
@@ -1006,7 +1006,7 @@ private struct SatchelFavouritesCover: View {
                             .foregroundStyle(Color(UIColor.label))
                     }
                 }
-                .frame(width: 54, height: 54)
+                .frame(width: 60, height: 60)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color(UIColor.tertiarySystemBackground)))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1123,7 +1123,7 @@ private struct SatchelBrowserStartView: View {
                             .foregroundStyle(Color(UIColor.label))
                     }
                 }
-                .frame(width: 56, height: 56)
+                .frame(width: 60, height: 60)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color(UIColor.secondarySystemBackground)))
                 Text(verbatim: favourite.title)
@@ -1200,7 +1200,7 @@ private struct SatchelBrowserTabsView: View {
                     Image(systemName: "plus")
                         .font(.system(size: 22, weight: .medium))
                         .foregroundStyle(Color(UIColor.label))
-                        .frame(width: 56, height: 56)
+                        .frame(width: 60, height: 60)
                         .background(Circle().fill(Color(UIColor.secondarySystemBackground)))
                 }
                 .disabled(pool.tabs.count >= SatchelBrowserKeys.tabLimit)
