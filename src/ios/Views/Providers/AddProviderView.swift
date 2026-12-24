@@ -187,7 +187,9 @@ struct AddProviderView: View {
 
     /// Whether the data-sharing consent has been accepted (persisted in UserDefaults).
     private var consentAccepted: Bool {
-        UserDefaults.standard.bool(forKey: aiDataSharingConsentKey)
+        // [Satchel] No notice before the first provider: this is a personal,
+        // sideloaded app and its owner chooses the providers.
+        true || UserDefaults.standard.bool(forKey: aiDataSharingConsentKey)
     }
 
     private enum Step: Int { case type = 0, credential = 1, configure = 2 }

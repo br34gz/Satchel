@@ -290,7 +290,7 @@ struct SatchelEmptyChat: View {
     let onPick: (String) -> Void
 
     private static let starters: [(title: String, symbol: String, prompt: String)] = [
-        ("Build a web page", "macwindow", "Build a small web page that "),
+        ("Build an app", "app.badge", "Build me an app that "),
         ("Research a topic", "magnifyingglass", "Research this and give me a short summary with sources: "),
         ("Work on a file", "doc.text", "I'm attaching a file. Please "),
         ("Write and run a script", "terminal", "Write a script that "),
@@ -309,24 +309,23 @@ struct SatchelEmptyChat: View {
             Text(verbatim: greeting)
                 .font(SatchelUI.wordmarkFont(size: 30))
                 .foregroundStyle(Color(UIColor.label))
-            VStack(spacing: 10) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 ForEach(Self.starters, id: \.title) { starter in
                     Button {
                         SatchelHaptics.tap()
                         onPick(starter.prompt)
                     } label: {
-                        HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Image(systemName: starter.symbol)
-                                .font(.system(size: 15))
-                                .foregroundStyle(Color(UIColor.secondaryLabel))
-                                .frame(width: 22)
+                                .font(.system(size: 20))
+                                .foregroundStyle(SatchelStyle.accent)
                             Text(verbatim: starter.title)
-                                .font(.system(size: 15))
-                                .foregroundStyle(Color(UIColor.label))
-                            Spacer(minLength: 0)
+                                .font(SatchelStyle.detail.weight(.medium))
+                                .foregroundStyle(SatchelStyle.text)
+                                .multilineTextAlignment(.leading)
                         }
-                        .padding(.horizontal, 14)
-                        .frame(height: 44)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
                         .background(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .fill(Color(UIColor.secondarySystemBackground))

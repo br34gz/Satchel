@@ -74142,7 +74142,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About Linux System"
+            "value" : "About the Linux System"
           }
         },
         "es" : {
@@ -113485,7 +113485,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not read file"
+            "value" : "Couldn't read this file"
           }
         },
         "es" : {
@@ -128420,7 +128420,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Empty folder"
+            "value" : "This folder is empty"
           }
         },
         "es" : {
@@ -148407,7 +148407,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I Understand & Agree"
+            "value" : "Continue"
           }
         },
         "es" : {
@@ -200613,7 +200613,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preview not available"
+            "value" : "No preview for this kind of file"
           }
         },
         "es" : {
@@ -218754,8 +218754,8 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "Retry in %1$llds (%2$lld/%3$lld)"
+            "state" : "translated",
+            "value" : "Trying again in %1$lld seconds"
           }
         },
         "es" : {

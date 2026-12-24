@@ -824,9 +824,13 @@ private struct SatchelBrowserTab: View {
 
     private var addressField: some View {
         HStack(spacing: 8) {
-            Image(systemName: manager.currentURL.hasPrefix("https://") ? "lock" : (isBlank ? "magnifyingglass" : "doc"))
+            Image(systemName: manager.currentURL.hasPrefix("https://") ? "lock.fill"
+                  : (isBlank ? "magnifyingglass"
+                     : (manager.currentURL.hasPrefix("http://") ? "exclamationmark.triangle.fill" : "doc")))
                 .font(.system(size: 13))
-                .foregroundStyle(.secondary)
+                // A page sent in the clear is marked: a model may be typing into it.
+                .foregroundStyle(manager.currentURL.hasPrefix("http://") && !isBlank ? SatchelStyle.warning : SatchelStyle.secondaryText)
+                .accessibilityLabel(Text(manager.currentURL.hasPrefix("https://") ? "Secure" : (manager.currentURL.hasPrefix("http://") ? "Not secure" : "Address")))
             ZStack(alignment: .leading) {
                 TextField("Search or enter address", text: $addressText)
                     .font(.system(size: 15))
