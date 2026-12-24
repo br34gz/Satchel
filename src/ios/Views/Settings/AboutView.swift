@@ -100,7 +100,7 @@ struct AboutView: View {
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                         .textSelection(.enabled)
-                    Text("Satchel is Your Fully Local, Fully Private On-Device Agent.")
+                    Text("An agent that works on your phone, with the models you choose.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

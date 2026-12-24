@@ -166,12 +166,8 @@ extension ContentView {
                     syncTypeChip(label: byType[i].label, count: byType[i].count)
                 }
             case .upToDate:
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.green)
-                Text("Up to date")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                // [Satchel] Nothing to say when all is well.
+                EmptyView()
             case .waiting:
                 Image(systemName: "clock")
                     .font(.system(size: 9, weight: .semibold))

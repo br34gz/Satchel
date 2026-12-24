@@ -206,7 +206,7 @@ struct SUIScreenView: View {
                 Task { await model.load() }
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            SUIPlaceholderRows()
         }
     }
 
@@ -574,4 +574,42 @@ struct SUIActivityView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+}
+
+
+/// Shown while a screen's first content is on its way: grey rows in the shape
+/// of the list that is coming, in place of a spinner on a blank page.
+struct SUIPlaceholderRows: View {
+    @State private var dim = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(0..<7, id: \.self) { index in
+                HStack(spacing: SatchelStyle.Space.medium) {
+                    RoundedRectangle(cornerRadius: SatchelStyle.Radius.small, style: .continuous)
+                        .fill(SatchelStyle.card)
+                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 8) {
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(SatchelStyle.card)
+                            .frame(width: index.isMultiple(of: 2) ? 180 : 130, height: 13)
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(SatchelStyle.card)
+                            .frame(width: index.isMultiple(of: 3) ? 110 : 220, height: 11)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, SatchelStyle.Space.row)
+                .padding(.vertical, 10)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, SatchelStyle.Space.small)
+        .opacity(dim ? 0.45 : 1)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityLabel(Text("Loading"))
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
+        }
+    }
 }

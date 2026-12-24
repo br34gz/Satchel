@@ -54,6 +54,11 @@ extension ContentView {
             // App icon / hero
             // [Satchel] The name in the app's serif, no stock symbol above it.
             VStack(spacing: 8) {
+                Image(systemName: "backpack.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(SatchelStyle.accent)
+                    .padding(.bottom, 8)
+                    .accessibilityHidden(true)
                 Text("Welcome to Satchel")
                     .font(SatchelUI.wordmarkFont(size: 30))
                 Text("Two steps and you can start a chat.")

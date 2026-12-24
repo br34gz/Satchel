@@ -14,7 +14,7 @@ struct AgentLiveActivityWidget: Widget {
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 3) {
-                        Image(systemName: "sparkles")
+                        Image(systemName: "backpack.fill")
                             .font(.caption2)
                         Text(context.state.soulName.isEmpty ? "Satchel" : context.state.soulName)
                             .font(.caption.bold())
@@ -42,7 +42,7 @@ struct AgentLiveActivityWidget: Widget {
                             Text("\(context.state.activeSessionCount)")
                                 .font(.caption.bold())
                                 .contentTransition(.numericText())
-                            Text(context.state.activeSessionCount == 1 ? "session" : "sessions")
+                            Text(context.state.activeSessionCount == 1 ? "chat" : "chats")
                                 .font(.caption.bold())
                         }
                         .padding(.horizontal, 6)
@@ -215,7 +215,7 @@ struct AgentLockScreenView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 HStack(spacing: 3) {
-                    Image(systemName: "sparkles")
+                    Image(systemName: "backpack.fill")
                         .font(.caption2)
                     Text(state.soulName.isEmpty ? "Satchel" : state.soulName)
                         .font(.caption.bold())

@@ -517,7 +517,7 @@ struct PastedTextChipRow: View {
                                 .foregroundStyle(ChatColors.secondaryText)
                                 .frame(maxHeight: .infinity, alignment: .bottom)
 
-                            Text("#\(entry.id)")
+                            Text(verbatim: "Pasted \(entry.id)")
                                 .font(.system(size: 11, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(ChatColors.primaryText)
                             Text(String(format: AppLocalized("%d chars"), entry.charCount))
@@ -878,7 +878,7 @@ struct UserAttachmentList: View {
                     .foregroundStyle(ChatColors.secondaryText)
                     .frame(maxHeight: .infinity, alignment: .bottom)
 
-                Text("#\(meta.pastedId ?? 0)")
+                Text(verbatim: "Pasted \(meta.pastedId ?? 0)")
                     .font(.system(size: 11, weight: .semibold).monospacedDigit())
                     .foregroundStyle(ChatColors.primaryText)
                 Text(String(format: AppLocalized("%d chars"), meta.pastedCharCount ?? meta.size))

@@ -646,6 +646,12 @@ private struct SatchelBrowserTab: View {
             if manager.isLoading {
                 SatchelLoadingLine()
             }
+            // A page that could not be opened says so, with a way to try again.
+            if let failure = manager.loadError, !manager.isLoading {
+                WebLoadErrorOverlay(error: failure) { manager.retryFailedLoad() }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(SatchelStyle.page)
+            }
             if locked {
                 // The model has the page. Touches stop here until the user
                 // takes over.

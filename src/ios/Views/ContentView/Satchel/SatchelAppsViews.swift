@@ -25,6 +25,7 @@ struct SatchelAppsView: View {
     /// The app the user wants a model to change, while they pick a chat.
     @State private var changingApp: SatchelApp?
     @ObservedObject private var sound = SatchelSound.shared
+    @ObservedObject private var player = SatchelPlayer.shared
 
     private let columns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
 
@@ -36,10 +37,10 @@ struct SatchelAppsView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     if store.apps.isEmpty {
-                        Text("No apps yet. Ask a model to build one, or add one of your own with the plus button.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 24)
+                        SatchelEmptyState(symbol: "app.badge",
+                                          title: "No apps yet",
+                                          message: "Ask a model to build one, or add one of your own with the plus button.")
+                            .frame(height: 240)
                     } else {
                         LazyVGrid(columns: columns, spacing: 18) {
                             ForEach(store.apps) { app in
@@ -111,6 +112,13 @@ struct SatchelAppsView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .background(.bar)
+            }
+            // Whatever an app is playing stays in reach from the grid.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let playing = player.appId,
+                   let app = store.apps.first(where: { $0.id == playing }), app.native {
+                    SUIMiniPlayer(session: SatchelNativeSession.session(for: app))
+                }
             }
             .navigationTitle("Apps")
             .navigationBarTitleDisplayMode(.inline)
