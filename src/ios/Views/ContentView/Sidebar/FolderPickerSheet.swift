@@ -37,6 +37,35 @@ enum FolderPickerOrder {
 }
 // END FolderPickerOrder
 
+/// [FIX-261108-01] The global auto-grouping switch as the first row of the
+/// Move-to-Group sheet's Groups list, above every group. Says "global"
+/// outright so it is not read as a setting of the group being created above
+/// it. [FEAT-261108-19] It is the only auto-grouping switch: with it on,
+/// every group may receive new chats (no per-group switch any more).
+struct GlobalAutoGroupingRow: View {
+    @Binding var isOn: Bool
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(Color(UIColor.tertiarySystemFill))
+                        .frame(width: 40, height: 40)
+                    Image(systemName: "bolt.fill")
+                        .foregroundStyle(isOn ? Color.accentColor : .secondary)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Global Auto-Grouping")
+                        .foregroundStyle(Color(UIColor.label))
+                    Text("Files new chats into your groups automatically, based on their title and content. Also in Settings.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color(UIColor.secondaryLabel))
+                }
+            }
+        }
+    }
+}
+
 /// A pending "move sessions to folder" interaction, presented as a sheet.
 struct FolderPickerRequest: Identifiable {
     let id = UUID()
@@ -78,6 +107,9 @@ struct FolderPickerSheet: View {
 
     @State private var newFolderName = ""
     @State private var newFolderDesc = ""
+    /// [FIX-261108-01] The global switch (first Groups row). Same key as
+    /// Settings and minis-config `chat.autoGrouping`; @AppStorage observes it.
+    @AppStorage(AutoGroupingSetting.key) private var autoGroupingOn = AutoGroupingSetting.defaultValue
     @FocusState private var nameFieldFocused: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var suggesting = false
@@ -93,23 +125,21 @@ struct FolderPickerSheet: View {
                     HStack {
                         Image(systemName: "folder.badge.plus")
                             .foregroundStyle(Color.accentColor)
-                        TextField("New Project Name", text: $newFolderName)
+                        TextField("New Group Name", text: $newFolderName)
                             .focused($nameFieldFocused)
                             .submitLabel(.next)
                     }
                     // One-sentence auto-grouping context (≤100 chars). Typed
                     // here or prefilled by AI Suggest; never shown in the
                     // list, editable later from Rename Group.
-                    // [Satchel] The description only steers automatic filing,
-                    // which Satchel leaves off, so the field is hidden with it.
-                    if SatchelUI.showsProjectAutoFilingControls {
                     TextField("Description (optional, guides auto-grouping)", text: $newFolderDesc, axis: .vertical)
                         .lineLimit(1...2)
                         .font(.subheadline)
                         .onChange(of: newFolderDesc) { v in
                             if v.count > 100 { newFolderDesc = String(v.prefix(100)) }
                         }
-                    }
+                    // [FEAT-261108-19] No auto-grouping switch in the form: the
+                    // only one is global, the first row of the Groups list.
                     // ✨ AI suggest — nothing auto-applies. A merge suggestion
                     // renders as its own confirm row below; a create
                     // suggestion prefills the name field and waits for the
@@ -120,7 +150,6 @@ struct FolderPickerSheet: View {
                     // List row need .borderless — a plain Button row would
                     // swallow the whole-row tap.
                     HStack {
-                        if SatchelUI.showsProjectAutoFilingControls {
                         Button {
                             runSuggest()
                         } label: {
@@ -136,7 +165,6 @@ struct FolderPickerSheet: View {
                         }
                         .buttonStyle(.borderless)
                         .disabled(suggesting)
-                        }
                         Spacer()
                         Button("Create", action: createIfNamed)
                             .buttonStyle(.borderless)
@@ -181,15 +209,17 @@ struct FolderPickerSheet: View {
                     }
                 }
 
-                // Rendered when there is anything to put in it: existing groups to
-                // pick from, or a membership the "No Group" row can clear. Both
-                // empty (no folders and the target is unfiled) means no section at
-                // all, rather than a bare "Groups" header over nothing.
-                if !items.isEmpty || anyFiled {
-                    Section("Projects") {
+                // [FIX-261108-01] Always rendered: its first row is the global
+                // auto-grouping switch, so the section is never empty.
+                Section("Projects") {
+                    // [Satchel] Chats are filed by hand, so the automatic-filing switch is hidden.
+                    if SatchelUI.showsProjectAutoFilingControls {
+                        GlobalAutoGroupingRow(isOn: $autoGroupingOn)
+                    }
                     // "No Group" — the explicit way to end up ungrouped.
                     //
-                    // FIRST row of the Groups section, not a trailing section, for
+                    // First destination row of the Groups section (right under the
+                    // global auto-grouping switch), not a trailing section, for
                     // two reasons. (1) Reachability: measured on an iPhone 11, a
                     // trailing section put this row at y≈940 while the .medium
                     // detent ends at 896 — the accessibility tree reported
@@ -208,14 +238,18 @@ struct FolderPickerSheet: View {
                             HStack(spacing: 8) {
                                 // Sized to match FolderComposedIcon below so the
                                 // row's text baseline lines up with the group rows.
-                                Image(systemName: "tray")
-                                    .foregroundStyle(Color(UIColor.secondaryLabel))
-                                    .frame(width: 28)
+                                ZStack {
+                                    Circle()
+                                        .fill(Color(UIColor.tertiarySystemFill))
+                                        .frame(width: 40, height: 40)
+                                    Image(systemName: "folder.badge.minus")
+                                        .foregroundStyle(.secondary)
+                                }
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("No Project")
+                                    Text("No Group")
                                         .foregroundStyle(Color(UIColor.label))
                                         .lineLimit(1)
-                                    Text("Back to the main chat list")
+                                    Text("Remove from its current group")
                                         .font(.system(size: 13))
                                         .foregroundStyle(Color(UIColor.secondaryLabel))
                                         .lineLimit(1)
@@ -226,8 +260,8 @@ struct FolderPickerSheet: View {
                         // VoiceOver reads label + hint as ONE action; without this
                         // the two stacked Texts are announced as unrelated elements.
                         .accessibilityElement(children: .combine)
-                        .accessibilityLabel(Text("No Project"))
-                        .accessibilityHint(Text("Back to the main chat list"))
+                        .accessibilityLabel(Text("No Group"))
+                        .accessibilityHint(Text("Remove from its current group"))
                     }
                     ForEach(items) { item in
                             Button {
@@ -238,15 +272,7 @@ struct FolderPickerSheet: View {
                                 // "N chats · context" subtitle (and thus the
                                 // same localization keys).
                                 HStack(spacing: 8) {
-                                    // [Satchel] One plain folder outline for
-                                    // every project, not a composed icon.
-                                    if SatchelUI.showsSessionIcons {
-                                        FolderComposedIcon(glyphs: item.glyphs, diameter: 40)
-                                    } else {
-                                        Image(systemName: "folder")
-                                            .foregroundStyle(Color(UIColor.secondaryLabel))
-                                            .frame(width: 28)
-                                    }
+                                    FolderComposedIcon(glyphs: item.glyphs, diameter: 40)
                                     VStack(alignment: .leading, spacing: 2) {
                                         // Folder names are user data — verbatim.
                                         Text(item.folder.name)
@@ -259,7 +285,7 @@ struct FolderPickerSheet: View {
                                             } else if item.count > 0 {
                                                 Text("\(item.count) chats")
                                             } else {
-                                                Text("No chats yet")
+                                                Text("Empty group")
                                             }
                                         }
                                         .font(.system(size: 13))
@@ -270,7 +296,6 @@ struct FolderPickerSheet: View {
                                 }
                             }
                         }
-                    }
                 }
             }
             // Explicitly typed: a bare ternary of two literals infers `String`,
@@ -279,8 +304,8 @@ struct FolderPickerSheet: View {
             // `LocalizedStringKey` both branches keep their `%lld` interpolation
             // and resolve through Localizable.xcstrings.
             .navigationTitle(anyFiled
-                             ? LocalizedStringKey(sessionCount == 1 ? "Change Project" : "Change Project for \(sessionCount) Chats")
-                             : LocalizedStringKey(sessionCount == 1 ? "Move to Project" : "Move \(sessionCount) Chats to Project"))
+                             ? LocalizedStringKey("Change Group for \(sessionCount)")
+                             : LocalizedStringKey("Move \(sessionCount) to Group"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -35,6 +35,11 @@ struct TerminalKeyboardAccessory: View {
     /// [Satchel] Ask a model for a command. nil hides the button.
     var onAsk: (() -> Void)? = nil
 
+    /// [T-terminal-copy-all] (Issue #451) Copy the whole terminal output
+    /// (scrollback + screen) to the pasteboard. Selecting a long output by
+    /// long-press is painful on a phone; this is the one-tap way.
+    var onCopyAll: () -> Void = {}
+
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
@@ -71,6 +76,11 @@ struct TerminalKeyboardAccessory: View {
                 // bytes into the emulator, so rendering is not gated).
                 QuickCommandButton(label: AppLocalized("Paste"), icon: "doc.on.clipboard") {
                     onPaste()
+                }
+
+                // [T-terminal-copy-all] Beside Paste: the two pasteboard actions together.
+                QuickCommandButton(label: AppLocalized("Copy All"), icon: "doc.on.doc") {
+                    onCopyAll()
                 }
 
                 // Escape

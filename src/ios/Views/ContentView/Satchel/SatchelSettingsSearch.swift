@@ -138,7 +138,7 @@ struct SatchelSettingsPageView: View {
         case .modelGroups: SatchelModelsSettingsView()
         case .tokenUsage: UsageStatsView()
         case .appearance: AppearanceSettingsView()
-        case .chat: AppearanceSettingsView(page: .chat)
+        case .chat: AppearanceSettingsView()
         case .tools: ToolsSettingsView()
         case .subAgents: HelperSettingsView()
         case .skills: SkillsManagementView()
