@@ -46,6 +46,16 @@ typedef void (^ISHCommandCompletionCallback)(NSString *output, NSError * _Nullab
 /// abi, each image (ok / rejected) and blocks / AOT hits per module.
 + (NSString *)aojitStatusReport;
 
+/// [Satchel] Live JIT: translate Linux programs to native code as they run.
+/// Needs JIT permission from iOS (SideStore, StikDebug or a debugger), and
+/// takes effect the next time the app starts.
++ (BOOL)isLiveJITEnabled;
++ (void)setLiveJITEnabled:(BOOL)enabled;
+/// Whether iOS has granted this run of the app JIT permission.
++ (BOOL)hasJITPermission;
+/// Whether this run of the app started with Live JIT on.
++ (BOOL)liveJITActive;
+
 /// Execute a command (starts interactive shell)
 /// @param command Command and arguments array, e.g. @[@"/bin/sh", @"-l"]
 /// @return 0 on success, negative error code on failure

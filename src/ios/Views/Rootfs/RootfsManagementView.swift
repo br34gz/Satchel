@@ -73,6 +73,7 @@ struct RootfsManagementView: View {
 
             // [T-ios-aojit] AOT-compiled JIT images for the Shell Container.
             if viewModel.isInstalled {
+                SatchelLiveJITSection()
                 AOJITSettingsSection()
             }
 

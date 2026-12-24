@@ -244,6 +244,28 @@ build_ish() {
         MESON_NDEBUG="false"
     fi
 
+    # [Satchel] Live JIT. The engine is built able to translate at run time
+    # (-Djit_emit=true), but it only maps executable memory when the app sets
+    # ISH_JIT_LIVE=1, which it does when the user turns Live JIT on and iOS
+    # has granted the app JIT permission. Otherwise it runs the recorded
+    # images exactly as an AOT-only build does. The one-line change to the
+    # engine is applied here so the submodule stays on the upstream commit.
+    JIT_C="$ISH_DIR/asbestos/guest-arm64/jit.c"
+    if [ -f "$JIT_C" ] && ! grep -q 'ISH_JIT_LIVE' "$JIT_C"; then
+        python3 - "$JIT_C" <<'PYEOF'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = "    have_region = dual ? map_dual() : map_jit();\n"
+new = ('    { const char *live = getenv("ISH_JIT_LIVE");\n'
+       "      if (live && live[0] == '1') have_region = dual ? map_dual() : map_jit(); }\n")
+if s.count(old) != 1:
+    sys.exit("build_ish.sh: jit.c has changed, the Live JIT patch no longer applies")
+open(p, "w").write(s.replace(old, new))
+PYEOF
+        log_info "Applied the Live JIT gate to jit.c"
+    fi
+
     # Check if already configured
     if [ ! -f "$BUILD_DIR/build.ninja" ]; then
         log_info "Configuring meson build..."
@@ -263,7 +285,7 @@ build_ish() {
             -Dengine=asbestos \
             -Dguest_arch=arm64 \
             -Djit=true \
-            -Djit_emit=false
+            -Djit_emit=true
     else
         # Reconfigure both options: an existing build-ios/ from before
         # b_ndebug was introduced would otherwise keep asserts enabled.
@@ -272,7 +294,7 @@ build_ish() {
             --buildtype="$MESON_BUILDTYPE" \
             -Db_ndebug="$MESON_NDEBUG" \
             -Djit=true \
-            -Djit_emit=false
+            -Djit_emit=true
     fi
 
     # Build libraries

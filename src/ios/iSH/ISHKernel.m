@@ -1153,6 +1153,45 @@ static void handle_process_exit(struct task *task, int code) {
     NSLog(@"ISHKernel: [AOJIT] %s (rc=%d)", cmd, rc);
 }
 
+#pragma mark - Live JIT [Satchel]
+
+// Private but stable: reports the code-signing state of a process. A process
+// that a debugger has attached to (which is what SideStore and StikDebug do
+// to grant JIT) carries CS_DEBUGGED and may map executable memory.
+extern int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
+static NSString *const SatchelLiveJITDefaultsKey = @"satchel.liveJIT";
+static BOOL satchelLiveJITActive = NO;
+
++ (BOOL)isLiveJITEnabled {
+    return [NSUserDefaults.standardUserDefaults boolForKey:SatchelLiveJITDefaultsKey];
+}
+
++ (void)setLiveJITEnabled:(BOOL)enabled {
+    [NSUserDefaults.standardUserDefaults setBool:enabled forKey:SatchelLiveJITDefaultsKey];
+}
+
++ (BOOL)hasJITPermission {
+    uint32_t flags = 0;
+    if (csops(getpid(), 0 /* CS_OPS_STATUS */, &flags, sizeof(flags)) != 0) return NO;
+    return (flags & 0x10000000 /* CS_DEBUGGED */) != 0;
+}
+
++ (BOOL)liveJITActive {
+    return satchelLiveJITActive;
+}
+
+/// Called once, before any Linux program runs.
++ (void)satchelPrepareLiveJIT {
+    if ([self isLiveJITEnabled] && [self hasJITPermission]) {
+        setenv("ISH_JIT_LIVE", "1", 1);
+        satchelLiveJITActive = YES;
+    } else {
+        unsetenv("ISH_JIT_LIVE");
+    }
+    NSLog(@"ISHKernel: [LiveJIT] wanted=%d permission=%d active=%d",
+          [self isLiveJITEnabled], [self hasJITPermission], satchelLiveJITActive);
+}
+
 + (NSString *)aojitStatusReport {
     size_t size = 16384;
     char *buf = malloc(size);
@@ -1361,6 +1400,7 @@ static void handle_process_exit(struct task *task, int code) {
     // Overwrite flag 0: a value already present in the environment (a future
     // debug toggle, or a CLI-style launch) wins over this default.
     setenv("ISH_NETLINK_STUB", "1", 0);
+    [ISHKernel satchelPrepareLiveJIT];
     NSLog(@"ISHKernel: [Netlink] AF_NETLINK stub enabled (ISH_NETLINK_STUB=%s)",
           getenv("ISH_NETLINK_STUB") ?: "unset");
 
