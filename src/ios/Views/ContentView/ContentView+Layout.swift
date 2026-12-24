@@ -117,6 +117,11 @@ extension ContentView {
             let onboarding = satchelIsOnboarding
             let drawerWidth = onboarding ? geo.size.width : max(260, min(geo.size.width - 64, 400))
             let isOpen = satchelDrawerOpen || (selectedSessionId == nil && satchelTool == nil)
+            // Where the list sits: 0 is fully open, -(width + 24) is put away.
+            // A drag moves it between the two.
+            let drawerTravel = drawerWidth + 24
+            let drawerOffset = min(0, max(-drawerTravel, (isOpen ? 0 : -drawerTravel) + satchelDrawerDrag))
+            let drawerShown = Double(1 + drawerOffset / drawerTravel)
             ZStack(alignment: .leading) {
                 satchelDetailArea(isCovered: isOpen)
                 // A thin strip along the leading edge: swipe right to open.
@@ -125,21 +130,39 @@ extension ContentView {
                 // to go back to.
                 .overlay(alignment: .leading) {
                     Color.clear
-                        .frame(width: satchelTool == .browser ? 0 : 14)
+                        .frame(width: satchelTool == .browser ? 0 : 24)
                         .contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 12).onEnded { value in
-                            if value.translation.width > 40 { openSatchelDrawer() }
-                        })
+                        // The list follows the finger, then settles open or
+                        // shut depending on how far and how fast it was pulled.
+                        .gesture(DragGesture(minimumDistance: 8)
+                            .onChanged { value in
+                                satchelDrawerDrag = max(0, value.translation.width)
+                            }
+                            .onEnded { value in
+                                let opens = value.translation.width > 80 || value.predictedEndTranslation.width > 220
+                                withAnimation(SatchelStyle.move) {
+                                    satchelDrawerDrag = 0
+                                    if opens { openSatchelDrawer() }
+                                }
+                            })
                 }
                 .accessibilityHidden(isOpen)
 
-                Color.black.opacity(isOpen ? 0.45 : 0)
+                Color.black.opacity(0.45 * drawerShown)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture { satchelDrawerOpen = false }
-                    .gesture(DragGesture(minimumDistance: 12).onEnded { value in
-                        if value.translation.width < -40 { satchelDrawerOpen = false }
-                    })
+                    .gesture(DragGesture(minimumDistance: 8)
+                        .onChanged { value in
+                            satchelDrawerDrag = min(0, value.translation.width)
+                        }
+                        .onEnded { value in
+                            let closes = value.translation.width < -60 || value.predictedEndTranslation.width < -200
+                            withAnimation(SatchelStyle.move) {
+                                satchelDrawerDrag = 0
+                                if closes { satchelDrawerOpen = false }
+                            }
+                        })
                     .allowsHitTesting(isOpen)
                     .accessibilityHidden(true)
 
@@ -176,11 +199,11 @@ extension ContentView {
                         .ignoresSafeArea()
                         .allowsHitTesting(false)
                 }
-                .offset(x: isOpen ? 0 : -(drawerWidth + 24))
+                .offset(x: drawerOffset)
                 .allowsHitTesting(isOpen)
                 .accessibilityHidden(!isOpen)
             }
-            .animation(.easeOut(duration: 0.22), value: isOpen)
+            .animation(SatchelStyle.move, value: isOpen)
             .onChange(of: selectedSessionId) { newValue in
                 satchelDrawerOpen = false
                 // Opening a chat puts the tool away.

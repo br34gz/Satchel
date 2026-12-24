@@ -74,6 +74,13 @@ enum SatchelUI {
     static let showsProjectAutoFilingControls = false
     /// The alternate app icons are still the original project's artwork.
     static let showsAlternateAppIcons = false
+    /// Settings > About > Developer Items: sync forcing and other tools for
+    /// finding faults, kept out of the everyday menus.
+    static let developerItemsKey = "satchel.developerItems"
+    static var showsDeveloperItems: Bool { UserDefaults.standard.bool(forKey: developerItemsKey) }
+    /// "Keep Screen On" and "Use Screen Saver" in each chat's menu. Off: the
+    /// app-wide Keep Screen Awake setting covers it.
+    static let showsPerChatScreenControls = false
 }
 
 /// A slow fade in and out while `active`, for the step that is running.

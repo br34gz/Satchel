@@ -64,7 +64,7 @@ struct SessionContextMenu: View, Equatable {
             actions.send(.editTitle(key.sid))
         } label: {
             // [Satchel] One place for a chat's title, project and artifacts.
-            Label("Chat Details", systemImage: "info.circle")
+            Label("Details", systemImage: "info.circle")
         }
         Button {
             actions.send(.regenerateTitle(key.sid))
@@ -113,7 +113,7 @@ struct SessionContextMenu: View, Equatable {
                   systemImage: key.filed ? "folder.badge.gearshape" : "folder")
         }
         }
-        if iCloudSyncVisible {
+        if iCloudSyncVisible, SatchelUI.showsDeveloperItems {
             Button {
                 actions.send(.forceSync(key.sid))
             } label: {

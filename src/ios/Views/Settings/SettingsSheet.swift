@@ -48,6 +48,7 @@ struct SettingsSheet: View {
     @ObservedObject private var deepLink = DeepLinkCoordinator.shared
     @State private var navPath = NavigationPath()
     @State private var showFeedbackDialog = false
+    @AppStorage(SatchelUI.developerItemsKey) private var developerItems = false
 
     var body: some View {
         NavigationStack(path: $navPath) {
@@ -92,7 +93,7 @@ struct SettingsSheet: View {
                 }
 
                 // [Satchel] How the app looks, and how a chat behaves.
-                Section("General") {
+                Section("Chat and Appearance") {
                     NavigationLink(value: SatchelSettingsPage.appearance) {
                         SatchelSettingsRowLabel(page: .appearance)
                     }
@@ -101,7 +102,7 @@ struct SettingsSheet: View {
                     }
                 }
 
-                Section("Agent") {
+                Section("Tools") {
                     // [T-tools-granular-switches] First row: per-tool switches.
                     NavigationLink {
                         ToolsSettingsView()
@@ -203,10 +204,8 @@ struct SettingsSheet: View {
                                 .frame(width: 26, height: 26)
                         }
                     }
-                }
 
-                // [Satchel] Settings for the two tools opened from the chat list.
-                Section("Tools") {
+                    // [Satchel] Settings for the two tools opened from the chat list.
                     if browserPool != nil {
                         NavigationLink(value: SatchelSettingsPage.browser) {
                             SatchelSettingsRowLabel(page: .browser)
@@ -217,7 +216,7 @@ struct SettingsSheet: View {
                     }
                 }
 
-                Section("Storage") {
+                Section("Data and Privacy") {
                     NavigationLink {
                         StorageManagementView()
                     } label: {
@@ -292,9 +291,7 @@ struct SettingsSheet: View {
                                 .frame(width: 26, height: 26)
                         }
                     }
-                }
 
-                Section("Permissions") {
                     NavigationLink {
                         OffloadPermissionSettingsView()
                     } label: {
@@ -327,7 +324,7 @@ struct SettingsSheet: View {
                     }
                 }
 
-                Section("Logs") {
+                Section {
                     NavigationLink {
                         LogManagementView()
                     } label: {
@@ -341,9 +338,7 @@ struct SettingsSheet: View {
                                 .frame(width: 26, height: 26)
                         }
                     }
-                }
 
-                Section("About") {
                     NavigationLink {
                         AboutView()
                     } label: {
@@ -377,6 +372,22 @@ struct SettingsSheet: View {
                         }
                         Button("Cancel", role: .cancel) {}
                     }
+                    // [Satchel] Tools for finding faults stay out of the
+                    // everyday menus unless this is on.
+                    Toggle(isOn: $developerItems) {
+                        Label {
+                            Text("Developer Items")
+                        } icon: {
+                            Image(systemName: "hammer")
+                                .font(.system(size: 17))
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
+                        }
+                    }
+                } header: {
+                    Text("About")
+                } footer: {
+                    Text("Developer Items adds sync forcing and similar tools to the chat menus.")
                 }
 
             }

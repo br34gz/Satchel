@@ -58,7 +58,7 @@ extension ContentView {
             // without this button rather than seeing it hit a no-op.
             // Same gate as the single-session menu — drop the action bar
             // entry entirely when iCloud sync is off.
-            if #available(iOS 17.0, *), iCloudSyncEnabled {
+            if #available(iOS 17.0, *), iCloudSyncEnabled, SatchelUI.showsDeveloperItems {
                 Button {
                     runForceSyncOnSelection()
                 } label: {

@@ -465,6 +465,9 @@ struct ContentView: View {
     @State var isWideLayout = false
     /// [Satchel drawer] Whether the chat list is slid over the chat (iPhone).
     @State var satchelDrawerOpen = false
+    /// How far the finger has pulled the chat list while dragging it open
+    /// (positive) or shut (negative). Zero when no drag is under way.
+    @State var satchelDrawerDrag: CGFloat = 0
     /// [Satchel] The tool shown in place of a chat, if any.
     @State var satchelTool: SatchelTool?
     /// Navigation path for stack (compact) layout.

@@ -337,7 +337,7 @@ private struct ChatTrailingMenu: View, Equatable {
 
             // iCloud sync actions: iOS 17+ (v2 sync engine) AND the user's
             // iCloud Sync toggle on.
-            if #available(iOS 17.0, *), iCloudSyncEnabled {
+            if #available(iOS 17.0, *), iCloudSyncEnabled, SatchelUI.showsDeveloperItems {
                 Button { onForceSync() } label: {
                     Label(AppLocalized("Force iCloud Sync"), systemImage: "icloud.and.arrow.up")
                 }
@@ -351,12 +351,15 @@ private struct ChatTrailingMenu: View, Equatable {
                 Divider()
             }
 
-            Button { onOpenTerminal() } label: {
-                Label(AppLocalized("Open Terminal"), systemImage: "terminal")
-            }
+            // [Satchel] Terminal and Browser are rows in the chat list.
+            if !SatchelUI.usesDrawer {
+                Button { onOpenTerminal() } label: {
+                    Label(AppLocalized("Open Terminal"), systemImage: "terminal")
+                }
 
-            Button { onOpenBrowser() } label: {
-                Label(AppLocalized("Open Browser"), systemImage: "globe")
+                Button { onOpenBrowser() } label: {
+                    Label(AppLocalized("Open Browser"), systemImage: "globe")
+                }
             }
 
             Button { onBrowseFiles() } label: {
@@ -389,7 +392,7 @@ private struct ChatTrailingMenu: View, Equatable {
             // [T-keepawake-submenu] One "Keep Screen On" row opening a submenu
             // with both switches (was two top-level rows). Filled icon while
             // either is on. Not on a Mac: no auto-lock, no OLED to protect.
-            if !ProcessInfo.processInfo.isiOSAppOnMac {
+            if !ProcessInfo.processInfo.isiOSAppOnMac, SatchelUI.showsPerChatScreenControls {
                 Menu {
                     Toggle(isOn: Binding(
                         get: { keepAwakeEnabled },
@@ -687,7 +690,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
 
         // Same gate as before: iOS 17+ (v2 sync engine) AND the user's
         // iCloud Sync toggle on.
-        if #available(iOS 17.0, *), key.iCloudSyncEnabled {
+        if #available(iOS 17.0, *), key.iCloudSyncEnabled, SatchelUI.showsDeveloperItems {
             let disabled: UIMenuElement.Attributes = (!key.hasSession || key.isForcePulling) ? [.disabled] : []
             more.append(UIMenu(options: .displayInline, children: [
                 UIAction(title: AppLocalized("Force iCloud Sync"),
@@ -699,12 +702,15 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
             ]))
         }
 
-        more.append(UIMenu(options: .displayInline, children: [
-            UIAction(title: AppLocalized("Open Terminal"),
-                     image: UIImage(systemName: "terminal")) { _ in coordinator.parent.onOpenTerminal() },
-            UIAction(title: AppLocalized("Open Browser"),
-                     image: UIImage(systemName: "globe")) { _ in coordinator.parent.onOpenBrowser() },
-        ]))
+        // [Satchel] Terminal and Browser are rows in the chat list.
+        if !SatchelUI.usesDrawer {
+            more.append(UIMenu(options: .displayInline, children: [
+                UIAction(title: AppLocalized("Open Terminal"),
+                         image: UIImage(systemName: "terminal")) { _ in coordinator.parent.onOpenTerminal() },
+                UIAction(title: AppLocalized("Open Browser"),
+                         image: UIImage(systemName: "globe")) { _ in coordinator.parent.onOpenBrowser() },
+            ]))
+        }
 
         var sessionGroup: [UIMenuElement] = [
             UIAction(title: AppLocalized("Skills in Session"),
@@ -729,7 +735,7 @@ struct ChatTrailingMenuButton: UIViewRepresentable {
         // A UIMenu has no checkmark state, so while either is on the row shows
         // a filled icon and an "On" subtitle. Not on a Mac: no auto-lock, no
         // OLED to protect.
-        if !ProcessInfo.processInfo.isiOSAppOnMac {
+        if !ProcessInfo.processInfo.isiOSAppOnMac, SatchelUI.showsPerChatScreenControls {
             let keepAwakeOn = key.keepAwakeEnabled || key.screenSaverNowEnabled
             let keepAwakeMenu = UIMenu(
                 title: AppLocalized("Keep Screen On"),
