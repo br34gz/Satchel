@@ -21,7 +21,7 @@ on:
         description: 'Which try this is (set by the requeue job)'
         default: '1'
   push:
-    branches: [satchel]
+    branches: [satchel, 'merge-*']
     paths:
       - '.github/workflows/aot-record.yml'
       - 'deps/aot/tools/record_ci.sh'
@@ -33,6 +33,9 @@ concurrency:
 
 jobs:
   record:
+    permissions:
+      contents: write   # publishes the result as a release file for builds on a Mac
+      actions: write
     # Any recent Apple silicon Mac will do (the result is plain arm64 code).
     # Mac machines are scarce, so ask for two kinds at once: whichever gets
     # one records, and the app build uses the newest result.
@@ -59,6 +62,7 @@ jobs:
         run: echo "sha=$(git -C deps/ish rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the app build's Linux image
+        id: cache2
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -66,7 +70,6 @@ jobs:
             deps/include
             deps/resources
           key: ios-deps2-v2-${{ runner.os }}-${{ hashFiles('deps/build_ish.sh', 'deps/prepare_alpine_rootfs.sh') }}-${{ steps.ish.outputs.sha }}
-          fail-on-cache-miss: true
 
       - name: Install build tools
         run: |
@@ -74,6 +77,16 @@ jobs:
           brew install ninja llvm lld libarchive pkg-config
           echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
           pip3 install --break-system-packages meson tqdm
+
+      # No app build has run on GitHub for this engine yet (builds on a Mac at
+      # home do not fill GitHub's cache), so make the Linux image here.
+      - name: Build the Linux image if it is not cached
+        if: steps.cache2.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          which ld.lld
+          ./deps/build_ish.sh
+          ./deps/prepare_alpine_rootfs.sh
 
       - name: Record
         run: |
@@ -99,6 +112,24 @@ jobs:
         with:
           path: deps/aot-prebuilt
           key: aot-images-v1-${{ steps.ish.outputs.sha }}-${{ github.run_id }}-${{ matrix.os }}
+
+      # A Mac with an Intel chip cannot run the recorder, and a home build has
+      # no access to GitHub's cache. Publishing the result as a release file
+      # lets any build fetch it: deps/aot/tools/fetch_prebuilt.sh.
+      - name: Publish the speed-up code for builds on a Mac
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s deps/aot-prebuilt/libish_aot.a
+          TAG="speedup-$(git -C deps/ish rev-parse --short=12 HEAD)"
+          (cd deps/aot-prebuilt && zip -q -9 "$RUNNER_TEMP/libish_aot.a.zip" libish_aot.a summary.txt)
+          ls -lh "$RUNNER_TEMP/libish_aot.a.zip"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --title "Speed-up code for Linux engine ${TAG#speedup-}" \
+            --notes "Recorded speed-up code (libish_aot.a) for the Linux engine at this commit. Not an app release. Fetched by deps/aot/tools/fetch_prebuilt.sh." \
+            --target "$GITHUB_SHA" --prerelease
+          gh release upload "$TAG" "$RUNNER_TEMP/libish_aot.a.zip" --clobber
 
       - name: Keep the logs
         if: always()
