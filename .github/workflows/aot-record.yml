@@ -32,9 +32,14 @@ concurrency:
 
 jobs:
   record:
-    # Any recent Mac will do (the result is plain arm64 code), and macos-15
-    # machines are easier to get than macos-26 ones.
-    runs-on: macos-15
+    # Any recent Apple silicon Mac will do (the result is plain arm64 code).
+    # Mac machines are scarce, so ask for two kinds at once: whichever gets
+    # one records, and the app build uses the newest result.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-14]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 240
     steps:
       - name: Check out (with submodules)
@@ -85,13 +90,13 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: deps/aot-prebuilt
-          key: aot-images-v1-${{ steps.ish.outputs.sha }}-${{ github.run_id }}
+          key: aot-images-v1-${{ steps.ish.outputs.sha }}-${{ github.run_id }}-${{ matrix.os }}
 
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: aot-record-logs
+          name: aot-record-logs-${{ matrix.os }}
           path: |
             ${{ runner.temp }}/aot-rec/*.log
             ${{ runner.temp }}/aot-rec/*.txt
@@ -115,7 +120,7 @@ jobs:
           ATTEMPT: ${{ inputs.attempt || '1' }}
         run: |
           STEPS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs" \
-            --jq '[.jobs[] | select(.name == "record") | .steps | length] | add // 0')
+            --jq '[.jobs[] | select(.name | startswith("record")) | .steps | length] | add // 0')
           echo "the Mac job ran $STEPS steps; this was attempt $ATTEMPT"
           if [ "$STEPS" != "0" ]; then echo "It started, so this is a real failure. Not queueing again."; exit 0; fi
           if [ "$ATTEMPT" -ge 8 ]; then echo "Eight attempts without a Mac. Giving up."; exit 0; fi
