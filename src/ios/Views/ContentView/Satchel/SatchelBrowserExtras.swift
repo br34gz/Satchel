@@ -345,7 +345,7 @@ private struct SatchelWatchView: View {
     var body: some View {
         BrowserSheetView(
             pool: pool,
-            isAgentBusy: pool.isAgentBrowsing && !tookOver,
+            isTakeoverActive: tookOver,
             onTakeover: {
                 chat?.browserTakeoverActive = true
                 tookOver = true

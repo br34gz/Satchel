@@ -4,19 +4,27 @@ import SwiftUI
 /// user's order, then everything else, with the chat's thinking level below.
 struct SatchelModelPicker: View {
     let sessionId: String?
-    var ensureSessionId: (() async -> String)?
+    /// The chat's session if it has one, or the one a send is creating right
+    /// now. Never creates one: a pick on a draft is kept for the send.
+    var existingSessionId: (() async -> String?)?
+    /// A pick on a chat with no session yet, kept on the draft.
+    var onDraftChoice: ((SessionModelSource) -> Void)?
+    /// A model already picked on the draft, so its row shows the tick.
+    var draftEntryId: String?
 
     @ObservedObject private var store = ProviderConfigStore.shared
     @ObservedObject private var models = SatchelModels.shared
     @Environment(\.dismiss) private var dismiss
-    /// The chat's id once it exists. A chat not yet started gets one the
-    /// first time something is chosen here.
+    /// The id of a session a send has created for this draft.
     @State private var madeSessionId: String?
     @State private var thinkingShown: ThinkingLevel?
 
     private var liveSessionId: String? { sessionId ?? madeSessionId }
     private var current: ModelEntry? {
-        SatchelModels.currentEntry(for: liveSessionId) ?? (liveSessionId == nil ? models.startEntry() : nil)
+        if let entry = SatchelModels.currentEntry(for: liveSessionId) { return entry }
+        guard liveSessionId == nil else { return nil }
+        if let draftEntryId, let entry = store.entry(for: draftEntryId) { return entry }
+        return models.startEntry()
     }
 
     /// Shown inside the navigation stack its presenter provides. Three
@@ -166,7 +174,7 @@ struct SatchelModelPicker: View {
 
     private func resolvedSessionId() async -> String? {
         if let id = liveSessionId { return id }
-        guard let made = await ensureSessionId?() else { return nil }
+        guard let made = await existingSessionId?() else { return nil }
         madeSessionId = made
         return made
     }
@@ -174,8 +182,15 @@ struct SatchelModelPicker: View {
     private func pick(_ entry: ModelEntry) {
         SatchelHaptics.tick()
         Task {
-            guard let id = await resolvedSessionId() else { return }
-            await models.select(entry, sessionId: id)
+            if let id = liveSessionId {
+                await models.select(entry, sessionId: id)
+            } else if let made = await existingSessionId?() {
+                madeSessionId = made
+                await models.select(entry, sessionId: made)
+            } else {
+                // No session yet: keep the pick on the draft; the send creates it.
+                onDraftChoice?(models.source(for: entry))
+            }
             dismiss()
         }
     }

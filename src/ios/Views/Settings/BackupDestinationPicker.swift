@@ -45,6 +45,8 @@ struct BackupDestinationPicker: View {
                     }
                 }
             }
+            // Mac: grouped, with a size of its own (iOS: unchanged).
+            .settingsSheetForm()
             .navigationTitle("Backup Destination")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -188,7 +190,9 @@ struct BackupDestinationPicker: View {
                         Text("Add Folder…").foregroundStyle(.primary)
                         // Names both cases, because "folder" alone reads as
                         // on-device only and hides the more useful half.
-                        Text("On this iPhone, iCloud Drive, or a server connected in Files")
+                        Text(DeviceInfo.isNativeMac
+                             ? AppLocalized("On this Mac, iCloud Drive, or a connected server")
+                             : AppLocalized("On this iPhone, iCloud Drive, or a server connected in Files"))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -203,10 +207,10 @@ struct BackupDestinationPicker: View {
 
     private func icon(_ name: String, _ colour: Color) -> some View {
         Image(systemName: name)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 28, height: 28)
-            .background(colour, in: Circle())
+            .font(.system(size: 17))
+            // [Satchel] Plain outline icons, as in the rest of the app.
+            .foregroundStyle(Color(UIColor.label))
+            .frame(width: 26, height: 26)
     }
 
     private func reload() {

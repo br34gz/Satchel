@@ -239,7 +239,7 @@ extension ContentView {
     // reason given on `fabCircleSurface`.
 
     /// Satchel's accent on glass. The alpha is the tint strength.
-    private static let satchelNewChatTint = Color(red: 0.36, green: 0.58, blue: 0.98, opacity: 0.55)
+    private static let satchelNewChatTint = Color.accentColor.opacity(0.55)
 
     /// A 48pt round bar button: Liquid Glass on iOS 26, a flat disc before it.
     @ViewBuilder
@@ -351,5 +351,39 @@ extension ContentView {
         .padding(.horizontal, 16)
         .padding(.top, 6)
         .padding(.bottom, 10)
+    }
+}
+
+// [Satchel] Upstream 1.16 moved its floating buttons into toolbar items for the
+// layouts that have a vertical bar. Satchel keeps its own bottom bar, so these
+// are the plain forms of what those layouts ask for.
+extension ContentView {
+    /// Search, as a toolbar item. Hidden while searching or with nothing to search.
+    @ViewBuilder
+    var homeSearchToolbarButton: some View {
+        if !sessions.isEmpty && !showSearchBar {
+            Button { [fabActions] in
+                fabActions.send(.openSearch)
+            } label: {
+                Label("Search chats...", systemImage: "magnifyingglass")
+            }
+        }
+    }
+
+    /// New chat, as a toolbar item.
+    @ViewBuilder
+    var homeNewChatToolbarButton: some View {
+        Button { [fabActions] in
+            fabActions.send(.newChat)
+        } label: {
+            Label("New Chat", systemImage: "square.and.pencil")
+        }
+    }
+
+    /// The search bar at the foot of the list in upstream's vertical-bar
+    /// layout. Satchel's bottom bar already holds the search field.
+    @ViewBuilder
+    var homeSearchRow: some View {
+        EmptyView()
     }
 }

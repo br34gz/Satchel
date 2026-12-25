@@ -175,7 +175,7 @@ struct SatchelAskComposer: View {
             }
             .sheet(isPresented: $showModelPicker) {
                 NavigationStack {
-                    SessionModelPicker(sessionId: targetId, ensureSessionId: {
+                    SessionModelPicker(sessionId: targetId, existingSessionId: {
                         await newChatId()
                     })
                 }
@@ -195,7 +195,7 @@ struct SatchelAskComposer: View {
     private func newChatId() async -> String {
         if let targetId { return targetId }
         let draft = ViewModelCache.shared.createDraft()
-        let id = await draft.ensureSessionReturningId()
+        let id = await draft.ensureSessionReturningId(reason: .intent)
         ViewModelCache.shared.cacheDraft(draft, sessionId: id)
         madeChatId = id
         targetId = id

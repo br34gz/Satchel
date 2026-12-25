@@ -1,0 +1,20 @@
+/* Info.plist permission strings — العربية */
+
+"NSLocationWhenInUseUsageDescription" = "يستخدم Satchel موقعك عندما تحتاج إليه مهمة ما، مثل معرفة حالة الطقس أو العثور على أماكن قريبة أو تخطيط مسار. لا يُرسَل موقعك إلا إلى مزوّد الذكاء الاصطناعي الذي اخترته لتلك المحادثة.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "اسمح لـ Satchel باستخدام موقعك أثناء تشغيل المهام في الخلفية، مثل المهام المجدولة التي تحتاج إلى موقعك الحالي كتذكير بالطقس. لا يُرسَل موقعك إلا إلى مزوّد الذكاء الاصطناعي الذي اخترته.";
+"NSCalendarsUsageDescription" = "يستخدم Satchel الوصول إلى التقويم ليتمكن وكيل الذكاء الاصطناعي من الاطلاع على جدولك والتحقق من أوقات فراغك وإنشاء أحداث نيابةً عنك.";
+"NSCalendarsFullAccessUsageDescription" = "يستخدم Satchel الوصول إلى التقويم ليتمكن وكيل الذكاء الاصطناعي من الاطلاع على جدولك والتحقق من أوقات فراغك وإنشاء أحداث نيابةً عنك.";
+"NSRemindersUsageDescription" = "يستخدم Satchel الوصول إلى التذكيرات ليتمكن وكيل الذكاء الاصطناعي من الاطلاع على التذكيرات وإنشائها نيابةً عنك.";
+"NSRemindersFullAccessUsageDescription" = "يستخدم Satchel الوصول إلى التذكيرات ليتمكن وكيل الذكاء الاصطناعي من الاطلاع على التذكيرات وإنشائها نيابةً عنك.";
+"NSCameraUsageDescription" = "يحتاج Satchel إلى الوصول إلى الكاميرا لالتقاط الصور في محادثات الذكاء الاصطناعي.";
+"NSPhotoLibraryUsageDescription" = "يحتاج Satchel إلى الوصول إلى مكتبة الصور لإرفاق الصور بمحادثات الذكاء الاصطناعي.";
+"NSPhotoLibraryAddUsageDescription" = "يحتاج Satchel إلى إذن لحفظ مقاطع الفيديو والصور في مكتبة الصور.";
+"NSHealthShareUsageDescription" = "يستخدم Satchel الوصول إلى HealthKit ليتمكن وكيل الذكاء الاصطناعي من قراءة بياناتك الصحية مثل الخطوات ونبض القلب والنوم والتمارين نيابةً عنك.";
+"NSHealthUpdateUsageDescription" = "يستخدم Satchel إذن الكتابة في HealthKit ليتمكن وكيل الذكاء الاصطناعي من تسجيل بيانات صحية مثل الخطوات والوزن وكمية الماء نيابةً عنك.";
+"NSContactsUsageDescription" = "يستخدم Satchel الوصول إلى جهات الاتصال ليتمكن وكيل الذكاء الاصطناعي من البحث في جهات اتصالك وعرضها وإدارتها نيابةً عنك.";
+"NSAppleMusicUsageDescription" = "يستخدم Satchel الوصول إلى مكتبة الوسائط ليتمكن وكيل الذكاء الاصطناعي من البحث في مكتبة الموسيقى والتحكم في التشغيل نيابةً عنك.";
+"NSMicrophoneUsageDescription" = "يحتاج Satchel إلى الوصول إلى الميكروفون لإدخال النص بالصوت في الدردشة.";
+"NSSpeechRecognitionUsageDescription" = "يستخدم Satchel التعرّف على الكلام لتحويل صوتك إلى رسائل نصية.";
+"NSHomeKitUsageDescription" = "يستخدم Satchel الوصول إلى HomeKit ليتمكن وكيل الذكاء الاصطناعي من الاطلاع على ملحقات منزلك الذكي والتحكم فيها نيابةً عنك.";
+"NSAlarmKitUsageDescription" = "يستخدم Satchel إطار AlarmKit ليتمكن وكيل الذكاء الاصطناعي من ضبط المنبهات والمؤقتات نيابةً عنك.";
+"NSLocalNetworkUsageDescription" = "يحتاج الجهاز الافتراضي إلى الوصول إلى الشبكة لتشغيل شبكة SLIRP";

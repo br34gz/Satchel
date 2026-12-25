@@ -65,10 +65,11 @@ struct BackupSettingsView: View {
     /// Whether to encrypt. Defaults OFF, so the common case — back up, keep the
     /// file — takes no passphrase and nothing to forget.
     ///
-    /// The trade-off is stated rather than hidden: with encryption off the
-    /// package carries no credentials (secrets.json is base64, an encoding, not
-    /// protection), and the footer says so whenever Providers is selected. A
-    /// user who wants their API keys to travel turns this on.
+    /// The trade-off is stated rather than hidden: the package carries the
+    /// credentials either way (`includeCredentials: true` in startBackup), and
+    /// with encryption off secrets.json is only base64 - an encoding, not
+    /// protection. The footer says so whenever a credential-carrying category
+    /// is selected; a user who wants the keys protected turns this on.
     @AppStorage("backup.encrypt") private var encryptBackup: Bool = false
 
     @State private var isExporting = false
@@ -164,10 +165,10 @@ struct BackupSettingsView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "doc.zipper")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 28, height: 28)
-                                .background(Color.gray, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                             Text("Max Per-File Size")
                         }
                     }
@@ -263,10 +264,10 @@ struct BackupSettingsView: View {
                             Text("Restore from Backup…")
                         } icon: {
                             Image(systemName: "arrow.down.doc")
-                                .font(.system(size: 9))
-                                .foregroundStyle(.white)
-                                .frame(width: 21, height: 21)
-                                .background(.indigo, in: Circle())
+                                .font(.system(size: 17))
+                                // [Satchel] Plain outline icons, as in the rest of the app.
+                                .foregroundStyle(Color(UIColor.label))
+                                .frame(width: 26, height: 26)
                         }
                     }
                 } footer: {
@@ -386,7 +387,17 @@ struct BackupSettingsView: View {
 
             historySection
 
-            if let result {
+            // [FIX-261020-01] Not while the run is still going. `result` and
+            // `shareURL` are set as soon as the local package exists, BEFORE
+            // the upload to the destinations starts, and `deliveryResults`
+            // only fills in once every upload has finished - so for the whole
+            // upload this section said "Backup Ready" and offered Share / Save
+            // to Files under a red Stop Backup and "Uploading to Server 41%".
+            // `isRunning` is the same state that drives Stop Backup; it clears
+            // when the run (export AND delivery) has ended. A run with no
+            // destination ends right after the export, so its buttons still
+            // appear at once.
+            if let result, !runController.isRunning {
                 Section {
                     LabeledContent("Size", value: byteText(result.totalBytes))
                     if result.skippedFiles > 0 {
@@ -597,9 +608,9 @@ struct BackupSettingsView: View {
 
     private var passphraseValid: Bool {
         // A passphrase is required ONLY when encryption is on. With it off the
-        // package simply ships without credentials, which is a legitimate
-        // choice — blocking it made "Start Backup" permanently un-tappable for
-        // anyone who left encryption off (the default).
+        // package ships unencrypted (credentials included, base64 only), which
+        // is a legitimate choice — blocking it made "Start Backup" permanently
+        // un-tappable for anyone who left encryption off (the default).
         guard encryptBackup else { return true }
         return !passphrase.isEmpty && passphrase == confirmPassphrase
     }
@@ -732,11 +743,11 @@ struct BackupSettingsView: View {
     private var deviceNameSection: some View {
         Section {
             HStack(spacing: 12) {
-                Image(systemName: "iphone")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(Color.blue, in: Circle())
+                Image(systemName: DeviceInfo.isNativeMac ? "desktopcomputer" : "iphone")
+                    .font(.system(size: 17))
+                    // [Satchel] Plain outline icons, as in the rest of the app.
+                    .foregroundStyle(Color(UIColor.label))
+                    .frame(width: 26, height: 26)
                 // The placeholder is the automatic name, so an untouched field
                 // shows the user what will be used rather than sitting blank.
                 TextField(DeviceIdentity.automaticName, text: $deviceNameDraft)
@@ -848,10 +859,10 @@ struct BackupSettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: RcloneBackendCatalog.backend(for: r.backend)?.icon
                           ?? "externaldrive.connected.to.line.below")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.blue, in: Circle())
+                        .font(.system(size: 17))
+                        // [Satchel] Plain outline icons, as in the rest of the app.
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 26, height: 26)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.name)
                         Text("\(r.backend.uppercased()) · /\(r.path)")
@@ -906,10 +917,10 @@ struct BackupSettingsView: View {
                     // switch.
                     HStack(spacing: 12) {
                         Image(systemName: "folder.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Color.indigo, in: Circle())
+                            .font(.system(size: 17))
+                            // [Satchel] Plain outline icons, as in the rest of the app.
+                            .foregroundStyle(Color(UIColor.label))
+                            .frame(width: 26, height: 26)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(folder.name)
                             Text(folder.sourceDisplayName)
@@ -948,10 +959,10 @@ struct BackupSettingsView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(Color.green, in: Circle())
+                        .font(.system(size: 17))
+                        // [Satchel] Plain outline icons, as in the rest of the app.
+                        .foregroundStyle(Color(UIColor.label))
+                        .frame(width: 26, height: 26)
                     Text("Add Backup Destination…")
                 }
             }

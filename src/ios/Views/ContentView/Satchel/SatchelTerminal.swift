@@ -110,7 +110,7 @@ final class SatchelTerminalHelper: ObservableObject {
             return cached
         }
         let draft = ViewModelCache.shared.createDraft()
-        _ = await draft.ensureSessionReturningId()
+        _ = await draft.ensureSessionReturningId(reason: .intent)
         guard let id = draft.sessionId else { return nil }
         ViewModelCache.shared.cacheDraft(draft, sessionId: id)
         chatId = id
@@ -308,8 +308,8 @@ struct SatchelTerminalAskView: View {
             }
             .sheet(isPresented: $showModelPicker) {
                 NavigationStack {
-                    SessionModelPicker(sessionId: helper.chatId, ensureSessionId: {
-                        await helper.ensureChat() ?? ""
+                    SessionModelPicker(sessionId: helper.chatId, existingSessionId: {
+                        await helper.ensureChat()
                     })
                 }
                 .presentationDetents([.large])

@@ -140,7 +140,7 @@ final class SatchelDriver: ObservableObject {
             return cached
         }
         let draft = ViewModelCache.shared.createDraft()
-        _ = await draft.ensureSessionReturningId()
+        _ = await draft.ensureSessionReturningId(reason: .intent)
         guard let id = draft.sessionId else { return nil }
         ViewModelCache.shared.cacheDraft(draft, sessionId: id)
         return draft
