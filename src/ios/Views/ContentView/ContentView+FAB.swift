@@ -331,6 +331,11 @@ extension ContentView {
                         .foregroundStyle(Color.white)
                 }
                 .contextMenu {
+                    Button { [fabActions] in
+                        fabActions.send(.newIncognitoChat)
+                    } label: {
+                        Label("New Incognito Chat", systemImage: "eye.slash")
+                    }
                     let groups = Array(ProviderConfigStore.shared.config.modelGroups.prefix(10))
                     if !groups.isEmpty {
                         Section(AppLocalized("New Chat with Group")) {

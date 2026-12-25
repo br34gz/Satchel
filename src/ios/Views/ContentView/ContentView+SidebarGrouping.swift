@@ -18,8 +18,11 @@ extension ContentView {
 
     /// Sessions filtered by active search query, or all sessions if not searching.
     var filteredSessions: [ChatSession] {
-        guard let matchedIds = searchMatchedIds else { return sessions }
-        return sessions.filter { matchedIds.contains($0.id) }
+        // [Satchel] Incognito chats are never listed.
+        let hidden = SatchelIncognito.ids
+        let listed = hidden.isEmpty ? sessions : sessions.filter { !hidden.contains($0.id) }
+        guard let matchedIds = searchMatchedIds else { return listed }
+        return listed.filter { matchedIds.contains($0.id) }
     }
 
     /// Group sessions by date period for section display, with pinned sessions at the top.

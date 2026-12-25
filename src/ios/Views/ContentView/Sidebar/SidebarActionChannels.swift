@@ -41,7 +41,7 @@ final class SessionMenuActionChannel {
 /// closure captures only this one reference, never the view struct.
 @MainActor
 final class FABActionChannel {
-    enum Action { case newChat, newChatInGroup(String), openSearch, openSettings, openArtifacts, openUsage, openProjects, openTerminal, openBrowser, openApps, newChatInProject(String) }
+    enum Action { case newChat, newChatInGroup(String), openSearch, openSettings, openArtifacts, openUsage, openProjects, openTerminal, openBrowser, openApps, newChatInProject(String), newIncognitoChat }
     var handler: ((Action) -> Void)?
     func send(_ action: Action) { handler?(action) }
 }

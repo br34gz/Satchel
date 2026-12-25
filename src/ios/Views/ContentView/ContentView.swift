@@ -815,6 +815,8 @@ struct ContentView: View {
             }
             newSessionRealId = newId
             activeDraftId = selId
+            // [Satchel] An incognito draft stays incognito once it is a real chat.
+            if SatchelIncognito.contains(selId) { SatchelIncognito.mark(newId) }
             draftLog.info("🔑DRAFT sessionDidCreate ACCEPTED newSessionRealId=\(newId) activeDraftId=\(selId)")
             // [T-ios-state-publish-offmain-crash] force main-thread @State write
             Task { @MainActor in

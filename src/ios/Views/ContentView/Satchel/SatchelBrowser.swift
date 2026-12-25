@@ -726,7 +726,7 @@ private struct SatchelBrowserTab: View {
                 .buttonStyle(.plain)
             }
             HStack(spacing: 4) {
-                barButton(closes ? "xmark" : "line.3.horizontal", label: closes ? "Close" : "Chat list") { onMenu() }
+                barButton(closes ? "xmark" : "satchel.menu", label: closes ? "Close" : "Chat list") { onMenu() }
                     .frame(width: 44)
                 addressField
                     .allowsHitTesting(!locked)
@@ -818,10 +818,16 @@ private struct SatchelBrowserTab: View {
     private func barButton(_ symbol: String, label: String, enabled: Bool = true,
                            action: @escaping () -> Void) -> some View {
         Button(action: { SatchelHaptics.tap(); action() }) {
-            Image(systemName: symbol)
-                .font(.system(size: 18))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+            Group {
+                if symbol == "satchel.menu" {
+                    SatchelMenuGlyph()
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 18))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .foregroundStyle(enabled ? Color(UIColor.label) : Color(UIColor.tertiaryLabel))
         .disabled(!enabled)

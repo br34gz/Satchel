@@ -296,7 +296,13 @@ extension ContentView {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                 }
             }
+            .task {
+                // An incognito chat left open when the app was closed.
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                satchelDiscardIncognitoChats(keeping: selectedSessionId)
+            }
             .onChange(of: selectedSessionId) { newValue in
+                satchelDiscardIncognitoChats(keeping: newValue)
                 satchelDrawerOpen = false
                 // Opening a chat puts the tool away.
                 if newValue != nil { satchelTool = nil }
@@ -325,7 +331,7 @@ extension ContentView {
                             Button {
                                 openSatchelDrawer()
                             } label: {
-                                Image(systemName: "line.3.horizontal")
+                                SatchelMenuGlyph()
                             }
                             .accessibilityLabel(Text("Menu"))
                         }

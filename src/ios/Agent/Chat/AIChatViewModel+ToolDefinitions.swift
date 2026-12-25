@@ -167,7 +167,8 @@ extension AIChatViewModel {
             ),
         ]
 
-        if includeMemoryTools {
+        // [Satchel] Nothing from an incognito chat goes into memory.
+        if includeMemoryTools, !SatchelIncognito.contains(sessionId) {
             tools.append(AgentToolDefinition(
                 name: "memory_write",
                 description: "Write a memory entry to today's daily log (YYYY-MM-DD.md). Memories persist across all sessions. Each entry is prepended with a timestamp. Save: user preferences, recurring patterns, key facts, project conventions, reusable knowledge. Avoid saving passwords, API keys, tokens, or secrets unless the user explicitly confirms after being warned. Keep entries concise and general-purpose. GLOBAL.md is writable but not through this tool; update it when the user asks.",

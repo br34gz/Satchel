@@ -166,7 +166,7 @@ struct ISHTerminalView: View {
             if let onMenu {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button { onMenu() } label: {
-                        Image(systemName: "line.3.horizontal")
+                        SatchelMenuGlyph()
                     }
                     .accessibilityLabel(Text("Menu"))
                 }

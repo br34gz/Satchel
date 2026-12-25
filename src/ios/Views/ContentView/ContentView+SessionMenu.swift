@@ -75,6 +75,12 @@ extension ContentView {
             case .newChatInGroup(let groupId):
                 switchToSession(Self.makeNewSessionId(groupId: groupId))
                 satchelDrawerOpen = false
+            // [Satchel] A chat that is thrown away when you leave it.
+            case .newIncognitoChat:
+                let id = Self.makeNewSessionId()
+                SatchelIncognito.mark(id)
+                switchToSession(id)
+                satchelDrawerOpen = false
             case .openSearch:
                 if !searchDidDrag {
                     withAnimation(.easeInOut(duration: 0.2)) { showSearchBar = true }
