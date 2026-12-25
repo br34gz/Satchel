@@ -46,7 +46,14 @@ struct SatchelNativeZoomHost: View {
             let pulled = min(max(pull, 0), 500)
             SatchelAppScreen(appId: appId, onClose: close)
                 .background(Color(UIColor.systemBackground).ignoresSafeArea())
-                .clipShape(RoundedRectangle(cornerRadius: shown && pulled == 0 ? 0 : 32, style: .continuous))
+                // Rounded while it moves. The shape reaches the screen's edges
+                // so the app's bars under the status bar and home indicator
+                // are kept, while the app itself still lays out inside the
+                // safe area (a plain clip would cut the bars off there).
+                .mask {
+                    RoundedRectangle(cornerRadius: shown && pulled == 0 ? 0 : 32, style: .continuous)
+                        .ignoresSafeArea()
+                }
                 // While being pulled down it shrinks a little and follows the finger.
                 .scaleEffect(1 - pulled / 1400, anchor: .top)
                 .offset(y: pulled * 0.6)
@@ -58,7 +65,7 @@ struct SatchelNativeZoomHost: View {
                         .onChanged { value in
                             // Only a pull that starts in the top of the app.
                             guard !fullScreen,
-                                  value.startLocation.y < full.minY + 120,
+                                  value.startLocation.y < full.minY + 70,
                                   value.translation.height > abs(value.translation.width) else { return }
                             pull = value.translation.height
                         }
@@ -71,10 +78,6 @@ struct SatchelNativeZoomHost: View {
                             }
                         })
         }
-        // The whole screen, edges included: the app's own bars reach under
-        // the home indicator and the status bar, and the clip must not cut
-        // them off there.
-        .ignoresSafeArea()
         .satchelClearCover()
         .onAppear {
             withAnimation(Self.spring) { shown = true }
