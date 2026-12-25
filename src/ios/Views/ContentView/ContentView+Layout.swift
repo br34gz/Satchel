@@ -261,13 +261,20 @@ extension ContentView {
                 // drawn over the bar instead.)
                 .overlay(alignment: .topLeading) {
                     if !isSelecting, UIDevice.current.userInterfaceIdiom != .pad {
-                        Text(verbatim: "Satchel")
-                            .font(SatchelUI.wordmarkFont(size: 26))
-                            .foregroundStyle(Color(UIColor.label))
-                            .padding(.leading, 20)
-                            .frame(height: 44)
-                            .allowsHitTesting(false)
-                            .accessibilityAddTraits(.isHeader)
+                        HStack(spacing: 10) {
+                            Text(verbatim: "Satchel")
+                                .font(SatchelUI.wordmarkFont(size: 26))
+                                .foregroundStyle(Color(UIColor.label))
+                                .fixedSize()
+                                .allowsHitTesting(false)
+                                .accessibilityAddTraits(.isHeader)
+                            // Tailscale and proxy pills, beside the name.
+                            // Nothing is drawn when neither is in use.
+                            NetworkStatusBadges()
+                                .padding(.top, 3)
+                        }
+                        .padding(.leading, 20)
+                        .frame(height: 44)
                     }
                 }
                 .frame(width: drawerWidth)

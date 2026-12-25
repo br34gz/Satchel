@@ -342,7 +342,11 @@ extension ContentView {
                         } else {
                             titleLabel
                         }
-                        NetworkStatusBadges()
+                        // iPhone: the drawer draws these beside its own name
+                        // (satchelDrawerLayout); here they would sit over it.
+                        if UIDevice.current.userInterfaceIdiom == .pad {
+                            NetworkStatusBadges()
+                        }
                     }
                 }
             }
