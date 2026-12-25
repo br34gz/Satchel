@@ -127,6 +127,8 @@ final class SatchelAppStore: ObservableObject {
     var onScreen: String?
     /// An app to open as soon as the Apps screen is showing.
     @Published var pendingOpen: String?
+    /// The pending app was asked for from its Home Screen icon: start it too.
+    var pendingStart = false
     /// Each running app's page, kept while the app runs. Closing an app's
     /// screen does not throw its page away, so music it is playing carries
     /// on and it comes back where it was left.

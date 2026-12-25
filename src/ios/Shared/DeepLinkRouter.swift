@@ -449,6 +449,9 @@ final class IncomingURLRouter {
         // canIngest() accepts any file URL, so it is checked first.
         if BackupOpenRouter.handle(url) {
             return
+        } else if SatchelHomeScreen.handle(url) {
+            // satchel://app/<id>, from a Home Screen icon.
+            return
         } else if ExternalFileImporter.canIngest(url) {
             ExternalFileImporter.ingest(url, into: coordinator)
         } else {

@@ -185,6 +185,14 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
+			<string>Satchel Apps</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>satchel</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
 			<string>MCP OAuth Callback</string>
 			<key>CFBundleURLSchemes</key>
 			<array>

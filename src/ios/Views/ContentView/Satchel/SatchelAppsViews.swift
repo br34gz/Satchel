@@ -22,6 +22,8 @@ struct SatchelAppsView: View {
     @State private var afterReview: SatchelApp?
     /// The app that could not start because the limit is reached.
     @State private var limited: SatchelApp?
+    /// The app being given a Home Screen icon.
+    @State private var homing: SatchelApp?
     /// The app the user tapped while a chat is still building it.
     @State private var unfinished: SatchelApp?
     /// The app the user has asked to delete, until they confirm.
@@ -107,6 +109,11 @@ struct SatchelAppsView: View {
                                         } label: {
                                             Label("Pause Sound", systemImage: "pause.circle")
                                         }
+                                    }
+                                    Button {
+                                        homing = app
+                                    } label: {
+                                        Label("Add to Home Screen", systemImage: "plus.app")
                                     }
                                     if store.run(for: app) != nil {
                                         Button {
@@ -268,6 +275,15 @@ struct SatchelAppsView: View {
             .sheet(isPresented: $adding) {
                 SatchelAppEditView(app: nil)
             }
+            .alert(Text("Add to Home Screen"),
+                   isPresented: Binding(get: { homing != nil }, set: { if !$0 { homing = nil } }),
+                   presenting: homing) { app in
+                Button("Continue") { SatchelHomeScreen.add(app) }
+                Button("Cancel", role: .cancel) {}
+            } message: { app in
+                Text(verbatim: "iOS adds the icon through Settings. Safari will open: tap Allow. Then open Settings, tap Profile Downloaded at the top, and tap Install. "
+                     + app.name + " then has its own icon, which opens it in Satchel.")
+            }
             .sheet(item: $editing) { app in
                 SatchelAppEditView(app: app)
             }
@@ -291,7 +307,15 @@ struct SatchelAppsView: View {
     private func openPending() {
         guard let id = store.pendingOpen else { return }
         store.pendingOpen = nil
-        if let app = store.app(id), store.isApproved(app) { show(app) }
+        let start = store.pendingStart
+        store.pendingStart = false
+        guard let app = store.app(id) else { return }
+        if start {
+            // From its Home Screen icon: as if it had been tapped here.
+            open(app)
+        } else if store.isApproved(app) {
+            show(app)
+        }
     }
 
     private func open(_ app: SatchelApp) {

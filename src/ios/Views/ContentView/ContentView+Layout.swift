@@ -386,6 +386,10 @@ extension ContentView {
                 SatchelAppStore.shared.pendingOpen = id
                 activeToolSheet = .apps
             }
+            // Opened cold from an app's Home Screen icon, before this was listening.
+            .task {
+                if SatchelAppStore.shared.pendingOpen != nil { activeToolSheet = .apps }
+            }
             // "Open chat", from the browser.
             .onReceive(NotificationCenter.default.publisher(for: .satchelOpenChat)) { note in
                 guard let id = note.object as? String else { return }
