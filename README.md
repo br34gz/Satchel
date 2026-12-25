@@ -5,7 +5,8 @@ choice, and it can do real work on the phone: run code in a built-in Linux
 system, use a browser, read and write files, and build small apps you can keep
 and open from a home-screen style grid.
 
-It is a personal fork of [OpenMinis](https://github.com/OpenMinis/OpenMinis).
+It is a personal fork of [OpenMinis](https://github.com/OpenMinis/OpenMinis),
+currently based on OpenMinis 1.16.
 The agent, the Linux sandbox and the integrations come from OpenMinis. Satchel
 reworks the interface to feel closer to the Claude and ChatGPT apps, and adds
 the features listed below.
@@ -54,7 +55,7 @@ Other providers should work but are not what it is tested with.
 
 **Other**
 
-- An OpenCode usage screen
+- A usage screen: limits and balances from OpenCode, OpenRouter, DeepSeek, Moonshot, SiliconFlow and Claude or Codex subscriptions, plus tokens used per model for any provider
 - A terminal with "Ask for a Command" and saved commands
 - Settings in five groups, with search
 
