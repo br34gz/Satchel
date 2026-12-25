@@ -27,7 +27,12 @@ struct SatchelNativeAppView: View {
     var body: some View {
         root
             .tint(session.tint)
-            .preferredColorScheme(session.scheme)
+            // The app's own light or dark look, set from inside. Asking the
+            // system for it (preferredColorScheme) is withdrawn the moment the
+            // app is minimised, which changed the screen's appearance under
+            // the closing animation: the app vanished at once and its icon
+            // stayed hidden until the animation's time was up.
+            .modifier(SUISchemeOverride(scheme: session.scheme))
             .environmentObject(session)
             .task { await session.loadIfNeeded() }
             .sheet(item: $session.sheet) { sheet in
@@ -39,6 +44,7 @@ struct SatchelNativeAppView: View {
             .sheet(isPresented: $session.showsPlayer) {
                 SUINowPlaying(session: session)
                     .tint(session.tint)
+                    .modifier(SUISchemeOverride(scheme: session.scheme))
                     .modifier(SUIDialogs(session: session, active: true))
             }
             .sheet(item: $session.share) { share in
@@ -114,6 +120,7 @@ struct SUISheetHost: View {
     var body: some View {
         SUIStackHost(stack: sheet.stack, rootPath: sheet.path, session: session, main: false)
             .tint(session.tint)
+            .modifier(SUISchemeOverride(scheme: session.scheme))
             .environmentObject(session)
             .modifier(SUIDialogs(session: session, active: true))
             .overlay(alignment: .top) { SUIToastView(session: session) }
@@ -610,6 +617,21 @@ struct SUIPlaceholderRows: View {
         .accessibilityLabel(Text("Loading"))
         .onAppear {
             withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
+        }
+    }
+}
+
+
+/// Gives a native app the light or dark look it asked for, without changing
+/// the appearance of the screen it is presented from.
+struct SUISchemeOverride: ViewModifier {
+    let scheme: ColorScheme?
+
+    func body(content: Content) -> some View {
+        if let scheme {
+            content.environment(\.colorScheme, scheme)
+        } else {
+            content
         }
     }
 }
