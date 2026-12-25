@@ -274,6 +274,8 @@ struct SatchelAppsView: View {
             .fullScreenCover(item: $opened) { app in
                 SatchelAppScreen(appId: app.id)
                     .satchelZoomDestination(id: app.id, in: appZoom)
+                    // Turned on from the app's menu while it is open.
+                    .interactiveDismissDisabled(store.isFullScreen(app))
             }
             .fullScreenCover(item: $openedNative) { app in
                 SatchelNativeZoomHost(appId: app.id, from: iconFrames[app.id]) {
@@ -327,7 +329,7 @@ struct SatchelAppsView: View {
     /// Puts an app on screen: native apps with Satchel's zoom, others with
     /// the system's.
     private func show(_ app: SatchelApp) {
-        if app.native {
+        if app.native || store.isFullScreen(app) {
             var instant = Transaction()
             instant.disablesAnimations = true
             withTransaction(instant) { openedNative = app }
@@ -668,6 +670,10 @@ struct SatchelAppScreen: View {
     @State private var draggingButton = false
     /// Choosing which chat to ask for a change.
     @State private var changing = false
+    /// The menu button has been left alone for a while and has faded back.
+    @State private var buttonFaint = false
+    @State private var faintAfter = 0
+    @State private var showHint = false
 
     /// Set when something other than the system presents this screen and
     /// has its own way of putting it away (SatchelNativeZoomHost).
@@ -709,13 +715,55 @@ struct SatchelAppScreen: View {
         .onDisappear { if store.onScreen == appId { store.onScreen = nil } }
     }
 
-    @ViewBuilder
     private func running(_ app: SatchelApp) -> some View {
-        if app.native {
-            native(app)
-        } else {
-            web(app)
+        Group {
+            if app.native {
+                native(app)
+            } else {
+                web(app)
+            }
         }
+        // Anywhere in any app: three fingers at once shows the menu.
+        .background(SatchelThreeFingerTap { askForMenu() })
+        .onReceive(NotificationCenter.default.publisher(for: .satchelAppMenu)) { note in
+            if (note.object as? String) == appId { askForMenu() }
+        }
+        .confirmationDialog(Text(verbatim: app.name), isPresented: $showMenu, titleVisibility: .visible) {
+            Button("Minimise") { leave() }
+            Button("Reload") {
+                if app.native {
+                    SatchelNativeSession.session(for: app).reloadAll()
+                } else {
+                    reloadCount += 1
+                }
+            }
+            if !app.native {
+                Button(store.isFullScreen(app) ? "Leave Full Screen" : "Full Screen") {
+                    store.setFullScreen(!store.isFullScreen(app), for: app)
+                }
+                Button("Open in Browser") {
+                    if let url = app.url {
+                        NotificationCenter.default.post(name: .satchelOpenInBrowser, object: url)
+                    }
+                    leave()
+                }
+            }
+            Button("Change with a Model") { changing = true }
+            Button("Show Output") { showOutput = true }
+            Button("Stop App", role: .destructive) {
+                store.stop(app)
+                leave()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(verbatim: "Running at " + app.address + ". Minimise keeps it running.")
+        }
+    }
+
+    private func askForMenu() {
+        guard !showMenu, !showOutput, !changing else { return }
+        SatchelHaptics.tap()
+        showMenu = true
     }
 
     /// An app Satchel draws itself. Its menu is in its own top bar.
@@ -735,69 +783,91 @@ struct SatchelAppScreen: View {
     }
 
     private func web(_ app: SatchelApp) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            SatchelAppWebView(app: app, reloadCount: reloadCount)
-                .ignoresSafeArea(edges: .bottom)
-            Image(systemName: "ellipsis")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(width: 52, height: 52)
-                .background(Circle().fill(Color.black.opacity(0.78)))
-                .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
-                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-                .contentShape(Circle())
-                .accessibilityLabel(Text("App Menu"))
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction { showMenu = true }
-                .offset(buttonOffset)
-                .padding(.trailing, 14)
-                .padding(.bottom, 24)
-                // One gesture decides: a touch that moves is a drag and only
-                // moves the button; a touch that stays put opens the menu.
-                .gesture(
-                    DragGesture(minimumDistance: 0, coordinateSpace: .global)
-                        .onChanged { value in
-                            if abs(value.translation.width) > 8 || abs(value.translation.height) > 8 {
-                                draggingButton = true
-                            }
-                            if draggingButton {
-                                buttonOffset = CGSize(width: dragStart.width + value.translation.width,
-                                                      height: dragStart.height + value.translation.height)
-                            }
-                        }
-                        .onEnded { _ in
-                            if draggingButton {
-                                dragStart = buttonOffset
-                            } else {
-                                SatchelHaptics.tap()
-                                showMenu = true
-                            }
-                            draggingButton = false
-                        }
-                )
-            .confirmationDialog(Text(verbatim: app.name), isPresented: $showMenu, titleVisibility: .visible) {
-                Button("Reload") { reloadCount += 1 }
-                Button("Show Output") { showOutput = true }
-                Button("Open in Browser") {
-                    if let url = app.url {
-                        NotificationCenter.default.post(name: .satchelOpenInBrowser, object: url)
-                    }
-                    leave()
-                }
-                Button("Change with a Model") { changing = true }
-                Button("Stop App", role: .destructive) {
-                    store.stop(app)
-                    leave()
-                }
-                Button("Minimise") { leave() }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text(verbatim: "Running at " + app.address + ". Minimise keeps it running.")
-            }
-            .sheet(isPresented: $changing) {
-                SatchelAppChangeChooser(app: app) { leave() }
+        let full = store.isFullScreen(app)
+        let held = SatchelOrientation.mask(named: app.orientation)
+        return ZStack(alignment: .bottomTrailing) {
+            SatchelAppWebView(app: app, reloadCount: reloadCount, fullScreen: full)
+                .ignoresSafeArea(edges: full ? .all : .bottom)
+            // Full screen keeps nothing of Satchel's on the page: the menu
+            // is a three-finger tap away.
+            if !full {
+                menuButton
             }
         }
+        .overlay(alignment: .top) {
+            if showHint {
+                SatchelMenuHint()
+                    .padding(.top, 14)
+                    .transition(.opacity)
+            }
+        }
+        .statusBarHidden(full)
+        .persistentSystemOverlays(full ? .hidden : .automatic)
+        .defersSystemGestures(on: full ? .all : [])
+        .sheet(isPresented: $changing) {
+            SatchelAppChangeChooser(app: app) { leave() }
+        }
+        .onAppear { SatchelOrientation.hold(held) }
+        .onDisappear { SatchelOrientation.hold(nil) }
+        // The button fades back a few seconds after it was last touched.
+        .task(id: faintAfter) {
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.6)) { buttonFaint = true }
+        }
+        .task(id: full) {
+            guard full else {
+                showHint = false
+                return
+            }
+            withAnimation(SatchelStyle.quick) { showHint = true }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            withAnimation(.easeOut(duration: 0.5)) { showHint = false }
+        }
+    }
+
+    /// The floating menu button: drag to move it, tap for the menu.
+    private var menuButton: some View {
+        Image(systemName: "ellipsis")
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(Color.white)
+            .frame(width: 52, height: 52)
+            .background(Circle().fill(Color.black.opacity(0.78)))
+            .overlay(Circle().stroke(Color.white.opacity(0.18), lineWidth: 1))
+            .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+            .opacity(buttonFaint ? 0.22 : 1)
+            .contentShape(Circle())
+            .accessibilityLabel(Text("App Menu"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { showMenu = true }
+            .offset(buttonOffset)
+            .padding(.trailing, 14)
+            .padding(.bottom, 24)
+            // One gesture decides: a touch that moves is a drag and only
+            // moves the button; a touch that stays put opens the menu.
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .onChanged { value in
+                        if buttonFaint { buttonFaint = false }
+                        if abs(value.translation.width) > 8 || abs(value.translation.height) > 8 {
+                            draggingButton = true
+                        }
+                        if draggingButton {
+                            buttonOffset = CGSize(width: dragStart.width + value.translation.width,
+                                                  height: dragStart.height + value.translation.height)
+                        }
+                    }
+                    .onEnded { _ in
+                        if draggingButton {
+                            dragStart = buttonOffset
+                        } else {
+                            SatchelHaptics.tap()
+                            showMenu = true
+                        }
+                        draggingButton = false
+                        faintAfter += 1
+                    }
+            )
     }
 
     private func stopped(_ app: SatchelApp) -> some View {
@@ -1088,8 +1158,18 @@ struct SatchelAppOutputView: View {
 struct SatchelAppWebView: UIViewRepresentable {
     let app: SatchelApp
     let reloadCount: Int
+    var fullScreen = false
 
     func makeCoordinator() -> Coordinator { Coordinator() }
+
+    /// Full screen: the page gets every point of the screen (it can keep
+    /// clear of the notch itself with `env(safe-area-inset-*)`), and a swipe
+    /// from the edge belongs to the page, not to going back.
+    private func fit(_ page: WKWebView) {
+        page.scrollView.contentInsetAdjustmentBehavior = fullScreen ? .never : .automatic
+        page.allowsBackForwardNavigationGestures = !fullScreen
+        page.scrollView.bounces = !fullScreen
+    }
 
     func makeUIView(context: Context) -> UIView {
         let holder = UIView()
@@ -1098,14 +1178,16 @@ struct SatchelAppWebView: UIViewRepresentable {
         page.frame = holder.bounds
         page.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         holder.addSubview(page)
+        fit(page)
         context.coordinator.reloadCount = reloadCount
         return holder
     }
 
     func updateUIView(_ holder: UIView, context: Context) {
+        let page = SatchelAppStore.shared.page(for: app)
+        fit(page)
         guard context.coordinator.reloadCount != reloadCount else { return }
         context.coordinator.reloadCount = reloadCount
-        let page = SatchelAppStore.shared.page(for: app)
         if page.url == nil, let url = app.url {
             page.load(URLRequest(url: url))
         } else {

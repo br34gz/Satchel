@@ -111,6 +111,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
+    /// A full-screen Satchel app can hold the screen one way up while it is
+    /// showing (SatchelOrientation). Otherwise: what Info.plist allows.
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        if let lock = SatchelOrientation.lock { return lock }
+        return UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
+    }
+
     /// Tell UIKit to instantiate our `SceneDelegate` for every window
     /// scene. SwiftUI still owns the actual UIWindow + root hosting
     /// controller; this SceneDelegate only handles shortcut routing

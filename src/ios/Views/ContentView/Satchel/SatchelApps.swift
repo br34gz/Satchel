@@ -24,6 +24,10 @@ struct SatchelApp: Identifiable, Equatable {
     /// Drawn by Satchel from the app's description of its screens, not
     /// shown as a web page.
     var native = false
+    /// Asked for in app.json: shown with no bars and no exit swipes.
+    var fullScreen = false
+    /// "landscape" or "portrait" to hold the screen that way; empty to turn freely.
+    var orientation = ""
 
     /// The picture named by `icon`, if it names one that exists.
     var iconFile: URL? {
@@ -84,6 +88,21 @@ final class SatchelAppStore: ObservableObject {
     }
 
     @Published private(set) var apps: [SatchelApp] = []
+
+    private static let screenKey = "satchel.apps.fullScreen"
+    /// The user's own choice of full screen for an app, over what it asked for.
+    @Published private(set) var screenChoices: [String: Bool] =
+        (UserDefaults.standard.dictionary(forKey: SatchelAppStore.screenKey) as? [String: Bool]) ?? [:]
+
+    /// Web apps only: one Satchel draws keeps its bars.
+    func isFullScreen(_ app: SatchelApp) -> Bool {
+        !app.native && (screenChoices[app.id] ?? app.fullScreen)
+    }
+
+    func setFullScreen(_ on: Bool, for app: SatchelApp) {
+        screenChoices[app.id] = on
+        UserDefaults.standard.set(screenChoices, forKey: Self.screenKey)
+    }
     @Published private(set) var runs: [String: Run] = [:] {
         didSet { syncHold() }
     }
@@ -127,6 +146,8 @@ final class SatchelAppStore: ObservableObject {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
+        SatchelAppBridge.prepare(configuration, appId: app.id)
+        if isFullScreen(app) { SatchelSmoothPages.prepare(configuration) }
         let page = WKWebView(frame: .zero, configuration: configuration)
         page.allowsBackForwardNavigationGestures = true
         SatchelBackgroundAudio.shared.prepare(page, isApp: true)
@@ -197,7 +218,9 @@ final class SatchelAppStore: ObservableObject {
                 builtBy: info["builtBy"] as? String ?? "",
                 icon: info["icon"] as? String ?? "",
                 building: Self.isMarked(folder),
-                native: (info["kind"] as? String)?.lowercased() == "native"))
+                native: (info["kind"] as? String)?.lowercased() == "native",
+                fullScreen: info["fullScreen"] as? Bool ?? false,
+                orientation: (info["orientation"] as? String)?.lowercased() ?? ""))
         }
         let sorted = found.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         // An app that was running while a chat changed it: the change is
@@ -280,6 +303,9 @@ final class SatchelAppStore: ObservableObject {
         if let existing {
             info["needs"] = existing.needs
             info["builtBy"] = existing.builtBy
+            if existing.native { info["kind"] = "native" }
+            if existing.fullScreen { info["fullScreen"] = true }
+            if !existing.orientation.isEmpty { info["orientation"] = existing.orientation }
         }
         guard let data = try? JSONSerialization.data(withJSONObject: info, options: [.prettyPrinted, .sortedKeys]) else { return nil }
         try? data.write(to: folder.appendingPathComponent("app.json"))

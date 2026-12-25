@@ -22,7 +22,13 @@ struct SatchelNativeZoomHost: View {
     /// Called once the app has shrunk away: take the cover down.
     let onGone: () -> Void
 
+    @ObservedObject private var store = SatchelAppStore.shared
     @State private var shown = false
+
+    /// A full-screen app keeps every swipe for itself.
+    private var fullScreen: Bool {
+        store.app(appId).map { store.isFullScreen($0) } ?? false
+    }
     @State private var pull: CGFloat = 0
     @State private var closing = false
 
@@ -31,6 +37,9 @@ struct SatchelNativeZoomHost: View {
     var body: some View {
         GeometryReader { geo in
             let full = geo.frame(in: .global)
+            // An app held sideways cannot shrink back to where its icon was
+            // when the screen was upright: the middle will do.
+            let from = SatchelOrientation.lock == nil ? self.from : nil
             let icon = from ?? CGRect(x: full.midX - 30, y: full.midY - 30, width: 60, height: 60)
             let anchor = UnitPoint(x: full.width > 0 ? (icon.midX - full.minX) / full.width : 0.5,
                                    y: full.height > 0 ? (icon.midY - full.minY) / full.height : 0.5)
@@ -48,7 +57,8 @@ struct SatchelNativeZoomHost: View {
                     DragGesture(minimumDistance: 12, coordinateSpace: .global)
                         .onChanged { value in
                             // Only a pull that starts in the top of the app.
-                            guard value.startLocation.y < full.minY + 70,
+                            guard !fullScreen,
+                                  value.startLocation.y < full.minY + 70,
                                   value.translation.height > abs(value.translation.width) else { return }
                             pull = value.translation.height
                         }

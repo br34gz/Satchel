@@ -39,11 +39,11 @@ enum SatchelSkills {
 
     // MARK: app-builder
 
-    static let appBuilderVersion = "1.3.0"
+    static let appBuilderVersion = "1.4.0"
     static let appBuilder = #"""
 ---
 name: app-builder
-version: 1.3.0
+version: 1.4.0
 description: Build, change or repair a Satchel app, a small app (web or native) that runs in the Linux system on the user's device and opens full screen from the Apps screen. Use when the user asks to build, make, change or fix a Satchel app, or mentions /var/minis/shared/apps.
 ---
 
@@ -140,6 +140,27 @@ Give the app an icon if you can do it in a step or two. In order of preference:
 3. Nothing. Leave `icon` out and Satchel shows the first letter of the name on a coloured tile.
 
 Do not install anything, download anything, or spend more than two steps to make an icon. Never put text or a letter in a picture: option 3 already does that.
+
+## Games and full-screen apps
+
+For a game, or anything that should own the whole screen, add to `app.json`:
+
+```json
+"fullScreen": true,
+"orientation": "landscape"
+```
+
+- `fullScreen`: Satchel hides the status bar, the home indicator and its own menu button, and turns off the swipes that close or minimise an app, so every touch is the page's. The user reaches Satchel's menu with a three-finger tap, and can turn full screen on or off there. The page covers the whole screen, notch included: add `viewport-fit=cover` to the viewport tag and keep controls clear of the edges with `env(safe-area-inset-left)` and its siblings.
+- `orientation`: `"landscape"` or `"portrait"` holds the screen that way while the app is showing. Leave it out to turn freely.
+
+Changing these two needs no new approval. They take effect the next time the app is opened.
+
+In any app's page Satchel provides `window.satchel` (check for it first, so the page still works in a browser):
+
+- `satchel.haptic(kind, strength)`: a tap from the phone's haptic engine. `kind` is `light`, `medium`, `heavy`, `soft`, `rigid`, `tick`, `success`, `warning` or `error`; `strength` is 0 to 1 and optional. Use it for hits, pickups and button presses, not continuously.
+- `satchel.menu()`: shows Satchel's menu (Minimise, Reload, Stop App). Wire it to your own pause or menu button.
+
+For graphics: the page runs in the phone's own browser engine at full speed, unlike the Linux system. Check `navigator.gpu` and use WebGPU when it is there, falling back to WebGL2. Game controllers work through the standard Gamepad API. Models, textures and sounds are ordinary files your server serves from the app's folder: keep each under a few megabytes, and say in your reply where any you downloaded came from and under what licence.
 
 ## Running in the background
 

@@ -853,7 +853,8 @@ struct SUIWebPiece: View {
     let node: SUINode
 
     var body: some View {
-        SUIWebView(url: session.url(node.string("url")), html: node.filled("html"), base: session.base)
+        SUIWebView(url: session.url(node.string("url")), html: node.filled("html"), base: session.base,
+                   appId: session.appId)
             .frame(height: CGFloat(min(max(node.double("height") ?? 300, 60), 2000)))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .padding(.horizontal, node.bool("edge") ? 0 : 16)
@@ -864,10 +865,12 @@ struct SUIWebView: UIViewRepresentable {
     let url: URL?
     let html: String?
     let base: URL?
+    var appId: String? = nil
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
+        if let appId { SatchelAppBridge.prepare(configuration, appId: appId) }
         let page = WKWebView(frame: .zero, configuration: configuration)
         page.isOpaque = false
         page.backgroundColor = .clear
