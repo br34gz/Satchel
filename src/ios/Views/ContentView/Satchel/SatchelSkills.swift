@@ -39,11 +39,11 @@ enum SatchelSkills {
 
     // MARK: app-builder
 
-    static let appBuilderVersion = "1.4.0"
+    static let appBuilderVersion = "1.5.0"
     static let appBuilder = #"""
 ---
 name: app-builder
-version: 1.4.0
+version: 1.5.0
 description: Build, change or repair a Satchel app, a small app (web or native) that runs in the Linux system on the user's device and opens full screen from the Apps screen. Use when the user asks to build, make, change or fix a Satchel app, or mentions /var/minis/shared/apps.
 ---
 
@@ -60,9 +60,25 @@ If the user asks for a native app, or the app suits one, read the `native-app-bu
 
 ## Before you write anything
 
-1. Say in two or three lines what you will build, whether it is native or web, what it will be written in, and what it needs installed.
-2. If the request is large (several screens, accounts, sync, anything you would expect to take more than about 200 lines), do not start. Describe a small first version and what it leaves out, and wait for the user's answer.
-3. If the request is small, go straight ahead after step 1.
+1. Check the request against what a Satchel app can do: this skill, the native-app-builder skill if it is native, and "What an app cannot do" below. If any part is not possible, say so now, before writing anything: name the part, say in one line why, and offer the nearest thing that is possible. Then wait for the user's answer. Never start building something you already know cannot work, and never quietly leave a requested part out.
+   If you are not sure a part will work on this device, say that too, and test that part first, before building the rest around it.
+2. Say in two or three lines what you will build, whether it is native or web, what it will be written in, and what it needs installed.
+3. If the request is large (several screens, accounts, sync, anything you would expect to take more than about 200 lines), do not start. Describe a small first version and what it leaves out, and wait for the user's answer.
+4. If the request is small, go straight ahead after step 2.
+
+## What an app cannot do
+
+An app is a page (or a native description) plus a small server in the Linux system. So it cannot:
+
+- Draw with Metal or any native 3D or game engine, or add native pieces of its own. 3D and games are web pages using WebGL or WebGPU. Native apps have only the pieces the native-app-builder skill lists.
+- Use Game Center, in-app purchases, widgets, Live Activities, the Dynamic Island, Siri or Shortcuts.
+- Read the user's photos, contacts, calendar, reminders, health data, messages or other apps' files, or use Bluetooth or NFC.
+- Have its own icon on the Home Screen, or be opened without Satchel.
+- Be sure of running while Satchel is closed: iOS can stop it at any time, so no dependable alarms, schedules or background sync.
+- Run Docker, virtual machines, or software that only ships for another system. Heavy servers (databases beyond SQLite, anything that compiles for minutes) are unlikely to work in the emulated Linux system.
+- Be reached from other devices, unless the user sets that up themselves.
+
+If the request needs one of these, it is a "no" for that part. Say it plainly and offer what is possible instead.
 
 ## Where an app lives
 
@@ -160,7 +176,7 @@ In any app's page Satchel provides `window.satchel` (check for it first, so the 
 - `satchel.haptic(kind, strength)`: a tap from the phone's haptic engine. `kind` is `light`, `medium`, `heavy`, `soft`, `rigid`, `tick`, `success`, `warning` or `error`; `strength` is 0 to 1 and optional. Use it for hits, pickups and button presses, not continuously.
 - `satchel.menu()`: shows Satchel's menu (Minimise, Reload, Stop App). Wire it to your own pause or menu button.
 
-For graphics: the page runs in the phone's own browser engine at full speed, unlike the Linux system. Check `navigator.gpu` and use WebGPU when it is there, falling back to WebGL2. Game controllers work through the standard Gamepad API. Models, textures and sounds are ordinary files your server serves from the app's folder: keep each under a few megabytes, and say in your reply where any you downloaded came from and under what licence.
+For graphics: the page runs in the phone's own browser engine at full speed, unlike the Linux system. Check `navigator.gpu` and use WebGPU when it is there, falling back to WebGL2. Game controllers (Xbox, PlayStation, and others made for iPhone such as GameSir) work through the standard Gamepad API: listen for `gamepadconnected`, read `navigator.getGamepads()` each frame, and note that a controller only appears after the user presses a button on it. Keep touch controls as well. Models, textures and sounds are ordinary files your server serves from the app's folder: keep each under a few megabytes, and say in your reply where any you downloaded came from and under what licence.
 
 ## Running in the background
 
