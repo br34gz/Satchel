@@ -163,6 +163,17 @@ enum SatchelArtifactScanner {
         return found.sorted { $0.modified > $1.modified }
     }
 
+    /// Files that mark a folder as an app or a code project: a Satchel app,
+    /// a cloned repository, or a package for one of the usual languages.
+    private static let projectMarkers = [".git", "app.json", "package.json", "pyproject.toml", "requirements.txt",
+                                         "Cargo.toml", "go.mod", "Package.swift", "pubspec.yaml", "Gemfile",
+                                         "composer.json", "CMakeLists.txt", "Makefile", "Dockerfile"]
+
+    private static func isProjectFolder(_ folder: URL) -> Bool {
+        let fm = FileManager.default
+        return projectMarkers.contains { fm.fileExists(atPath: folder.appendingPathComponent($0).path) }
+    }
+
     private static func collect(in folder: URL, depth: Int, sessionId: String, count: inout Int,
                                 into found: inout [SatchelArtifact]) {
         guard depth <= maxDepth, count < maxPerChat else { return }
@@ -174,6 +185,9 @@ enum SatchelArtifactScanner {
             guard let values = try? entry.resourceValues(forKeys: Set(keys)) else { continue }
             if values.isDirectory == true {
                 if skippedFolders.contains(entry.lastPathComponent) { continue }
+                // An app or a code project the chat was working on is not a
+                // set of artifacts: its icons, sources and assets stay out.
+                if isProjectFolder(entry) { continue }
                 collect(in: entry, depth: depth + 1, sessionId: sessionId, count: &count, into: &found)
                 continue
             }
