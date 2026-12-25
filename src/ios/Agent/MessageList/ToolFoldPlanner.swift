@@ -185,6 +185,15 @@ enum ToolFoldPlanner {
                 leadThinking = nil
             }
         }
+        // [Satchel steady-steps] While the reply is being written, whatever
+        // follows the run's last step is thinking (or empty text) that belongs
+        // to the same stretch of work. Left out, it showed as a thinking row
+        // under the working line until the next step swallowed it, and the
+        // reply above bounced each time. Once the turn is over it falls out
+        // again, as upstream has it.
+        if liveFolding, !turnEnded, start != nil, !blocks.isEmpty {
+            lastMember = blocks.count - 1
+        }
         // A run still open here has no reply after it: while the turn runs
         // only its part up to the latest note folds; after it, all of it.
         if liveFolding { closeLive() } else { closeCut() }
