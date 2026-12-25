@@ -143,9 +143,15 @@ final class BrowserUseManager: NSObject, ObservableObject {
     /// pool rebuild the tab at another viewport without changing its UA.
     var effectiveUserAgent: String? { webView.customUserAgent }
 
+    /// [Satchel] True for a tab a page opened (a link set to open in a new
+    /// tab, or window.open). Such a tab is about to load something, so the
+    /// browser shows it as a loading page, not as a new tab's start page.
+    var satchelOpenedByPage = false
+
     /// Init with a pre-built configuration (used for window.open popups that share the opener's session).
     init(profile: UserAgentProfile, customString: String?, configuration: WKWebViewConfiguration,
          viewportWidth: Int? = nil, viewportHeight: Int? = nil) {
+        self.satchelOpenedByPage = true
         self.currentProfile = profile
         let vp = Self.resolveViewport(profile: profile, width: viewportWidth, height: viewportHeight)
         self.currentViewport = vp

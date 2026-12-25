@@ -398,7 +398,10 @@ private struct SatchelBrowserTab: View {
         manager.currentURL.isEmpty || manager.currentURL == "about:blank"
     }
 
-    private var showsStartPage: Bool { isBlank && !manager.isLoading }
+    private var showsStartPage: Bool { isBlank && !manager.isLoading && !manager.satchelOpenedByPage }
+
+    /// A tab a page has just opened, before its address is known.
+    private var awaitsFirstPage: Bool { isBlank && manager.satchelOpenedByPage }
 
     /// A model is working in this tab.
     private var driven: Bool { driver.isDriving(tab: pool.selectedTabId) }
@@ -643,8 +646,16 @@ private struct SatchelBrowserTab: View {
                 }, onDismiss: { addressFocused = false })
                 .transition(.opacity)
             }
-            if manager.isLoading {
+            if manager.isLoading || awaitsFirstPage {
                 SatchelLoadingLine()
+            }
+            // Opened from a link: an empty page that is plainly on its way.
+            if awaitsFirstPage {
+                ProgressView()
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(SatchelStyle.page)
+                    .accessibilityLabel(Text("Loading"))
             }
             // A page that could not be opened says so, with a way to try again.
             if let failure = manager.loadError, !manager.isLoading {
