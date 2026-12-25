@@ -674,6 +674,7 @@ struct SatchelAppScreen: View {
     @State private var buttonFaint = false
     @State private var faintAfter = 0
     @State private var showHint = false
+    @State private var hintTurn = 0
 
     /// Set when something other than the system presents this screen and
     /// has its own way of putting it away (SatchelNativeZoomHost).
@@ -815,14 +816,24 @@ struct SatchelAppScreen: View {
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.6)) { buttonFaint = true }
         }
-        .task(id: full) {
-            guard full else {
-                showHint = false
-                return
-            }
+        .onAppear { if full { flashHint() } }
+        .onChange(of: full) { on in
+            if on { flashHint() } else { hintTurn += 1; showHint = false }
+        }
+    }
+
+    /// Shows the three-finger hint for a few seconds, once the app has
+    /// finished opening and the screen has finished turning.
+    private func flashHint() {
+        hintTurn += 1
+        let turn = hintTurn
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            guard turn == hintTurn else { return }
             withAnimation(SatchelStyle.quick) { showHint = true }
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            withAnimation(.easeOut(duration: 0.5)) { showHint = false }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) {
+                guard turn == hintTurn else { return }
+                withAnimation(.easeOut(duration: 0.5)) { showHint = false }
+            }
         }
     }
 
