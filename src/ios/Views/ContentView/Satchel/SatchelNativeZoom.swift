@@ -58,7 +58,7 @@ struct SatchelNativeZoomHost: View {
                         .onChanged { value in
                             // Only a pull that starts in the top of the app.
                             guard !fullScreen,
-                                  value.startLocation.y < full.minY + 70,
+                                  value.startLocation.y < full.minY + 120,
                                   value.translation.height > abs(value.translation.width) else { return }
                             pull = value.translation.height
                         }
@@ -71,6 +71,10 @@ struct SatchelNativeZoomHost: View {
                             }
                         })
         }
+        // The whole screen, edges included: the app's own bars reach under
+        // the home indicator and the status bar, and the clip must not cut
+        // them off there.
+        .ignoresSafeArea()
         .satchelClearCover()
         .onAppear {
             withAnimation(Self.spring) { shown = true }
