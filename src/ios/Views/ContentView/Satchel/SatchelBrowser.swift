@@ -65,9 +65,7 @@ enum SatchelBrowserLink {
             }
             if trimmed.contains(".") { return trimmed }
         }
-        var query = URLComponents(string: "https://www.google.com/search")
-        query?.queryItems = [URLQueryItem(name: "q", value: trimmed)]
-        return query?.url?.absoluteString
+        return SatchelSearchEngine.current.address(for: trimmed)
     }
 
     /// The short name of where a page is: the site, or the file's name.
@@ -1490,6 +1488,71 @@ private extension View {
             presentationBackground(Color(UIColor.systemGroupedBackground))
         } else {
             self
+        }
+    }
+}
+
+
+// MARK: - Search engine
+
+/// Where the address bar sends words that are not an address.
+/// Chosen in Settings > Browser.
+enum SatchelSearchEngine: String, CaseIterable, Identifiable {
+    case google, duckDuckGo, bing, brave, startpage, ecosia, kagi
+
+    static let key = "satchel.browser.searchEngine"
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .google: return "Google"
+        case .duckDuckGo: return "DuckDuckGo"
+        case .bing: return "Bing"
+        case .brave: return "Brave Search"
+        case .startpage: return "Startpage"
+        case .ecosia: return "Ecosia"
+        case .kagi: return "Kagi"
+        }
+    }
+
+    /// The search page, to which the words are added as "q".
+    private var base: String {
+        switch self {
+        case .google: return "https://www.google.com/search"
+        case .duckDuckGo: return "https://duckduckgo.com/"
+        case .bing: return "https://www.bing.com/search"
+        case .brave: return "https://search.brave.com/search"
+        case .startpage: return "https://www.startpage.com/sp/search"
+        case .ecosia: return "https://www.ecosia.org/search"
+        case .kagi: return "https://kagi.com/search"
+        }
+    }
+
+    static var current: SatchelSearchEngine {
+        UserDefaults.standard.string(forKey: key).flatMap(SatchelSearchEngine.init(rawValue:)) ?? .google
+    }
+
+    func address(for words: String) -> String? {
+        var query = URLComponents(string: base)
+        query?.queryItems = [URLQueryItem(name: "q", value: words)]
+        return query?.url?.absoluteString
+    }
+}
+
+/// The row in Settings > Browser that picks the search engine.
+struct SatchelSearchEngineSection: View {
+    @AppStorage(SatchelSearchEngine.key) private var engine = SatchelSearchEngine.google.rawValue
+
+    var body: some View {
+        Section {
+            Picker("Search Engine", selection: $engine) {
+                ForEach(SatchelSearchEngine.allCases) { choice in
+                    Text(verbatim: choice.name).tag(choice.rawValue)
+                }
+            }
+        } footer: {
+            Text("Used when you type words into the address bar. Models searching the web for a chat are not affected.")
         }
     }
 }

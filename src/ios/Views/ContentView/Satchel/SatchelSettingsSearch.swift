@@ -92,7 +92,7 @@ enum SatchelSettingsPage: String, Hashable, CaseIterable, Identifiable {
         case .memory: return "memories remember forget"
         case .mcp: return "mcp servers connectors integrations"
         case .environment: return "env variables secrets"
-        case .browser: return "browser user agent desktop cookies tabs clear data"
+        case .browser: return "browser search engine duckduckgo google user agent desktop cookies tabs clear data"
         case .linux: return "rootfs alpine packages shell terminal reset"
         case .storage: return "disk space delete cache files"
         case .sharedFolders: return "share folders files app"

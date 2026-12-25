@@ -31,6 +31,8 @@ struct BrowserManagementView: View {
 
     var body: some View {
         List {
+            // [Satchel] Which search engine the address bar uses.
+            SatchelSearchEngineSection()
             userAgentSection
             viewportSection
             cookiesSection
