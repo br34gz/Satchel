@@ -8,6 +8,10 @@ struct SatchelAppsView: View {
     @ObservedObject private var store = SatchelAppStore.shared
     @Environment(\.dismiss) private var dismiss
     @State private var opened: SatchelApp?
+    /// Native apps open with Satchel's own zoom (SatchelNativeZoomHost): the
+    /// system's zoom did not draw them while it ran.
+    @State private var openedNative: SatchelApp?
+    @State private var iconFrames: [String: CGRect] = [:]
     @State private var reviewing: SatchelApp?
     @State private var editing: SatchelApp?
     @State private var adding = false
@@ -82,6 +86,10 @@ struct SatchelAppsView: View {
                                 .buttonStyle(.plain)
                                 // The app grows out of its icon and shrinks back into it.
                                 .satchelZoomSource(id: app.id, in: appZoom)
+                                .background(GeometryReader { geo in
+                                    Color.clear.preference(key: SatchelIconFrames.self,
+                                                           value: [app.id: geo.frame(in: .global)])
+                                })
                                 .contextMenu {
                                     Button {
                                         editing = app
@@ -267,13 +275,21 @@ struct SatchelAppsView: View {
                 SatchelAppScreen(appId: app.id)
                     .satchelZoomDestination(id: app.id, in: appZoom)
             }
+            .fullScreenCover(item: $openedNative) { app in
+                SatchelNativeZoomHost(appId: app.id, from: iconFrames[app.id]) {
+                    var instant = Transaction()
+                    instant.disablesAnimations = true
+                    withTransaction(instant) { openedNative = nil }
+                }
+            }
+            .onPreferenceChange(SatchelIconFrames.self) { iconFrames = $0 }
         }
     }
 
     private func openPending() {
         guard let id = store.pendingOpen else { return }
         store.pendingOpen = nil
-        if let app = store.app(id), store.isApproved(app) { opened = app }
+        if let app = store.app(id), store.isApproved(app) { show(app) }
     }
 
     private func open(_ app: SatchelApp) {
@@ -305,7 +321,19 @@ struct SatchelAppsView: View {
             return
         }
         store.start(app)
-        opened = app
+        show(app)
+    }
+
+    /// Puts an app on screen: native apps with Satchel's zoom, others with
+    /// the system's.
+    private func show(_ app: SatchelApp) {
+        if app.native {
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { openedNative = app }
+        } else {
+            opened = app
+        }
     }
 }
 
@@ -641,6 +669,14 @@ struct SatchelAppScreen: View {
     /// Choosing which chat to ask for a change.
     @State private var changing = false
 
+    /// Set when something other than the system presents this screen and
+    /// has its own way of putting it away (SatchelNativeZoomHost).
+    var onClose: (() -> Void)? = nil
+
+    private func leave() {
+        if let onClose { onClose() } else { dismiss() }
+    }
+
     private var app: SatchelApp? { store.app(appId) }
     private var run: SatchelAppStore.Run? { app.flatMap { store.run(for: $0) } }
 
@@ -650,14 +686,14 @@ struct SatchelAppScreen: View {
                 if let run {
                     switch run.phase {
                     case .starting:
-                        SatchelAppStartingView(app: app, run: run, onShowAll: { showOutput = true }, onLeave: { dismiss() }) {
+                        SatchelAppStartingView(app: app, run: run, onShowAll: { showOutput = true }, onLeave: { leave() }) {
                             store.stop(app)
-                            dismiss()
+                            leave()
                         }
                     case .running:
                         running(app)
                     case .failed(let reason):
-                        SatchelAppFailedView(app: app, run: run, reason: reason, onClose: { dismiss() })
+                        SatchelAppFailedView(app: app, run: run, reason: reason, onClose: { leave() })
                     }
                 } else {
                     stopped(app)
@@ -685,16 +721,16 @@ struct SatchelAppScreen: View {
     /// An app Satchel draws itself. Its menu is in its own top bar.
     private func native(_ app: SatchelApp) -> some View {
         let session = SatchelNativeSession.session(for: app)
-        session.host = SUIHost(minimise: { dismiss() },
+        session.host = SUIHost(minimise: { leave() },
                                showOutput: { showOutput = true },
                                change: { changing = true },
                                stop: {
                                    store.stop(app)
-                                   dismiss()
+                                   leave()
                                })
         return SatchelNativeAppView(session: session)
             .sheet(isPresented: $changing) {
-                SatchelAppChangeChooser(app: app) { dismiss() }
+                SatchelAppChangeChooser(app: app) { leave() }
             }
     }
 
@@ -746,20 +782,20 @@ struct SatchelAppScreen: View {
                     if let url = app.url {
                         NotificationCenter.default.post(name: .satchelOpenInBrowser, object: url)
                     }
-                    dismiss()
+                    leave()
                 }
                 Button("Change with a Model") { changing = true }
                 Button("Stop App", role: .destructive) {
                     store.stop(app)
-                    dismiss()
+                    leave()
                 }
-                Button("Minimise") { dismiss() }
+                Button("Minimise") { leave() }
                 Button("Cancel", role: .cancel) {}
             } message: {
                 Text(verbatim: "Running at " + app.address + ". Minimise keeps it running.")
             }
             .sheet(isPresented: $changing) {
-                SatchelAppChangeChooser(app: app) { dismiss() }
+                SatchelAppChangeChooser(app: app) { leave() }
             }
         }
     }
@@ -770,7 +806,7 @@ struct SatchelAppScreen: View {
             Text(verbatim: app.name + " has stopped").font(.title3.weight(.bold))
             Button("Start Again") { store.start(app) }
                 .buttonStyle(.borderedProminent)
-            Button("Close") { dismiss() }
+            Button("Close") { leave() }
         }
         .padding(24)
     }
@@ -778,7 +814,7 @@ struct SatchelAppScreen: View {
     private func stoppedMessage(_ text: String) -> some View {
         VStack(spacing: 14) {
             Text(verbatim: text).foregroundStyle(.secondary)
-            Button("Close") { dismiss() }
+            Button("Close") { leave() }
         }
         .padding(24)
     }
