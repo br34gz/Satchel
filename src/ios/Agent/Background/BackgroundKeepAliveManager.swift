@@ -1328,22 +1328,22 @@ final class BackgroundKeepAliveManager: NSObject, ObservableObject, CLLocationMa
             // title, no reply summary. sessionId stays in userInfo below so the
             // tap-to-open jump keeps working, and the badge logic is untouched.
             switch outcome {
-            case .failed: content.title = AppLocalized("❌ Task failed")
-            case .interrupted: content.title = AppLocalized("⏸ Task paused")
-            case .completed: content.title = AppLocalized("✅ Task completed")
+            case .failed: content.title = AppLocalized("Task failed")
+            case .interrupted: content.title = AppLocalized("Task paused")
+            case .completed: content.title = AppLocalized("Task finished")
             }
             content.body = Self.privacyNotificationBody(
                 outcome: outcome,
                 startedAt: AgentLiveActivityManager.shared.taskStartTime
             )
         } else {
-            let mark: String
+            // [Satchel] Words, not emoji. A finished chat is just its
+            // title: finishing is the ordinary case.
             switch outcome {
-            case .failed: mark = "❌"
-            case .interrupted: mark = "⏸"
-            case .completed: mark = "✅"
+            case .failed: content.title = "Failed: \(sessionTitle)"
+            case .interrupted: content.title = "Paused: \(sessionTitle)"
+            case .completed: content.title = sessionTitle
             }
-            content.title = "\(mark) \(sessionTitle)"
             content.body = responseSummary
         }
         content.sound = .default
@@ -2970,14 +2970,13 @@ enum ContinuedCardStatus {
     /// Activity's end glyph (as text - the card shows no images), then the
     /// title. `outcome` is a LiveSessionEndOutcome raw value.
     static func finishedTitle(_ title: String, outcome: String) -> String {
-        let glyph: String
+        // [Satchel] Words, not emoji; a finished chat is just its title.
         switch outcome {
-        case "failed": glyph = "❌"
-        case "stopped": glyph = "⏹️"
-        case "paused": glyph = "⏸️"
-        default: glyph = "✅"
+        case "failed": return "Failed: \(title)"
+        case "stopped": return "Stopped: \(title)"
+        case "paused": return "Paused: \(title)"
+        default: return title
         }
-        return "\(glyph) \(title)"
     }
 
     static func subtitle(status: String, sessionCount: Int, localize: (String) -> String) -> String {
