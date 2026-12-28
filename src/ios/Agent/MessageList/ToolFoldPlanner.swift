@@ -355,6 +355,35 @@ extension ToolFoldPlanner {
         /// [T-fold-tool-duration] Summed execution time of the folded tool
         /// calls; nil when none of them recorded one.
         let duration: TimeInterval?
+        /// [Satchel] Thinking that led to this run but sits above a one-line
+        /// remark the model wrote before its first step ("I'll look into
+        /// that."). The remark stays on screen, so these cannot be part of
+        /// the run's unbroken range; the list hides them and shows them
+        /// first when the run is opened.
+        var leadIds: [UUID] = []
+    }
+
+    /// [Satchel] The thinking blocks just above `first` with only one-line
+    /// remarks and empty text between them and it.
+    static func leadThinking(before first: Int, in blocks: [AssistantBlock], inputs: [Input]) -> [UUID] {
+        var ids: [UUID] = []
+        var sawRemark = false
+        var i = first - 1
+        scan: while i >= 0 {
+            switch inputs[i] {
+            case .thinking:
+                // Thinking directly above the first step is already in the run.
+                if sawRemark { ids.append(blocks[i].id) }
+            case .note:
+                sawRemark = true
+            case .text(isEmpty: true):
+                break
+            default:
+                break scan
+            }
+            i -= 1
+        }
+        return ids.reversed()
     }
 
     /// [T-share-fold-tools] The runs `blocks` fold into (`plan` over
@@ -369,7 +398,8 @@ extension ToolFoldPlanner {
     /// messages of a conversation, in order.
     static func foldedRuns(in blocks: [AssistantBlock], turnEnded: Bool,
                            occurrences: inout [String: Int]) -> [FoldedRun] {
-        plan(inputs(for: blocks), enabled: true, turnEnded: turnEnded).map { group in
+        let planned = inputs(for: blocks)
+        return plan(planned, enabled: true, turnEnded: turnEnded).map { group in
             let members = blocks[group.range]
             let firstTool = members.first { $0.toolUseId != nil || $0.toolInputArgs != nil }
             let identity = firstTool.map { callIdentity(kind: $0.kind, inputJSON: $0.toolInputArgs) }
@@ -401,7 +431,8 @@ extension ToolFoldPlanner {
                              group: group,
                              duration: SatchelRunTimes.resolve(
                                 key: key, wall: wall,
-                                sum: durations.isEmpty ? nil : durations.reduce(0, +)))
+                                sum: durations.isEmpty ? nil : durations.reduce(0, +)),
+                             leadIds: leadThinking(before: group.range.lowerBound, in: blocks, inputs: planned))
         }
     }
 

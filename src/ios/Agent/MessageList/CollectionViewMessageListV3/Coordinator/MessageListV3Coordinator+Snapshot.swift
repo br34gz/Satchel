@@ -528,13 +528,20 @@ extension CollectionViewMessageListV3.Coordinator {
                     var nextRun = 0
                     var bi = 0
                     let blocks = message.blocks
+                    // [Satchel] Thinking above a remark that leads into a
+                    // run is shown inside that run, not as its own row.
+                    let leadThinking = Set(runs.flatMap(\.leadIds))
                     while bi < blocks.count {
+                        if leadThinking.contains(blocks[bi].id) {
+                            bi += 1
+                            continue
+                        }
                         if nextRun < runs.count, runs[nextRun].firstBlockId == blocks[bi].id {
                             let run = runs[nextRun]
                             nextRun += 1
                             newItems.append(.toolGroup(message.id, run.firstBlockId))
                             if expandedToolGroups.contains(run.key) {
-                                newItems.append(contentsOf: run.memberIds.map { .assistantBlock(message.id, $0) })
+                                newItems.append(contentsOf: (run.leadIds + run.memberIds).map { .assistantBlock(message.id, $0) })
                             }
                             bi += run.memberIds.count
                             continue
